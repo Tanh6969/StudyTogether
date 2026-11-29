@@ -20,6 +20,54 @@ def test_gemini_live_config_enables_vietnamese_and_manual_smart_mode():
     assert config.realtime_input_config.automatic_activity_detection.disabled is True
 
 
+async def test_short_noise_does_not_start_a_transcription_turn(monkeypatch):
+    audible_frame = b"\x10\x00" * 320
+    silence = bytes(640)
+    monkeypatch.setattr(speech.webrtcvad, "Vad", lambda _level: SimpleNamespace(
+        is_speech=lambda frame, _sample_rate: frame == audible_frame,
+    ))
+
+    async def audio():
+        for frame in [audible_frame] * 4 + [silence] * 50 + [audible_frame] * 10:
+            yield frame
+
+    turns = []
+    await speech._detect_utterances(audio(), turns.append)
+
+    assert len(turns) == 1
+    assert turns[0].ended.is_set()
+
+
+async def test_timed_out_turn_does_not_interrupt_the_following_turn(monkeypatch):
+    first_turn = speech.Utterance(datetime.now(timezone.utc))
+    second_turn = speech.Utterance(datetime.now(timezone.utc))
+
+    @asynccontextmanager
+    async def client_context():
+        yield
+
+    async def audio():
+        yield bytes(640)
+
+    async def detect(_audio, start):
+        start(first_turn)
+        start(second_turn)
+
+    async def transcribe(_client, _config, turn, emit):
+        if turn is first_turn:
+            raise TimeoutError
+        await emit(turn.id, turn.started_at, "Câu tiếp theo vẫn được ghi.", True)
+
+    monkeypatch.setattr(speech.genai, "Client", lambda **_options: SimpleNamespace(aio=client_context()))
+    monkeypatch.setattr(speech, "_detect_utterances", detect)
+    monkeypatch.setattr(speech, "_transcribe_with_retry", transcribe)
+    captions = AsyncMock()
+
+    await speech.transcribe_vietnamese(audio(), asyncio.Event(), captions)
+
+    captions.assert_awaited_once_with(second_turn.id, second_turn.started_at, "Câu tiếp theo vẫn được ghi.", True)
+
+
 @pytest.mark.parametrize("developer_api", [False, True])
 async def test_two_utterances_use_separate_live_sessions_and_commit_only_finals(monkeypatch, developer_api):
     sent = []

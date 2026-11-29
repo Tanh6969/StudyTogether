@@ -1,6 +1,7 @@
 """Gemini Live Vietnamese transcription with server-side utterance boundaries."""
 
 import asyncio
+import logging
 import unicodedata
 import uuid
 from collections import deque
@@ -14,6 +15,7 @@ from google.genai import errors, types
 
 from app.core.config import settings
 
+logger = logging.getLogger(__name__)
 SAMPLE_RATE = 16_000
 FRAME_MS = 20
 _FRAME_BYTES = SAMPLE_RATE * FRAME_MS // 1000 * 2
@@ -79,7 +81,8 @@ async def _detect_utterances(audio: AsyncIterable[bytes], start: Callable[[Utter
                 if utterance is None:
                     pre_roll.append(frame)
                     voiced_frames = voiced_frames + 1 if has_voice else 0
-                    if voiced_frames < 3:
+                    # A brief onset from steady background noise can look like speech.
+                    if voiced_frames < 100 // FRAME_MS:
                         continue
                     buffer_duration = len(pre_roll) * FRAME_MS
                     started_at = datetime.now(timezone.utc)
@@ -213,7 +216,10 @@ async def transcribe_vietnamese(
 
                 async def transcribe(utterance: Utterance) -> None:
                     async with slots:
-                        await _transcribe_with_retry(client, config, utterance, emit)
+                        try:
+                            await _transcribe_with_retry(client, config, utterance, emit)
+                        except TimeoutError:
+                            logger.warning("Gemini did not finish transcribing a speech turn after retry")
 
                 def start(utterance: Utterance) -> None:
                     tasks.create_task(transcribe(utterance))
