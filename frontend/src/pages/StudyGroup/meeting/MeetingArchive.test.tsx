@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
-import { listMeetingCaptures, readMeetingTranscript, startMeetingRecording } from '../../../lib/meeting.api';
+import { listMeetingCaptures, readMeetingTranscript, startMeetingRecording, stopMeetingRecording } from '../../../lib/meeting.api';
 import { MeetingArchiveButton } from './MeetingArchive';
 import { PreJoinLobby } from './PreJoinLobby';
 
@@ -9,6 +9,7 @@ vi.mock('../../../lib/meeting.api', () => ({
   listMeetingCaptures: vi.fn(),
   readMeetingTranscript: vi.fn(),
   startMeetingRecording: vi.fn(),
+  stopMeetingRecording: vi.fn(),
 }));
 
 const startedAt = '2026-11-28T03:00:00Z';
@@ -61,8 +62,33 @@ it('binds the recording control to the connected participant and media session',
   const control = { client_session_id: 'current-tab', participant_sid: 'PA_current' };
 
   render(<MeetingArchiveButton roomId="room" inCall={{ livekitSid: 'RM_call', isRecording: false, control }} />);
-  await userEvent.click(screen.getByRole('button', { name: 'Bản ghi cuộc họp' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Ghi hình cuộc họp' }));
   await userEvent.click(await screen.findByRole('button', { name: 'Bắt đầu ghi hình' }));
 
   expect(startMeetingRecording).toHaveBeenCalledWith('room', control);
+});
+
+it('exposes recording state on the toolbar and keeps recording actions permission-gated', async () => {
+  vi.mocked(listMeetingCaptures).mockResolvedValue([]);
+  const { rerender } = render(<MeetingArchiveButton roomId="room" inCall={{ livekitSid: 'RM_call', isRecording: true }} />);
+  const button = screen.getByRole('button', { name: /Đang ghi hình/ });
+  expect(button).toHaveAttribute('data-tone', 'recording');
+  expect(button).toHaveTextContent('Đang ghi');
+  await userEvent.click(button);
+  expect(screen.queryByRole('button', { name: 'Bắt đầu ghi hình' })).not.toBeInTheDocument();
+  rerender(<MeetingArchiveButton roomId="room" inCall={{ livekitSid: 'RM_call', isRecording: false }} />);
+  expect(screen.getByRole('button', { name: 'Bản ghi cuộc họp' })).toHaveTextContent('Bản ghi');
+});
+
+it('stops the active recording through the labelled record control', async () => {
+  vi.mocked(listMeetingCaptures).mockResolvedValue([{
+    id: 'capture', livekit_sid: 'RM_call', started_at: startedAt, ended_at: null,
+    has_transcript: false, recordings: [{ id: 'recording', status: 'active', started_at: startedAt, ended_at: null }],
+  }]);
+  const control = { client_session_id: 'current-tab', participant_sid: 'PA_current' };
+  render(<MeetingArchiveButton roomId="room" inCall={{ livekitSid: 'RM_call', isRecording: true, control }} />);
+  await userEvent.click(screen.getByRole('button', { name: /Đang ghi hình/ }));
+  const stop = await screen.findByRole('button', { name: 'Dừng ghi hình' });
+  await userEvent.click(stop);
+  expect(stopMeetingRecording).toHaveBeenCalledWith('room', 'recording', control);
 });

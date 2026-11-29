@@ -42,6 +42,7 @@ import { MeetingProvider } from './meeting/MeetingProvider';
 import type { ConnectedCallParticipant } from './meeting/MeetingProvider';
 import { MeetingVideoGrid } from './meeting/MeetingVideoGrid';
 import { MeetingControls } from './meeting/MeetingControls';
+import './meeting/MeetingToolbar.css';
 import { MeetingCaptions } from './meeting/MeetingCaptions';
 import { InCallArchiveButton, MeetingRecordingIndicator } from './meeting/MeetingRecording';
 import { WhiteboardPermissionsModal } from './meeting/WhiteboardPermissionsModal';
@@ -1131,100 +1132,40 @@ export function StudyRoom() {
 
       </div>
 
-      {/* Floating Bottom Control Dock */}
-      <footer aria-label="Thanh công cụ phòng học" style={isMobile
-        ? {flexShrink: 0, background: '#1E293B', borderTop: '1px solid #334155', padding: '8px 8px', paddingBottom: 'max(8px, env(safe-area-inset-bottom))', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 30, position: 'relative'}
-        : {height: 60, flexShrink: 0, background: '#1E293B', borderTop: '1px solid #334155', padding: '0 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', zIndex: 30, position: 'relative'}}>
-
-        {/* Left indicators */}
-        {!isMobile && (
-          <div style={{display: 'flex', alignItems: 'center', gap: 12, color: '#94A3B8', fontSize: 13}}>
-            <Sparkles size={18} color="#38BDF8" />
-            <span>StudyTogether Call Room v2.0</span>
+      <footer aria-label="Thanh công cụ phòng học" className="meeting-dock" style={{ flexShrink: 0 }}>
+        <div className="meeting-toolbar">
+          <div className="meeting-tool-group" role="group" aria-label="Thiết bị và trình chiếu">
+            <MeetingControls disabled={false} />
           </div>
-        )}
-
-        {/* Center Control Buttons */}
-        <div style={isMobile
-          ? {display: 'flex', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', width: '100%', maxWidth: 420, gap: 6}
-          : {position: 'absolute', left: '50%', transform: 'translateX(-50%)', display: 'flex', alignItems: 'center', gap: 12}}>
-          
-          {/* Mic / Camera — real LiveKit track state, see meeting/MeetingControls.tsx. */}
-          <MeetingControls disabled={false} />
-          <MeetingCaptions roomId={room.id} clientSessionId={clientSessionId} />
-          <InCallArchiveButton roomId={room.id} clientSessionId={clientSessionId} canManage={permissions.canManageRoom} />
-
-          {/* In-call activities: break game + shared music (src/activities). */}
-          <ActivitiesButton disabled={!isCurrentUserMember} />
-
-          {/* Raise Hand — real moderation action (self-service raise_hand/lower_hand). */}
-          <button
-            onClick={handleToggleHand}
-            style={{
-              width: 42,
-              height: 42,
-              flexShrink: 0,
-              borderRadius: '50%',
-              border: 'none',
-              background: currentUserHandRaised ? '#F59E0B' : '#334155',
-              color: 'white',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              transition: 'all 0.2s'
-            }}
-            title="Giơ tay phát biểu"
-          >
-            <Hand size={20} />
+          <div className="meeting-tool-group" role="group" aria-label="Phụ đề và ghi hình">
+            <MeetingCaptions roomId={room.id} clientSessionId={clientSessionId} />
+            <InCallArchiveButton roomId={room.id} clientSessionId={clientSessionId} canManage={permissions.canManageRoom} />
+          </div>
+          <div className="meeting-tool-group" role="group" aria-label="Tương tác">
+            <button type="button" onClick={handleToggleHand} className="meeting-tool"
+              data-tone={currentUserHandRaised ? 'raised' : undefined}
+              aria-pressed={currentUserHandRaised} aria-label={currentUserHandRaised ? 'Hạ tay' : 'Giơ tay phát biểu'}
+              title={currentUserHandRaised ? 'Hạ tay' : 'Giơ tay phát biểu'}>
+              <Hand size={21} aria-hidden="true" />
+              <span>{currentUserHandRaised ? 'Hạ tay' : 'Giơ tay'}</span>
+            </button>
+            <ActivitiesButton disabled={!isCurrentUserMember} />
+            {isMobile && (
+              <>
+                <button type="button" onClick={() => openSidebarTab('tasks')} className="meeting-tool" aria-label="Nhiệm vụ" title="Nhiệm vụ">
+                  <Sparkles size={21} aria-hidden="true" /><span>Nhiệm vụ</span>
+                </button>
+                <button type="button" onClick={() => openSidebarTab('chat')} className="meeting-tool" aria-label="Trò chuyện" title="Trò chuyện">
+                  <MessageSquare size={21} aria-hidden="true" /><span>Chat</span>
+                </button>
+              </>
+            )}
+          </div>
+          <button type="button" onClick={handleLeaveRoom} className="meeting-tool meeting-tool-leave"
+            data-tone="leave" aria-label="Thoát phòng học" title="Thoát phòng học">
+            <PhoneOff size={21} aria-hidden="true" /><span>Rời phòng</span>
           </button>
-
-          {/* Phone: the sidebar has no edge handle, so tasks/chat open from here. */}
-          {isMobile && (
-            <>
-              <button
-                onClick={() => openSidebarTab('tasks')}
-                aria-label="Nhiệm vụ"
-                title="Nhiệm vụ"
-                style={{width: 42, height: 42, borderRadius: '50%', border: 'none', background: '#334155', color: 'white', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center'}}
-              >
-                <Sparkles size={20} />
-              </button>
-              <button
-                onClick={() => openSidebarTab('chat')}
-                aria-label="Trò chuyện"
-                title="Trò chuyện"
-                style={{width: 42, height: 42, borderRadius: '50%', border: 'none', background: '#334155', color: 'white', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center'}}
-              >
-                <MessageSquare size={20} />
-              </button>
-            </>
-          )}
-
-          {/* Leave Room Button */}
-          <button 
-            onClick={handleLeaveRoom}
-            style={{
-              width: 42, 
-              height: 42, 
-              borderRadius: '50%', 
-              border: 'none', 
-              background: '#DC2626', 
-              color: 'white', 
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              boxShadow: '0 4px 12px rgba(220, 38, 38, 0.4)',
-              transition: 'all 0.2s'
-            }}
-            title="Thoát phòng học"
-          >
-            <PhoneOff size={20} />
-          </button>
-
         </div>
-
       </footer>
 
     </div>

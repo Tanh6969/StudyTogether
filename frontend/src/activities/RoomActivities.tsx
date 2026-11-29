@@ -208,23 +208,12 @@ export function ActivitiesButton({ disabled }: { disabled: boolean }) {
         title="Hoạt động: game giải lao, nghe nhạc chung"
         aria-label="Hoạt động"
         aria-expanded={trayOpen}
-        style={{
-          position: 'relative',
-          width: 42,
-          height: 42,
-          borderRadius: '50%',
-          border: 'none',
-          background: trayOpen ? '#2563EB' : '#334155',
-          color: 'white',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          cursor: disabled ? 'default' : 'pointer',
-          opacity: disabled ? 0.5 : 1,
-          transition: 'all 0.2s',
-        }}
+        className="meeting-tool"
+        data-tone={trayOpen ? 'selected' : undefined}
+        style={{ position: 'relative' }}
       >
-        <Sparkles size={18} />
+        <Sparkles size={21} aria-hidden="true" />
+        <span>Hoạt động</span>
         {liveCount > 0 && (
           <span
             aria-label={`${people} người đang tham gia`}

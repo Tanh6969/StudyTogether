@@ -77,6 +77,10 @@ export function MeetingArchiveButton({ roomId, inCall }: ArchiveButtonProps) {
     status === 'starting' || status === 'active' || status === 'ending'
   );
   const hasRunningRecording = !!running || !!inCall?.isRecording;
+  const recordingVisible = !!inCall?.isRecording;
+  const canRecord = !!inCall?.control;
+  const recordLabel = recordingVisible ? 'Đang ghi' : canRecord ? 'Ghi hình' : 'Bản ghi';
+  const recordTitle = recordingVisible ? 'Đang ghi hình — mở điều khiển và bản ghi' : canRecord ? 'Ghi hình cuộc họp' : 'Bản ghi cuộc họp';
   const stopReady = running?.status === 'active';
 
   async function act(action: () => Promise<void>) {
@@ -119,17 +123,22 @@ export function MeetingArchiveButton({ roomId, inCall }: ArchiveButtonProps) {
     <>
       <button
         type="button"
-        aria-label="Bản ghi cuộc họp"
-        title="Bản ghi cuộc họp"
+        aria-label={inCall ? recordTitle : 'Bản ghi cuộc họp'}
+        title={inCall ? recordTitle : 'Bản ghi cuộc họp'}
+        aria-haspopup="dialog"
+        aria-expanded={open}
         onClick={() => setOpen(true)}
+        data-tone={inCall && (canRecord || recordingVisible) ? (recordingVisible ? 'recording' : 'record') : undefined}
         className={inCall
-          ? 'flex h-[42px] w-[42px] shrink-0 cursor-pointer items-center justify-center rounded-full bg-slate-700 text-white'
+          ? 'meeting-tool meeting-tool-record'
           : `${buttonClass} justify-center bg-white text-slate-700 hover:bg-slate-50`}
       >
-        <Archive size={inCall ? 19 : 16} aria-hidden="true" />
-        {!inCall && 'Bản ghi cuộc họp'}
+        {inCall && (canRecord || recordingVisible)
+          ? <Circle size={21} strokeWidth={2.2} fill="currentColor" aria-hidden="true" />
+          : <Archive size={inCall ? 21 : 16} aria-hidden="true" />}
+        {inCall ? <span>{recordLabel}</span> : 'Bản ghi cuộc họp'}
       </button>
-      <Modal isOpen={open} onClose={() => setOpen(false)} title="Bản ghi cuộc họp">
+      <Modal isOpen={open} onClose={() => setOpen(false)} title={canRecord ? "Ghi hình và bản ghi cuộc họp" : "Bản ghi cuộc họp"}>
         {inCall?.control && (
           <div className="space-y-2">
             <button
@@ -138,7 +147,7 @@ export function MeetingArchiveButton({ roomId, inCall }: ArchiveButtonProps) {
               disabled={working || !captures || loadError || (hasRunningRecording && !stopReady)}
               onClick={toggleRecording}
             >
-              {hasRunningRecording ? <Square size={15} aria-hidden="true" /> : <Circle size={15} aria-hidden="true" />}
+              {hasRunningRecording ? <Square size={15} fill="currentColor" aria-hidden="true" /> : <Circle size={15} fill="currentColor" aria-hidden="true" />}
               {hasRunningRecording ? (stopReady ? 'Dừng ghi hình' : statusLabel[running?.status ?? 'starting']) : 'Bắt đầu ghi hình'}
             </button>
             <p className="m-0 text-sm text-slate-600">Ghi âm thanh, camera và màn hình đang chia sẻ trong cuộc gọi.</p>

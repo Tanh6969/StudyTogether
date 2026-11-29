@@ -3,19 +3,6 @@ import { useLocalParticipant } from '@livekit/components-react';
 import { Mic, MicOff, ScreenShare, ScreenShareOff, Video as VideoIcon, VideoOff } from 'lucide-react';
 import { useMeetingContext } from './MeetingContext';
 
-const buttonBaseStyle = {
-  width: 42,
-  height: 42,
-  flexShrink: 0,
-  borderRadius: '50%',
-  border: 'none',
-  color: 'white',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  transition: 'all 0.2s',
-} as const;
-
 interface MeetingControlsProps {
   /** e.g. the room has ended -- keeps the buttons visually consistent with other footer controls. */
   disabled: boolean;
@@ -32,27 +19,16 @@ export function MeetingControls({ disabled }: MeetingControlsProps) {
   if (!connected) {
     return (
       <>
-        <button
-          disabled
-          style={{ ...buttonBaseStyle, background: '#334155', opacity: 0.5, cursor: 'default' }}
-          title="Đang kết nối cuộc gọi..."
-        >
-          <Mic size={20} />
-        </button>
-        <button
-          disabled
-          style={{ ...buttonBaseStyle, background: '#334155', opacity: 0.5, cursor: 'default' }}
-          title="Đang kết nối cuộc gọi..."
-        >
-          <VideoIcon size={20} />
-        </button>
-        <button
-          disabled
-          style={{ ...buttonBaseStyle, background: '#334155', opacity: 0.5, cursor: 'default' }}
-          title="Đang kết nối cuộc gọi..."
-        >
-          <ScreenShare size={20} />
-        </button>
+        {[
+          { label: 'Micro', Icon: Mic },
+          { label: 'Camera', Icon: VideoIcon },
+          { label: 'Chia sẻ', Icon: ScreenShare },
+        ].map(({ label, Icon }) => (
+          <button key={label} type="button" disabled className="meeting-tool" title="Đang kết nối cuộc gọi..." aria-label={label}>
+            <Icon size={21} aria-hidden="true" />
+            <span>{label}</span>
+          </button>
+        ))}
       </>
     );
   }
@@ -135,48 +111,45 @@ function ConnectedControls({ disabled }: MeetingControlsProps) {
       )}
 
       <button
+        type="button"
         onClick={handleToggleMicrophone}
         disabled={disabled}
-        style={{
-          ...buttonBaseStyle,
-          background: !isMicrophoneEnabled ? '#EF4444' : '#334155',
-          cursor: disabled ? 'default' : 'pointer',
-          opacity: disabled ? 0.5 : 1,
-          boxShadow: !isMicrophoneEnabled ? '0 0 12px rgba(239, 68, 68, 0.4)' : 'none',
-        }}
+        className="meeting-tool"
+        data-tone={!isMicrophoneEnabled ? 'off' : undefined}
+        aria-label={isMicrophoneEnabled ? 'Tắt micro' : 'Bật micro'}
+        aria-pressed={isMicrophoneEnabled}
         title={isMicrophoneEnabled ? 'Tắt micro' : 'Bật micro'}
       >
-        {isMicrophoneEnabled ? <Mic size={20} /> : <MicOff size={20} />}
+        {isMicrophoneEnabled ? <Mic size={21} aria-hidden="true" /> : <MicOff size={21} aria-hidden="true" />}
+        <span>Micro</span>
       </button>
 
       <button
+        type="button"
         onClick={handleToggleCamera}
         disabled={disabled}
-        style={{
-          ...buttonBaseStyle,
-          background: !isCameraEnabled ? '#EF4444' : '#334155',
-          cursor: disabled ? 'default' : 'pointer',
-          opacity: disabled ? 0.5 : 1,
-          boxShadow: !isCameraEnabled ? '0 0 12px rgba(239, 68, 68, 0.4)' : 'none',
-        }}
+        className="meeting-tool"
+        data-tone={!isCameraEnabled ? 'off' : undefined}
+        aria-label={isCameraEnabled ? 'Tắt camera' : 'Bật camera'}
+        aria-pressed={isCameraEnabled}
         title={isCameraEnabled ? 'Tắt camera' : 'Bật camera'}
       >
-        {isCameraEnabled ? <VideoIcon size={20} /> : <VideoOff size={20} />}
+        {isCameraEnabled ? <VideoIcon size={21} aria-hidden="true" /> : <VideoOff size={21} aria-hidden="true" />}
+        <span>Camera</span>
       </button>
 
       <button
+        type="button"
         onClick={handleToggleScreenShare}
         disabled={disabled || isScreenSharePending}
-        style={{
-          ...buttonBaseStyle,
-          background: isScreenShareEnabled ? '#2563EB' : '#334155',
-          cursor: disabled || isScreenSharePending ? 'default' : 'pointer',
-          opacity: disabled ? 0.5 : isScreenSharePending ? 0.7 : 1,
-          boxShadow: isScreenShareEnabled ? '0 0 12px rgba(37, 99, 235, 0.5)' : 'none',
-        }}
+        className="meeting-tool"
+        data-tone={isScreenShareEnabled ? 'selected' : undefined}
+        aria-label={isScreenShareEnabled ? 'Dừng chia sẻ màn hình' : 'Chia sẻ màn hình'}
+        aria-pressed={isScreenShareEnabled}
         title={isScreenShareEnabled ? 'Dừng chia sẻ màn hình' : 'Chia sẻ màn hình'}
       >
-        {isScreenShareEnabled ? <ScreenShareOff size={20} /> : <ScreenShare size={20} />}
+        {isScreenShareEnabled ? <ScreenShareOff size={21} aria-hidden="true" /> : <ScreenShare size={21} aria-hidden="true" />}
+        <span>Chia sẻ</span>
       </button>
     </>
   );

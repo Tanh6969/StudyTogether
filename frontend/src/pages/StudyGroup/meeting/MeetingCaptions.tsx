@@ -120,13 +120,15 @@ function ConnectedCaptions({ roomId, clientSessionId }: MeetingCaptionsProps) {
       )}
       <button
         type="button"
-        className={`flex h-[42px] w-[42px] shrink-0 cursor-pointer items-center justify-center rounded-full border-0 text-white ${enabled ? 'bg-blue-600' : 'bg-slate-700'}`}
+        className="meeting-tool"
+        data-tone={enabled ? 'selected' : undefined}
         onClick={toggleCaptions}
         aria-label="Phụ đề tiếng Việt"
         aria-pressed={enabled}
         title={enabled ? 'Tắt phụ đề tiếng Việt' : 'Bật phụ đề tiếng Việt'}
       >
-        <Captions size={20} aria-hidden="true" />
+        <Captions size={21} aria-hidden="true" />
+        <span>Phụ đề</span>
       </button>
       {enabled && (
         <aside
