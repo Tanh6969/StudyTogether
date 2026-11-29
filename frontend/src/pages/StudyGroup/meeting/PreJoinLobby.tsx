@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Mic, MicOff, Video as VideoIcon, VideoOff, Loader2 } from 'lucide-react';
 import { RestrictionBanner } from '../../../components/ui/RestrictionBanner';
 import type { BanResponse } from '../../../lib/moderation.types';
+import { MeetingArchiveButton } from './MeetingArchive';
 
 export interface MediaJoinChoice {
   audioEnabled: boolean;
@@ -11,6 +12,7 @@ export interface MediaJoinChoice {
 }
 
 interface PreJoinLobbyProps {
+  roomId: string;
   roomName: string;
   roomSubtitle?: string;
   userName: string;
@@ -57,6 +59,7 @@ const selectStyle = {
  * the stream LiveKit itself will acquire once `onJoin` mounts the real call.
  */
 export function PreJoinLobby({
+  roomId,
   roomName,
   roomSubtitle,
   userName,
@@ -305,6 +308,10 @@ export function PreJoinLobby({
             >
               {isJoining ? 'Đang tham gia...' : 'Tham gia phòng học'}
             </button>
+          </div>
+
+          <div className="flex justify-center">
+            <MeetingArchiveButton roomId={roomId} />
           </div>
         </div>
 

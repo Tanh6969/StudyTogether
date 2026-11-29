@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { listMeetingCaptures, readMeetingTranscript, startMeetingRecording } from '../../../lib/meeting.api';
 import { MeetingArchiveButton } from './MeetingArchive';
+import { PreJoinLobby } from './PreJoinLobby';
 
 vi.mock('../../../lib/meeting.api', () => ({
   listMeetingCaptures: vi.fn(),
@@ -34,7 +35,15 @@ it('downloads the saved Vietnamese transcript after leaving the call', async () 
     expect(this.href).toBe('blob:transcript');
   });
 
-  render(<MeetingArchiveButton roomId="room" />);
+  render(<PreJoinLobby
+    roomId="room"
+    roomName="Phòng thử"
+    userName="Hà"
+    userInitial="H"
+    userColor="#2563EB"
+    onJoin={vi.fn()}
+    onBack={vi.fn()}
+  />);
   await userEvent.click(screen.getByRole('button', { name: 'Bản ghi cuộc họp' }));
   await userEvent.click(await screen.findByRole('button', { name: 'Tải bản chép lời (.txt)' }));
 

@@ -124,7 +124,7 @@ export function MeetingArchiveButton({ roomId, inCall }: ArchiveButtonProps) {
         onClick={() => setOpen(true)}
         className={inCall
           ? 'flex h-[42px] w-[42px] shrink-0 cursor-pointer items-center justify-center rounded-full bg-slate-700 text-white'
-          : `${buttonClass} justify-center text-slate-700 hover:bg-slate-50`}
+          : `${buttonClass} justify-center bg-white text-slate-700 hover:bg-slate-50`}
       >
         <Archive size={inCall ? 19 : 16} aria-hidden="true" />
         {!inCall && 'Bản ghi cuộc họp'}

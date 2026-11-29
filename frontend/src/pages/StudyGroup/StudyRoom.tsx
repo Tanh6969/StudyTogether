@@ -495,6 +495,7 @@ export function StudyRoom() {
   if (!lobbyConfirmed || !clientSessionId) {
     return (
       <PreJoinLobby
+        roomId={roomId}
         roomName={room.name}
         roomSubtitle={room.description || undefined}
         userName={currentUser.name}
