@@ -196,9 +196,16 @@ async def transcribe_vietnamese(
     emit: CaptionSink,
 ) -> None:
     try:
-        client = genai.Client(
-            enterprise=True, project=settings.gemini_live_project, location=settings.gemini_live_location,
-        )
+        api_key = settings.gemini_live_api_key
+        if api_key:
+            client = genai.Client(
+                enterprise=False, api_key=api_key.get_secret_value(),
+                http_options=types.HttpOptions(api_version="v1beta"),
+            )
+        else:
+            client = genai.Client(
+                enterprise=True, project=settings.gemini_live_project, location=settings.gemini_live_location,
+            )
         config = live_config()
         async with client.aio:
             async with asyncio.TaskGroup() as tasks:

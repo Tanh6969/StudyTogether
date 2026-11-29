@@ -1,3 +1,4 @@
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -28,6 +29,7 @@ class Settings(BaseSettings):
     meeting_session_required: bool = False
     meeting_session_database_url: str | None = None
     live_captions_enabled: bool = False
+    gemini_live_api_key: SecretStr | None = None
     gemini_live_project: str | None = None
     gemini_live_location: str = "global"
     live_captions_terms: str = "StudyTogether, ITSS, HUST"
@@ -68,7 +70,7 @@ class Settings(BaseSettings):
 
     @property
     def live_captions_available(self) -> bool:
-        return self.live_captions_enabled and bool(self.gemini_live_project)
+        return self.live_captions_enabled and bool(self.gemini_live_api_key or self.gemini_live_project)
 
     @property
     def meeting_recording_available(self) -> bool:

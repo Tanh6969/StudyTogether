@@ -32,9 +32,16 @@ Configure signed LiveKit events through the existing `/livekit/webhook` endpoint
 
 ### Vietnamese transcript
 
-Use a Google Cloud project with the Gemini Enterprise Agent Platform API enabled and
-Application Default Credentials available to the API server. Set `GEMINI_LIVE_PROJECT`,
-`GEMINI_LIVE_LOCATION=global` (or the allowed deployment region), and `LIVE_CAPTIONS_ENABLED=true`.
+Set `LIVE_CAPTIONS_ENABLED=true` and configure credentials on the API server.
+
+- **Gemini Developer API** uses `GEMINI_LIVE_API_KEY`, which takes precedence when set.
+  Use an AI Studio key from an eligible Free Tier project to try the model with public test
+  audio. See the [Gemini API terms](https://ai.google.dev/gemini-api/terms#unpaid-services)
+  for data use on the Free Tier.
+- **Gemini Enterprise Agent Platform** uses `GEMINI_LIVE_PROJECT`,
+  `GEMINI_LIVE_LOCATION=global` (or the allowed deployment region), and Application Default
+  Credentials. Enable the Agent Platform API and Cloud Billing for the project.
+
 `LIVE_CAPTIONS_TERMS` accepts comma-separated recognition hints for course names and technical terms.
 
 The backend listens to each microphone separately and sends Vietnamese (`vi-VN`) audio to

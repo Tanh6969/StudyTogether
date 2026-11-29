@@ -2,10 +2,11 @@ import asyncio
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, Mock
 
 import pytest
 from google.genai import types
+from pydantic import SecretStr
 
 from app.meetings.services import vietnamese_speech_service as speech
 
@@ -19,7 +20,8 @@ def test_gemini_live_config_enables_vietnamese_and_manual_smart_mode():
     assert config.realtime_input_config.automatic_activity_detection.disabled is True
 
 
-async def test_two_utterances_use_separate_live_sessions_and_commit_only_finals(monkeypatch):
+@pytest.mark.parametrize("developer_api", [False, True])
+async def test_two_utterances_use_separate_live_sessions_and_commit_only_finals(monkeypatch, developer_api):
     sent = []
     voiced_frame = b"\x10\x00" * 320
     silence = bytes(640)
@@ -70,13 +72,25 @@ async def test_two_utterances_use_separate_live_sessions_and_commit_only_finals(
             for frame in [silence] * 5 + [voiced_frame] * 12 + [silence] * 50:
                 yield frame
 
-    monkeypatch.setattr(speech.genai, "Client", lambda **_kwargs: SimpleNamespace(aio=AsyncClient()))
+    monkeypatch.setattr(speech.settings, "gemini_live_project", "test-caption-project")
+    monkeypatch.setattr(speech.settings, "gemini_live_location", "global")
+    monkeypatch.setattr(
+        speech.settings, "gemini_live_api_key", SecretStr("test-caption-api-key") if developer_api else None,
+    )
+    client_factory = Mock(return_value=SimpleNamespace(aio=AsyncClient()))
+    monkeypatch.setattr(speech.genai, "Client", client_factory)
     monkeypatch.setattr(speech.webrtcvad, "Vad", lambda _level: SimpleNamespace(
         is_speech=lambda frame, sample_rate: sample_rate == 16_000 and frame == voiced_frame,
     ))
     captions = AsyncMock()
     await speech.transcribe_vietnamese(audio(), asyncio.Event(), captions)
 
+    if developer_api:
+        client_factory.assert_called_once_with(
+            enterprise=False, api_key="test-caption-api-key", http_options=types.HttpOptions(api_version="v1beta"),
+        )
+    else:
+        client_factory.assert_called_once_with(enterprise=True, project="test-caption-project", location="global")
     assert finished.is_set()
     assert len(sent) == 2
     for calls in sent:
