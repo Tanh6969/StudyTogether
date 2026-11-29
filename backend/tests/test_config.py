@@ -1,4 +1,19 @@
+from pydantic import SecretStr
+
 from app.core.config import settings
+
+
+def test_live_captions_can_use_a_dedicated_developer_key_without_a_cloud_project(monkeypatch):
+    monkeypatch.setattr(settings, "gemini_live_project", None)
+    monkeypatch.setattr(settings, "live_captions_enabled", True)
+    monkeypatch.setattr(settings, "gemini_live_api_key", SecretStr(""))
+    assert not settings.live_captions_available
+
+    monkeypatch.setattr(settings, "gemini_live_api_key", SecretStr("test-caption-api-key"))
+    assert settings.live_captions_available
+
+    monkeypatch.setattr(settings, "live_captions_enabled", False)
+    assert not settings.live_captions_available
 
 
 def test_supabase_server_key_prefers_secret_key(monkeypatch):

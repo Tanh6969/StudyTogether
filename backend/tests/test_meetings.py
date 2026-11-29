@@ -1,8 +1,11 @@
+import json
 import uuid
 from datetime import datetime, timezone
 from unittest.mock import AsyncMock
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
+from livekit import api
 from livekit.api import TokenVerifier
 
 from app.auth.dependencies import get_current_user
@@ -13,6 +16,7 @@ from app.db.enums import GroupMemberRole, MemberStatus, ProfileRole, StudyRoomMe
 from app.db.session import get_db_session
 from app.groups.entities.group_entity import GroupMember
 from app.main import app
+from app.meetings.services import meeting_recording_service
 from app.meetings.services.livekit_service import study_room_livekit_name
 from app.profiles.entities.profile_entity import Profile
 from app.study_rooms.entities.study_room_entity import StudyRoom, StudyRoomMember
@@ -303,6 +307,38 @@ async def test_meeting_token_response_never_leaks_livekit_secret(async_client, m
     assert set(body.keys()) == {"server_url", "participant_token"}
 
 
+@pytest.mark.parametrize("current_session", [False, True])
+async def test_captions_require_the_current_media_session(
+    async_client, monkeypatch, as_fake_user, current_session
+):
+    room = _make_room(host_id=as_fake_user.id)
+    client_session_id = uuid.uuid4()
+    monkeypatch.setattr(settings, "live_captions_enabled", True)
+    monkeypatch.setattr(settings, "gemini_live_project", "example-private-project")
+    monkeypatch.setattr(study_room_router.service, "get_by_id", AsyncMock(return_value=room))
+    monkeypatch.setattr(study_room_router, "can_join_room_meeting", AsyncMock(return_value=True))
+    monkeypatch.setattr(
+        study_room_router.meeting_session_service, "is_owner", AsyncMock(return_value=current_session)
+    )
+
+    async def events(room_id, identity, participant_sid):
+        assert current_session
+        assert (room_id, identity, participant_sid) == (room.id, str(as_fake_user.id), "PA_voice")
+        yield {"type": "caption", "text": "Giải tích"}
+
+    monkeypatch.setattr(study_room_router.live_caption_service, "events", events)
+    response = await async_client.get(
+        f"/study-rooms/{room.id}/meeting/captions",
+        params={"client_session_id": str(client_session_id), "participant_sid": "PA_voice"},
+        headers=AUTH_HEADERS,
+    )
+    assert response.status_code == (200 if current_session else 409)
+    if current_session:
+        assert response.headers["content-type"] == "application/x-ndjson"
+        assert json.loads(response.text)["text"] == "Giải tích"
+        assert settings.gemini_live_project not in response.text
+
+
 # --- Token claims ---
 
 
@@ -460,3 +496,133 @@ async def test_meeting_token_isolation_across_rooms(async_client, monkeypatch, a
 
     response_b = await async_client.post(f"/study-rooms/{room_b.id}/meeting/token", headers=AUTH_HEADERS)
     assert response_b.status_code == 403
+
+
+@pytest.mark.parametrize("can_manage,session_active,participant_is_current,expected", [
+    (False, True, True, 403), (True, False, True, 409), (True, True, False, 409), (True, True, True, 200),
+])
+async def test_recording_control_requires_manager_and_current_connected_session(
+    async_client, monkeypatch, as_fake_user, can_manage, session_active, participant_is_current, expected,
+):
+    room = _make_room()
+    capture_id = uuid.uuid4()
+    client_session_id = uuid.uuid4()
+    recording = {
+        "id": uuid.uuid4(),
+        "status": "active",
+        "started_at": datetime.now(timezone.utc),
+        "ended_at": None,
+    }
+    monkeypatch.setattr(settings, "meeting_recording_enabled", True)
+    monkeypatch.setattr(settings, "meeting_recording_s3_bucket", "test-bucket")
+    monkeypatch.setattr(settings, "meeting_recording_s3_access_key", "test-access")
+    monkeypatch.setattr(settings, "meeting_recording_s3_secret_key", "test-secret")
+    monkeypatch.setattr(study_room_router.service, "get_by_id", AsyncMock(return_value=room))
+    monkeypatch.setattr(study_room_router, "can_join_room_meeting", AsyncMock(return_value=True))
+    monkeypatch.setattr(study_room_router, "can_manage_room", AsyncMock(return_value=can_manage))
+    monkeypatch.setattr(study_room_router.meeting_session_service, "is_owner", AsyncMock(return_value=session_active))
+    monkeypatch.setattr(study_room_router.livekit_service, "meeting_presence", AsyncMock(
+        return_value=("RM_current", {as_fake_user.id: "PA_current" if participant_is_current else "PA_other"}),
+    ))
+    monkeypatch.setattr(study_room_router.meeting_capture_store, "observe", AsyncMock(return_value=capture_id))
+    monkeypatch.setattr(study_room_router.meeting_capture_store, "list_recordings", AsyncMock(return_value=[]))
+    start = AsyncMock(return_value=recording)
+    monkeypatch.setattr(study_room_router.meeting_recording_service, "start_recording", start)
+
+    response = await async_client.post(f"/study-rooms/{room.id}/meeting/recordings", headers=AUTH_HEADERS, json={
+        "client_session_id": str(client_session_id), "participant_sid": "PA_current",
+    })
+    assert response.status_code == expected, response.text
+    if expected == 200:
+        assert response.json()["status"] == "active"
+        start.assert_awaited_once_with(room.id, capture_id, "RM_current")
+    else:
+        start.assert_not_awaited()
+
+
+async def test_attendee_can_download_transcript_after_call_ends(
+    async_client, monkeypatch, as_fake_user,
+):
+    room = _make_room(status=StudyRoomStatus.ENDED)
+    capture_id = uuid.uuid4()
+    now = datetime.now(timezone.utc)
+    monkeypatch.setattr(settings, "live_captions_enabled", True)
+    monkeypatch.setattr(settings, "gemini_live_project", "test-project")
+    monkeypatch.setattr(study_room_router.service, "get_by_id", AsyncMock(return_value=room))
+    monkeypatch.setattr(study_room_router, "can_view_room", AsyncMock(return_value=True))
+    transcript = AsyncMock(return_value=(
+        {"started_at": now, "ended_at": now},
+        [{"spoken_at": now, "speaker_name": "Hà", "text": "Không nộp trước ngày 12."}],
+    ))
+    monkeypatch.setattr(study_room_router.meeting_capture_store, "read_transcript", transcript)
+    endpoint = f"/study-rooms/{room.id}/meeting/captures/{capture_id}/transcript"
+
+    response = await async_client.get(endpoint, headers=AUTH_HEADERS)
+    assert response.status_code == 200
+    assert f"ban-chep-loi-{capture_id}.txt" in response.headers["Content-Disposition"]
+    assert response.headers["Content-Type"] == "text/plain; charset=utf-8"
+    assert "[00:00:00] Hà: Không nộp trước ngày 12." in response.text
+    transcript.assert_awaited_once_with(room.id, capture_id, as_fake_user.id)
+    transcript.return_value = None
+    assert (await async_client.get(endpoint, headers=AUTH_HEADERS)).status_code == 404
+
+
+async def test_completed_recording_returns_a_signed_mp4_download(
+    async_client, monkeypatch, as_fake_user,
+):
+    room = _make_room()
+    recording_id = uuid.uuid4()
+    monkeypatch.setattr(settings, "meeting_recording_enabled", True)
+    monkeypatch.setattr(settings, "meeting_recording_s3_bucket", "private-recordings")
+    monkeypatch.setattr(settings, "meeting_recording_s3_access_key", "fixture-access")
+    monkeypatch.setattr(settings, "meeting_recording_s3_secret_key", "fixture-secret")
+    monkeypatch.setattr(study_room_router.service, "get_by_id", AsyncMock(return_value=room))
+    monkeypatch.setattr(study_room_router, "can_view_room", AsyncMock(return_value=True))
+    read_recording = AsyncMock(return_value={"status": "complete"})
+    monkeypatch.setattr(study_room_router.meeting_capture_store, "get_recording", read_recording)
+    endpoint = f"/study-rooms/{room.id}/meeting/recordings/{recording_id}/download"
+
+    response = await async_client.get(endpoint, headers=AUTH_HEADERS)
+    assert response.status_code == 200, response.text
+    read_recording.assert_awaited_once_with(room.id, recording_id, as_fake_user.id)
+    signed = urlsplit(response.json()["url"])
+    query = parse_qs(signed.query)
+    assert signed.path.endswith(f"/meeting-recordings/{recording_id}.mp4")
+    assert query["X-Amz-Expires"] == ["300"]
+    assert len(query["X-Amz-Signature"][0]) == 64
+    assert "fixture-secret" not in response.text
+
+    read_recording.return_value = {"status": "ending"}
+    assert (await async_client.get(endpoint, headers=AUTH_HEADERS)).status_code == 409
+    read_recording.return_value = None
+    assert (await async_client.get(endpoint, headers=AUTH_HEADERS)).status_code == 404
+
+
+@pytest.mark.parametrize(("size", "backup_used", "expected"), [
+    (3542, False, "complete"),
+    (0, False, "failed"),
+    (3542, True, "failed"),
+])
+async def test_room_recording_accepts_livekits_legacy_file_result(monkeypatch, size, backup_used, expected):
+    room_id = uuid.uuid4()
+    recording_id = uuid.uuid4()
+    egress_id = "EG_complete"
+    room_sid = "RM_current"
+    store = meeting_recording_service.store
+    lookup = AsyncMock(return_value={"livekit_sid": room_sid})
+    update = AsyncMock()
+    monkeypatch.setattr(store, "recording_id_for_egress", AsyncMock(return_value=None))
+    monkeypatch.setattr(store, "get_recording", lookup)
+    monkeypatch.setattr(store, "update_recording", update)
+
+    await meeting_recording_service.accept_egress_update(api.EgressInfo(
+        egress_id=egress_id,
+        room_id=room_sid,
+        room_name=study_room_livekit_name(room_id),
+        status=api.EgressStatus.EGRESS_COMPLETE,
+        file=api.FileInfo(filename=meeting_recording_service.object_key(recording_id), size=size),
+        backup_storage_used=backup_used,
+    ))
+
+    lookup.assert_awaited_once_with(room_id, recording_id)
+    update.assert_awaited_once_with(recording_id, expected, egress_id)

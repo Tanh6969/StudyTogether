@@ -22,6 +22,50 @@ cp .env.example .env        # fill in values, see below
 postgresql+psycopg://postgres.<ref>:<password>@aws-1-ap-northeast-1.pooler.supabase.com:5432/postgres
 ```
 
+## Meeting captions and recordings
+
+Apply `016_meeting_captures.sql` to the same PostgreSQL database as `011_meeting_media_session_owner.sql`.
+It uses `MEETING_SESSION_DATABASE_URL` if set, or `DATABASE_URL` otherwise.
+For an isolated preview, apply both migrations to the preview PostgreSQL instance.
+Run the API with one worker so there is one audio subscriber per room.
+Configure signed LiveKit events through the existing `/livekit/webhook` endpoint.
+
+### Vietnamese transcript
+
+Set `LIVE_CAPTIONS_ENABLED=true` and configure credentials on the API server.
+
+- **Gemini Developer API** uses `GEMINI_LIVE_API_KEY`, which takes precedence when set.
+  Use an AI Studio key from an eligible Free Tier project to try the model with public test
+  audio. See the [Gemini API terms](https://ai.google.dev/gemini-api/terms#unpaid-services)
+  for data use on the Free Tier.
+- **Gemini Enterprise Agent Platform** uses `GEMINI_LIVE_PROJECT`,
+  `GEMINI_LIVE_LOCATION=global` (or the allowed deployment region), and Application Default
+  Credentials. Enable the Agent Platform API and Cloud Billing for the project.
+
+`LIVE_CAPTIONS_TERMS` accepts comma-separated recognition hints for course names and technical terms.
+
+The backend listens to each microphone separately and sends Vietnamese (`vi-VN`) audio to
+`gemini-3.5-transcribe-live` in `SMART` mode. The voice detector marks speech turns
+and a new Live session for each turn keeps earlier dialogue out of Google's editable buffer.
+The backend saves final lines even while participants hide the captions. The archive exports
+UTF-8 text with timestamps and speaker names. Open **Bản ghi cuộc họp** in the call or the
+group's room details after leaving.
+
+### Video
+
+Enable `MEETING_RECORDING_ENABLED` and set the `MEETING_RECORDING_S3_*` variables on the
+API server. Use a private S3 bucket (or a private Supabase Storage bucket with S3 configured).
+For self-hosted LiveKit, run its Egress service. LiveKit Cloud provides Egress.
+For an AWS bucket, scope the credentials to the recording prefix and allow Egress to
+upload objects and the API to sign downloads. For Supabase use the Storage S3 endpoint
+and server-side S3 credentials rather than its frontend publishable key.
+
+A connected room host or group owner starts and stops the room composite MP4 from
+**Bản ghi cuộc họp**. It records audio, camera and shared screens until stopped or
+the call closes. Signed webhook events and Egress status update the archive as the
+file finishes uploading. Attendees with current room visibility can download from
+the calls they attended. Downloads use a private link valid for five minutes.
+
 ## Database
 
 Plain SQL in `db/migrations/`, applied manually (psql or Supabase SQL editor), in order:

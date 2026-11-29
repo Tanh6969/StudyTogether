@@ -1,0 +1,68 @@
+.meeting-dock {
+  flex-shrink: 0;
+  position: relative;
+  z-index: 30;
+  background: #1e293b;
+  border-top: 1px solid #334155;
+  padding: 8px 12px max(8px, env(safe-area-inset-bottom));
+}
+.meeting-toolbar {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-inline: auto;
+}
+.meeting-tool-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 13px;
+  background: #172233;
+}
+.meeting-tool-group:empty { display: none; }
+.meeting-tool {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  gap: 4px;
+  min-width: 64px;
+  min-height: 52px;
+  padding: 5px 7px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: #e2e8f0;
+  font: inherit;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+.meeting-tool > span:not([aria-label]) { font-size: 11px; font-weight: 600; line-height: 1.2; white-space: nowrap; }
+.meeting-tool:hover:not(:disabled) { background: #334155; }
+.meeting-tool:focus-visible { outline: 2px solid #7dd3fc; outline-offset: 2px; }
+.meeting-tool:disabled { opacity: .45; cursor: not-allowed; }
+.meeting-tool[data-tone="off"] { color: #fecaca; background: #44242e; }
+.meeting-tool[data-tone="off"]:hover:not(:disabled) { background: #63303a; }
+.meeting-tool[data-tone="selected"] { color: #dbeafe; background: #1d4ed8; }
+.meeting-tool[data-tone="selected"]:hover:not(:disabled) { background: #2563eb; }
+.meeting-tool[data-tone="raised"] { color: #fef3c7; background: #92400e; }
+.meeting-tool[data-tone="record"] { color: #fda4af; border-color: #9f3a4e; background: #38232e; }
+.meeting-tool[data-tone="record"]:hover:not(:disabled) { background: #542635; }
+.meeting-tool[data-tone="recording"] { color: #fff1f2; background: #be123c; border-color: #fb7185; }
+.meeting-tool[data-tone="recording"]:hover:not(:disabled) { background: #9f1239; }
+.meeting-tool-record { min-width: 80px; }
+.meeting-tool[data-tone="leave"] { min-width: 90px; background: #b91c1c; color: #fff; }
+.meeting-tool[data-tone="leave"]:hover:not(:disabled) { background: #991b1b; }
+@media (max-width: 768px) {
+  .meeting-dock { padding-inline: 6px; }
+  .meeting-toolbar { gap: 5px 6px; }
+  .meeting-tool-group { gap: 2px; padding: 2px; }
+  .meeting-tool { min-width: 48px; min-height: 46px; padding: 4px; gap: 3px; }
+  .meeting-tool > span:not([aria-label]) { font-size: 10px; }
+  .meeting-tool-record { min-width: 64px; }
+  .meeting-tool[data-tone="leave"] { min-width: 69px; }
+}

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Mic, MicOff, Video as VideoIcon, VideoOff, Loader2 } from 'lucide-react';
 import { RestrictionBanner } from '../../../components/ui/RestrictionBanner';
 import type { BanResponse } from '../../../lib/moderation.types';
+import { MeetingArchiveButton } from './MeetingArchive';
 
 export interface MediaJoinChoice {
   audioEnabled: boolean;
@@ -11,6 +12,7 @@ export interface MediaJoinChoice {
 }
 
 interface PreJoinLobbyProps {
+  roomId: string;
   roomName: string;
   roomSubtitle?: string;
   userName: string;
@@ -57,6 +59,7 @@ const selectStyle = {
  * the stream LiveKit itself will acquire once `onJoin` mounts the real call.
  */
 export function PreJoinLobby({
+  roomId,
   roomName,
   roomSubtitle,
   userName,
@@ -238,6 +241,10 @@ export function PreJoinLobby({
             <h1 style={{color: 'white', fontSize: 22, fontWeight: '700', margin: 0}}>{roomName}</h1>
             {roomSubtitle && <p style={{color: '#94A3B8', fontSize: 13, margin: '6px 0 0'}}>{roomSubtitle}</p>}
             <p style={{color: '#64748B', fontSize: 13, margin: '10px 0 0'}}>Kiểm tra camera và micro trước khi vào phòng học.</p>
+            <p style={{color: '#CBD5E1', fontSize: 12, lineHeight: 1.5, margin: '8px 0 0'}}>
+              Ở phòng có bật chép lời, lời thoại qua micro được lưu tự động khi bạn vào cuộc gọi.
+              Bạn sẽ thấy thông báo khi cuộc gọi đang ghi hình.
+            </p>
           </div>
 
           {restrictionBan && <RestrictionBanner ban={restrictionBan} actionLabel="tham gia phòng học" variant="dark" />}
@@ -301,6 +308,10 @@ export function PreJoinLobby({
             >
               {isJoining ? 'Đang tham gia...' : 'Tham gia phòng học'}
             </button>
+          </div>
+
+          <div className="flex justify-center">
+            <MeetingArchiveButton roomId={roomId} />
           </div>
         </div>
 
