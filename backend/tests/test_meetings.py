@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
+from livekit import api
 from livekit.api import TokenVerifier
 
 from app.auth.dependencies import get_current_user
@@ -15,6 +16,7 @@ from app.db.enums import GroupMemberRole, MemberStatus, ProfileRole, StudyRoomMe
 from app.db.session import get_db_session
 from app.groups.entities.group_entity import GroupMember
 from app.main import app
+from app.meetings.services import meeting_recording_service
 from app.meetings.services.livekit_service import study_room_livekit_name
 from app.profiles.entities.profile_entity import Profile
 from app.study_rooms.entities.study_room_entity import StudyRoom, StudyRoomMember
@@ -594,3 +596,33 @@ async def test_completed_recording_returns_a_signed_mp4_download(
     assert (await async_client.get(endpoint, headers=AUTH_HEADERS)).status_code == 409
     read_recording.return_value = None
     assert (await async_client.get(endpoint, headers=AUTH_HEADERS)).status_code == 404
+
+
+@pytest.mark.parametrize(("size", "backup_used", "expected"), [
+    (3542, False, "complete"),
+    (0, False, "failed"),
+    (3542, True, "failed"),
+])
+async def test_room_recording_accepts_livekits_legacy_file_result(monkeypatch, size, backup_used, expected):
+    room_id = uuid.uuid4()
+    recording_id = uuid.uuid4()
+    egress_id = "EG_complete"
+    room_sid = "RM_current"
+    store = meeting_recording_service.store
+    lookup = AsyncMock(return_value={"livekit_sid": room_sid})
+    update = AsyncMock()
+    monkeypatch.setattr(store, "recording_id_for_egress", AsyncMock(return_value=None))
+    monkeypatch.setattr(store, "get_recording", lookup)
+    monkeypatch.setattr(store, "update_recording", update)
+
+    await meeting_recording_service.accept_egress_update(api.EgressInfo(
+        egress_id=egress_id,
+        room_id=room_sid,
+        room_name=study_room_livekit_name(room_id),
+        status=api.EgressStatus.EGRESS_COMPLETE,
+        file=api.FileInfo(filename=meeting_recording_service.object_key(recording_id), size=size),
+        backup_storage_used=backup_used,
+    ))
+
+    lookup.assert_awaited_once_with(room_id, recording_id)
+    update.assert_awaited_once_with(recording_id, expected, egress_id)

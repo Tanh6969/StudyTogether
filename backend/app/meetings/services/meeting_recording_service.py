@@ -63,12 +63,19 @@ def _start_request(room_id: uuid.UUID, recording_id: uuid.UUID) -> api.RoomCompo
     )
 
 
+def _reported_files(info: api.EgressInfo) -> tuple[api.FileInfo, ...]:
+    if info.file_results:
+        return tuple(info.file_results)
+    if info.HasField("file"):
+        return (info.file,)
+    return ()
+
+
 def _request_key(info: api.EgressInfo) -> str:
     if info.room_composite.file_outputs:
         return info.room_composite.file_outputs[0].filepath
-    if info.file_results:
-        return info.file_results[0].filename
-    return ""
+    files = _reported_files(info)
+    return files[0].filename if files else ""
 
 
 async def accept_egress_update(info: api.EgressInfo, recording_id: uuid.UUID | None = None) -> None:
@@ -91,7 +98,7 @@ async def accept_egress_update(info: api.EgressInfo, recording_id: uuid.UUID | N
         return
     new_state = _STATES.get(info.status)
     if new_state == "complete" and (
-        info.backup_storage_used or not any(file.size > 0 for file in info.file_results)
+        info.backup_storage_used or not any(file.size > 0 for file in _reported_files(info))
     ):
         new_state = "failed"
     if new_state is not None:
