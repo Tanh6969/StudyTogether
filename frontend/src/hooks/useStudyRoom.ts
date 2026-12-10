@@ -231,11 +231,25 @@ export function useStudyRoom(roomId: string | undefined) {
   // pending, disconnects, or misses an event (documented gap: Postgres Changes evaluates RLS
   // against an UPDATE's post-image, see 026's header) -- worst case is a 10s-stale count
   // instead of an indefinitely-stale one.
+  const reconciliation = useRef<{ key: string; pending: boolean } | null>(null);
   const reconcileMembership = useCallback(() => {
-    void loadMembers();
-    void loadSession();
-    void loadGroupMembers();
-  }, [loadMembers, loadSession, loadGroupMembers]);
+    if (!roomId) return;
+    const key = roomId + ':' + (currentUserId ?? '');
+    if (reconciliation.current?.key === key) {
+      reconciliation.current.pending = true;
+      return;
+    }
+    const run = { key, pending: false };
+    reconciliation.current = run;
+    void (async () => {
+      do {
+        run.pending = false;
+        await Promise.all([loadMembers(), loadSession(), loadGroupMembers()]);
+      } while (run.pending && reconciliation.current === run);
+      if (reconciliation.current === run) reconciliation.current = null;
+    })();
+  }, [roomId, currentUserId, loadMembers, loadSession, loadGroupMembers]);
+  useEffect(() => () => { reconciliation.current = null; }, [roomId, currentUserId]);
 
   useEffect(() => {
     if (!activeRoom) return;
@@ -346,13 +360,16 @@ export function useStudyRoom(roomId: string | undefined) {
     [moderationActions]
   );
 
-  const join = useCallback(async () => {
+  const join = useCallback(async (confirmedMember?: StudyRoomMember) => {
     if (!roomId) return;
     setActionError(null);
     try {
       // POST /join is the authoritative acknowledgement for this user's session;
       // a separate roster GET must never turn a successful join into an idle call.
-      const member = await joinStudyRoom(roomId);
+      const member = confirmedMember ?? await joinStudyRoom(roomId);
+      if (member.room_id !== roomId || member.user_id !== currentUserId || member.left_at) {
+        throw new Error('Invalid room membership acknowledgement');
+      }
       sessionRequestRevision.current++;
       setSessionMember(member);
       setSessionResolved(true);
@@ -366,7 +383,7 @@ export function useStudyRoom(roomId: string | undefined) {
       setActionError(toStudyRoomError(err));
       throw err;
     }
-  }, [roomId, loadMembers]);
+  }, [roomId, currentUserId, loadMembers]);
 
   const leave = useCallback(async () => {
     if (!roomId) return;

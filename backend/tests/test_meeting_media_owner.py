@@ -128,3 +128,39 @@ async def test_strict_leave_missing_media_id_is_refused(async_client, monkeypatc
     response = await async_client.post(f"/study-rooms/{room.id}/leave", headers=AUTH)
     assert response.status_code == 409
     leave.assert_not_awaited()
+
+async def test_connect_combines_active_membership_claim_and_token(async_client, monkeypatch, db_and_user):
+    room = allow_room(monkeypatch, db_and_user)
+    member = StudyRoomMember(id=uuid.uuid4(), room_id=room.id, user_id=db_and_user.id,
+        role=StudyRoomMemberRole.PARTICIPANT, joined_at=datetime.now(timezone.utc))
+    member.user = Profile(id=db_and_user.id, username=None, display_name="Test", avatar_url=None, role=ProfileRole.USER)
+    monkeypatch.setattr(router.service, "get_member", AsyncMock(return_value=member))
+    rejoin = AsyncMock()
+    monkeypatch.setattr(router.service, "rejoin", rejoin)
+    claim = AsyncMock()
+    monkeypatch.setattr(router.meeting_session_service, "claim", claim)
+    monkeypatch.setattr(router.meeting_session_service, "is_owner", AsyncMock(return_value=True))
+    monkeypatch.setattr(router.profiles_service, "get_by_id", AsyncMock(return_value=None))
+    sid = uuid.uuid4()
+    response = await async_client.post(f"/study-rooms/{room.id}/meeting/connect",
+        json={"client_session_id": str(sid)}, headers=AUTH)
+    assert response.status_code == 200, response.text
+    assert response.json()["member"]["id"] == str(member.id)
+    assert response.json()["token"]["participant_token"]
+    claim.assert_awaited_once_with(room.id, db_and_user.id, sid)
+    rejoin.assert_not_awaited()
+
+
+async def test_connect_denied_group_member_cannot_claim(async_client, monkeypatch, db_and_user):
+    room = allow_room(monkeypatch, db_and_user)
+    member = StudyRoomMember(id=uuid.uuid4(), room_id=room.id, user_id=db_and_user.id,
+        role=StudyRoomMemberRole.PARTICIPANT, joined_at=datetime.now(timezone.utc))
+    member.user = Profile(id=db_and_user.id, username=None, display_name="Test", avatar_url=None, role=ProfileRole.USER)
+    monkeypatch.setattr(router.service, "get_member", AsyncMock(return_value=member))
+    monkeypatch.setattr(permissions.groups_service, "get_member", AsyncMock(return_value=None))
+    claim = AsyncMock()
+    monkeypatch.setattr(router.meeting_session_service, "claim", claim)
+    response = await async_client.post(f"/study-rooms/{room.id}/meeting/connect",
+        json={"client_session_id": str(uuid.uuid4())}, headers=AUTH)
+    assert response.status_code == 403
+    claim.assert_not_awaited()

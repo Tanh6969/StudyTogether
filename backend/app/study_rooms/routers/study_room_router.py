@@ -56,6 +56,12 @@ from app.study_rooms.dto.study_room_dto import (
 from app.study_rooms.entities.study_room_entity import StudyRoom
 from app.study_rooms.services.study_room_service import StudyRoomsService
 
+from pydantic import BaseModel
+
+class MeetingConnectResponse(BaseModel):
+    member: StudyRoomMemberResponse
+    token: MeetingTokenResponse
+
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/study-rooms", tags=["Study Rooms"])
@@ -821,6 +827,32 @@ async def create_meeting_token(
         captions_available=settings.live_captions_available,
         recording_available=settings.meeting_recording_available,
     )
+
+
+@router.post("/{room_id}/meeting/connect", response_model=MeetingConnectResponse)
+async def connect_meeting(
+    room_id: uuid.UUID,
+    request: MeetingSessionClaim,
+    current_user: CurrentUser = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db_session),
+):
+    """Explicit lobby action: combine membership, session claim and token response.
+
+    Keep existing authorization, private-room invitation and generation rules.
+    Never use this endpoint as an automatic token retry or ownership poll.
+    """
+    room = await _get_active_room_or_404(session, room_id)
+    member = await service.get_member(session, room_id, current_user.id)
+    if member is None or member.left_at is not None:
+        member = await join_room(room_id, current_user, session)
+    # Validate membership response before changing the media owner.
+    snapshot = StudyRoomMemberResponse.model_validate(member)
+    await claim_meeting_session(room_id, request, current_user, session)
+    token = await create_meeting_token(
+        room_id, MeetingTokenRequest(client_session_id=request.client_session_id),
+        current_user, session,
+    )
+    return MeetingConnectResponse(member=snapshot, token=token)
 
 
 @router.get("/{room_id}/meeting/captions", response_class=StreamingResponse)

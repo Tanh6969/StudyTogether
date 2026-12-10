@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { Gamepad2, Music2, Sparkles } from 'lucide-react';
 import { ApiError } from '../lib/apiClient';
@@ -17,7 +17,7 @@ import { MusicMiniPlayer } from '../music/MusicMiniPlayer';
 import { MusicPanel } from '../music/MusicPanel';
 import { useChalkGame } from '../games/chalk/useChalkGame';
 import type { ChalkGameApi } from '../games/chalk/useChalkGame';
-import { ChalkGame } from '../games/chalk/ChalkGame';
+const ChalkGame = lazy(() => import('../games/chalk/ChalkGame').then(m => ({ default: m.ChalkGame })));
 import type { ChalkPerson } from '../games/chalk/ChalkGame';
 
 /**
@@ -269,6 +269,7 @@ export function GameStage({ onExit }: { onExit: () => void }) {
   }, [loading, game, onExit]);
   if (!ctx || !game) return null;
   return (
+    <Suspense fallback={<div role="status">{'\u0110ang t\u1ea3i\u2026'}</div>}>
     <ChalkGame
       game={ctx.chalk}
       roomId={ctx.roomId}
@@ -284,6 +285,7 @@ export function GameStage({ onExit }: { onExit: () => void }) {
       onEnd={() => void ctx.activities.end(game.id).catch(() => undefined)}
       onExit={onExit}
     />
+    </Suspense>
   );
 }
 

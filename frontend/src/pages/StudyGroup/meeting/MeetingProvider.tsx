@@ -4,7 +4,7 @@ import { LiveKitRoom, RoomAudioRenderer, StartAudio, useParticipants } from '@li
 import { DisconnectReason } from 'livekit-client';
 import { checkMeetingSession } from '../../../lib/meeting.api';
 import { clearOwnedMediaSession } from '../../../lib/meetingOwnerState';
-import { useMeetingToken } from '../../../hooks/useMeetingToken';
+import { useMeetingToken, type InitialMeetingToken } from '../../../hooks/useMeetingToken';
 import { MeetingContext } from './MeetingContext';
 
 /** LiveKit session roster. Study-room DB membership is authorization, not call presence. */
@@ -32,6 +32,7 @@ interface MeetingProviderProps {
   roomId: string;
   /** Unique to the explicit pre-join action, never shared via localStorage. */
   clientSessionId: string;
+  initialToken?: InitialMeetingToken;
   /** Whether the caller should currently be attempting to join the meeting -- gated by the
    * page on `isCurrentUserMember && room.status !== 'ended'`. The backend still independently
    * re-checks authorization on every token request regardless of this flag. */
@@ -65,6 +66,7 @@ interface MeetingProviderProps {
 export function MeetingProvider({
   roomId,
   clientSessionId,
+  initialToken,
   enabled,
   onTransferred,
   initialAudioEnabled = true,
@@ -77,7 +79,7 @@ export function MeetingProvider({
 }: MeetingProviderProps) {
   const [transferred, setTransferred] = useState(false);
   const transferredRef = useRef(false);
-  const { status, data, error, retry } = useMeetingToken(roomId, enabled && !transferred, clientSessionId);
+  const { status, data, error, retry } = useMeetingToken(roomId, enabled && !transferred, clientSessionId, initialToken);
   const [connected, setConnected] = useState(false);
   const [liveKitError, setLiveKitError] = useState<Error | null>(null);
 
@@ -91,10 +93,16 @@ export function MeetingProvider({
     onTransferred?.();
   }, [roomId, clientSessionId, onTransferred]);
 
-  const verifyOwnership = useCallback(async () => {
+  const ownershipScope = useRef('');
+  ownershipScope.current = enabled && !transferred ? roomId + ':' + clientSessionId : '';
+  const ownershipInFlight = useRef<{ key: string; promise: Promise<boolean | null> } | null>(null);
+  const verifyOwnership = useCallback(() => {
+    const key = roomId + ':' + clientSessionId;
+    if (ownershipInFlight.current?.key === key) return ownershipInFlight.current.promise;
+    const promise = (async () => {
     try {
       const ownership = await checkMeetingSession(roomId, clientSessionId);
-      if (!ownership.active) {
+      if (!ownership.active && ownershipScope.current === key) {
         markTransferred();
         return false;
       }
@@ -104,6 +112,12 @@ export function MeetingProvider({
       // over. LiveKit's reconnect logic can still recover a network outage.
       return null;
     }
+    })();
+    ownershipInFlight.current = { key, promise };
+    void promise.finally(() => {
+      if (ownershipInFlight.current?.promise === promise) ownershipInFlight.current = null;
+    });
+    return promise;
   }, [roomId, clientSessionId, markTransferred]);
 
   // Cross-device takeover cannot be observed through BroadcastChannel.
@@ -113,12 +127,7 @@ export function MeetingProvider({
     let active = true;
     const check = async () => {
       if (!active) return;
-      try {
-        const ownership = await checkMeetingSession(roomId, clientSessionId);
-        if (active && !ownership.active) markTransferred();
-      } catch {
-        // Network failures are NOT a takeover signal.
-      }
+      await verifyOwnership();
     };
     void check();
     const timer = window.setInterval(check, 5000);
@@ -129,7 +138,7 @@ export function MeetingProvider({
       window.clearInterval(timer);
       window.removeEventListener('focus', onFocus);
     };
-  }, [roomId, clientSessionId, enabled, status, transferred, markTransferred]);
+  }, [enabled, status, transferred, verifyOwnership]);
 
   useEffect(() => {
     if (status === 'error' && error?.status === 409) markTransferred();

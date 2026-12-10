@@ -34,17 +34,25 @@ export type MeetingTokenStatus = 'idle' | 'loading' | 'ready' | 'error';
  * The backend (`can_join_room_meeting`) is the sole authority on whether the current user may
  * join the meeting -- this hook only relays its response or rejection, never second-guesses it.
  */
-export function useMeetingToken(roomId: string | undefined, enabled: boolean, clientSessionId: string) {
+export interface InitialMeetingToken {
+  roomId: string;
+  clientSessionId: string;
+  token: MeetingTokenResponse;
+}
+
+export function useMeetingToken(roomId: string | undefined, enabled: boolean, clientSessionId: string, initial?: InitialMeetingToken) {
   const [status, setStatus] = useState<MeetingTokenStatus>('idle');
   const [data, setData] = useState<MeetingTokenResponse | null>(null);
   const [error, setError] = useState<MeetingTokenError | null>(null);
   const requestIdRef = useRef(0);
   const activeRequestRef = useRef<AbortController | null>(null);
+  const initialInvalidated = useRef(false);
   // A stalled HTTP connection must never leave the call UI loading indefinitely.
   const TOKEN_TIMEOUT_MS = 15000;
 
   const fetchToken = useCallback(async () => {
     if (!roomId || !clientSessionId) return;
+    initialInvalidated.current = true;
     activeRequestRef.current?.abort();
     const controller = new AbortController();
     activeRequestRef.current = controller;
@@ -76,6 +84,7 @@ export function useMeetingToken(roomId: string | undefined, enabled: boolean, cl
 
   useEffect(() => {
     if (!enabled) {
+      initialInvalidated.current = true;
       // A late HTTP response must not re-enable a session after leave/kick.
       requestIdRef.current++;
       activeRequestRef.current?.abort();
@@ -84,12 +93,18 @@ export function useMeetingToken(roomId: string | undefined, enabled: boolean, cl
       setError(null);
       return;
     }
-    void fetchToken();
+    if (!initialInvalidated.current && initial && initial.roomId === roomId && initial.clientSessionId === clientSessionId) {
+      setData(initial.token);
+      setError(null);
+      setStatus('ready');
+    } else {
+      void fetchToken();
+    }
     return () => {
       requestIdRef.current++;
       activeRequestRef.current?.abort();
     };
-  }, [enabled, fetchToken]);
+  }, [enabled, fetchToken, initial, roomId, clientSessionId]);
 
   return { status, data, error, retry: fetchToken };
 }

@@ -1,4 +1,5 @@
 import { apiClient } from './apiClient';
+import type { StudyRoomMember } from './studyRoom.types';
 import type {
   MeetingCaptionEvent, MeetingCapture, MeetingRecording, MeetingRecordingControl,
   MeetingSessionStatus, MeetingTokenResponse,
@@ -16,6 +17,11 @@ export function claimMeetingSession(roomId: string, sessionId: string): Promise<
   return apiClient.post<MeetingSessionStatus>(`/study-rooms/${roomId}/meeting/claim`, {
     client_session_id: sessionId,
   });
+}
+
+/** Only called by explicit lobby confirmation, never by a retry effect. */
+export function connectMeeting(roomId: string, sessionId: string): Promise<{ member: StudyRoomMember; token: MeetingTokenResponse }> {
+  return apiClient.post(`/study-rooms/${roomId}/meeting/connect`, { client_session_id: sessionId });
 }
 
 /** Read-only, periodic check. No new tokens, no takeover. */
