@@ -1,4 +1,5 @@
 import { apiClient } from './apiClient';
+import type { GroupMember } from './group.types';
 import type {
   ModerationAction,
   PresentationState,
@@ -33,6 +34,16 @@ export function createStudyRoom(data: StudyRoomCreate): Promise<StudyRoom> {
 /** Backend-owned state of the caller, independent of the UI roster. */
 export function getStudyRoomSession(roomId: string): Promise<StudyRoomSession> {
   return apiClient.get<StudyRoomSession>(`/study-rooms/${roomId}/session`);
+}
+
+export interface RoomSnapshot {
+  members: StudyRoomMember[];
+  session: StudyRoomSession;
+  group_members: GroupMember[];
+}
+
+export function getRoomSnapshot(roomId: string): Promise<RoomSnapshot> {
+  return apiClient.get<RoomSnapshot>('/study-rooms/' + roomId + '/snapshot');
 }
 
 export function joinStudyRoom(roomId: string): Promise<StudyRoomMember> {

@@ -34,6 +34,7 @@ from app.core.permissions import (
 from app.db.session import get_db_session
 from app.db.enums import ModerationAction, StudyRoomMemberRole
 from app.groups.services.group_service import GroupsService
+from app.groups.dto.group_dto import GroupMemberResponse
 from app.meetings.dto.meeting_dto import (
     MeetingCaptureResponse, MeetingRecordingControl, MeetingRecordingResponse,
     MeetingTokenRequest, MeetingTokenResponse, MeetingSessionClaim, MeetingSessionStatus,
@@ -57,6 +58,12 @@ from app.study_rooms.entities.study_room_entity import StudyRoom
 from app.study_rooms.services.study_room_service import StudyRoomsService
 
 from pydantic import BaseModel
+
+class RoomSnapshotResponse(BaseModel):
+    members: list[StudyRoomMemberResponse]
+    session: StudyRoomSessionResponse
+    group_members: list[GroupMemberResponse]
+
 
 class MeetingConnectResponse(BaseModel):
     member: StudyRoomMemberResponse
@@ -560,6 +567,36 @@ async def get_room_session(
     )
 
 
+@router.get("/{room_id}/snapshot", response_model=RoomSnapshotResponse)
+async def get_room_snapshot(
+    room_id: uuid.UUID,
+    current_user: CurrentUser = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db_session),
+):
+    """One authenticated refresh for roster, caller membership and group ranks.
+
+    The same visibility gate protects all three datasets. The current member
+    is read independently, including historical left rows, not inferred from
+    the active roster. No permissions are cached or delegated to the client.
+    """
+    room = await _get_active_room_or_404(session, room_id)
+    if not await can_view_room(session, room, current_user.id):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "You do not have access to this study room")
+    member = await service.get_member(session, room_id, current_user.id)
+    active = member is not None and member.left_at is None
+    members = await service.list_active_members(session, room_id)
+    group_members = await groups_service.list_members(session, room.group_id)
+    return RoomSnapshotResponse(
+        members=[StudyRoomMemberResponse.model_validate(row) for row in members],
+        session=StudyRoomSessionResponse(
+            room_id=room.id, room_status=room.status,
+            member=StudyRoomMemberResponse.model_validate(member) if member is not None else None,
+            can_connect=active and can_join_room(room),
+        ),
+        group_members=[GroupMemberResponse.model_validate(row) for row in group_members],
+    )
+
+
 _ASSIGNABLE_ROOM_ROLES = {StudyRoomMemberRole.PARTICIPANT, StudyRoomMemberRole.EDITOR}
 
 
@@ -841,7 +878,6 @@ async def connect_meeting(
     Keep existing authorization, private-room invitation and generation rules.
     Never use this endpoint as an automatic token retry or ownership poll.
     """
-    room = await _get_active_room_or_404(session, room_id)
     member = await service.get_member(session, room_id, current_user.id)
     if member is None or member.left_at is not None:
         member = await join_room(room_id, current_user, session)

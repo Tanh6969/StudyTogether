@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { LiveKitRoom, RoomAudioRenderer, StartAudio, useParticipants } from '@livekit/components-react';
 import { DisconnectReason } from 'livekit-client';
@@ -82,6 +82,12 @@ export function MeetingProvider({
   const { status, data, error, retry } = useMeetingToken(roomId, enabled && !transferred, clientSessionId, initialToken);
   const [connected, setConnected] = useState(false);
   const [liveKitError, setLiveKitError] = useState<Error | null>(null);
+  const roomOptions = useMemo(() => ({
+    adaptiveStream: true,
+    dynacast: true,
+    audioCaptureDefaults: audioDeviceId ? { deviceId: audioDeviceId } : undefined,
+    videoCaptureDefaults: videoDeviceId ? { deviceId: videoDeviceId } : undefined,
+  }), [audioDeviceId, videoDeviceId]);
 
   const markTransferred = useCallback(() => {
     if (transferredRef.current) return;
@@ -171,10 +177,7 @@ export function MeetingProvider({
         connect
         audio={initialAudioEnabled}
         video={initialVideoEnabled}
-        options={{
-          audioCaptureDefaults: audioDeviceId ? { deviceId: audioDeviceId } : undefined,
-          videoCaptureDefaults: videoDeviceId ? { deviceId: videoDeviceId } : undefined,
-        }}
+        options={roomOptions}
         onConnected={() => {
           if (activeTokenRef.current !== data.participant_token) return;
           setConnected(true);

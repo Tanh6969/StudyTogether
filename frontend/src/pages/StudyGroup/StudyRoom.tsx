@@ -232,6 +232,7 @@ export function StudyRoom() {
     setMembershipLost(false);
     wasInCallRef.current = false;
     setClientSessionId(null);
+    setInitialToken(undefined);
     setLobbyConfirmed(false);
     setCallParticipants([]);
   };

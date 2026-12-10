@@ -8,6 +8,7 @@ import { setOwnedMediaSession, clearOwnedMediaSession } from '../lib/meetingOwne
 import {
   getStudyRoom,
   getStudyRoomSession,
+  getRoomSnapshot,
   joinStudyRoom,
   leaveStudyRoom,
   leaveStudyRoomOnUnload,
@@ -17,6 +18,11 @@ import {
 import { useStudyRoom } from './useStudyRoom';
 import type { StudyRoom, StudyRoomMember } from '../lib/studyRoom.types';
 
+const testMode = vi.hoisted(() => ({ mock: true }));
+vi.mock('../mocks/config', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../mocks/config')>(),
+  get USE_MOCK() { return testMode.mock; },
+}));
 vi.mock('./useAuth');
 vi.mock('./useStudyRoomMembersRealtime', () => ({
   useStudyRoomMembersRealtime: vi.fn(),
@@ -30,6 +36,7 @@ vi.mock('../lib/group.api', () => ({
 vi.mock('../lib/studyRoom.api', () => ({
   getStudyRoom: vi.fn(),
   getStudyRoomSession: vi.fn(),
+  getRoomSnapshot: vi.fn(),
   listStudyRoomMembers: vi.fn(),
   listStudyRoomModeration: vi.fn(),
   leaveStudyRoomOnUnload: vi.fn(),
@@ -91,6 +98,7 @@ function makeMember(overrides: Partial<StudyRoomMember> = {}): StudyRoomMember {
 }
 
 beforeEach(() => {
+  testMode.mock = true;
   vi.restoreAllMocks();
   mockedUseAuth.mockReturnValue({
     user: { id: CURRENT_USER_ID },
@@ -360,4 +368,20 @@ describe('useStudyRoom -- cross-room identity and generation isolation', () => {
     expect(mockedLeaveRoom).toHaveBeenCalledWith('room-1', makeMember().joined_at, null);
     expect(result.current.isCurrentUserMember).toBe(false);
   });
+});
+
+it('loads one real room snapshot without duplicate roster/session/group requests', async () => {
+  testMode.mock = false;
+  mockedGetStudyRoom.mockResolvedValue(makeRoom());
+  vi.mocked(getRoomSnapshot).mockResolvedValue({
+    members: [makeMember()],
+    session: { room_id: 'room-1', room_status: 'active', member: makeMember(), can_connect: true },
+    group_members: [],
+  });
+  const { result } = renderHook(() => useStudyRoom('room-1'));
+  await waitFor(() => expect(result.current.isCurrentUserMember).toBe(true));
+  expect(getRoomSnapshot).toHaveBeenCalledTimes(1);
+  expect(mockedListMembers).not.toHaveBeenCalled();
+  expect(mockedGetSession).not.toHaveBeenCalled();
+  expect(mockedListGroupMembers).not.toHaveBeenCalled();
 });

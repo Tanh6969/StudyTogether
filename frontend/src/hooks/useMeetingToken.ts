@@ -41,8 +41,10 @@ export interface InitialMeetingToken {
 }
 
 export function useMeetingToken(roomId: string | undefined, enabled: boolean, clientSessionId: string, initial?: InitialMeetingToken) {
-  const [status, setStatus] = useState<MeetingTokenStatus>('idle');
-  const [data, setData] = useState<MeetingTokenResponse | null>(null);
+  const initialData = enabled && initial && initial.roomId === roomId && initial.clientSessionId === clientSessionId
+    ? initial.token : null;
+  const [status, setStatus] = useState<MeetingTokenStatus>(() => initialData ? 'ready' : 'idle');
+  const [data, setData] = useState<MeetingTokenResponse | null>(() => initialData);
   const [error, setError] = useState<MeetingTokenError | null>(null);
   const requestIdRef = useRef(0);
   const activeRequestRef = useRef<AbortController | null>(null);

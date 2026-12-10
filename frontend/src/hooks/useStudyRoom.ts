@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from './useAuth';
+import { USE_MOCK } from '../mocks/config';
 import { useStudyRoomMembersRealtime } from './useStudyRoomMembersRealtime';
 import { useRoomModerationRealtime } from './useRoomModerationRealtime';
 import { ApiError } from '../lib/apiClient';
@@ -11,6 +12,7 @@ import {
   deleteStudyRoom,
   getStudyRoom,
   getStudyRoomSession,
+  getRoomSnapshot,
   joinStudyRoom,
   leaveStudyRoom,
   leaveStudyRoomOnUnload,
@@ -206,19 +208,64 @@ export function useStudyRoom(roomId: string | undefined) {
     }
   }, [groupId, isLoggedIn]);
 
+  const snapshotScope = useRef('');
+  snapshotScope.current = [roomId, groupId, currentUserId].join(':');
+  const loadSnapshot = useCallback(async () => {
+    if (!roomId || !groupId || !isLoggedIn) return;
+    const scope = [roomId, groupId, currentUserId].join(':');
+    const membersRev = ++memberRequestRevision.current;
+    const sessionRev = ++sessionRequestRevision.current;
+    const groupRev = ++groupRequestRevision.current;
+    try {
+      const data = await getRoomSnapshot(roomId);
+      if (snapshotScope.current !== scope) return;
+      if (data.session.room_id !== roomId) throw new Error('Room snapshot scope mismatch');
+      if (membersRev === memberRequestRevision.current) {
+        setMembers(data.members);
+        setMembersError(null);
+      }
+      if (sessionRev === sessionRequestRevision.current) {
+        setSessionMember(data.session.member);
+        setSessionResolved(true);
+        setSessionError(null);
+      }
+      if (groupRev === groupRequestRevision.current) setGroupMembers(data.group_members);
+    } catch (err) {
+      if (snapshotScope.current !== scope) return;
+      const denied = err instanceof ApiError && [401, 403, 404].includes(err.status);
+      const error = toStudyRoomError(err);
+      if (membersRev === memberRequestRevision.current) {
+        if (denied) setMembers([]);
+        setMembersError(error);
+      }
+      if (sessionRev === sessionRequestRevision.current) {
+        if (denied) {
+          setSessionMember(null);
+          setSessionResolved(true);
+        }
+        setSessionError(error);
+      }
+      if (groupRev === groupRequestRevision.current && denied) setGroupMembers([]);
+    }
+  }, [roomId, groupId, currentUserId, isLoggedIn]);
+
   useEffect(() => {
     loadRoom();
   }, [loadRoom]);
 
   useEffect(() => {
     if (!activeRoom) return;
-    void loadMembers();
-    void loadSession();
-  }, [activeRoom?.id, loadMembers, loadSession]);
+    if (USE_MOCK) {
+      void loadMembers();
+      void loadSession();
+    } else {
+      void loadSnapshot();
+    }
+  }, [activeRoom?.id, loadMembers, loadSession, loadSnapshot]);
 
   useEffect(() => {
     setGroupMembers([]);
-    void loadGroupMembers();
+    if (USE_MOCK) void loadGroupMembers();
     return () => { groupRequestRevision.current++; };
   }, [loadGroupMembers]);
 
@@ -244,11 +291,12 @@ export function useStudyRoom(roomId: string | undefined) {
     void (async () => {
       do {
         run.pending = false;
-        await Promise.all([loadMembers(), loadSession(), loadGroupMembers()]);
+        if (USE_MOCK) await Promise.all([loadMembers(), loadSession(), loadGroupMembers()]);
+        else await loadSnapshot();
       } while (run.pending && reconciliation.current === run);
       if (reconciliation.current === run) reconciliation.current = null;
     })();
-  }, [roomId, currentUserId, loadMembers, loadSession, loadGroupMembers]);
+  }, [roomId, currentUserId, loadMembers, loadSession, loadGroupMembers, loadSnapshot]);
   useEffect(() => () => { reconciliation.current = null; }, [roomId, currentUserId]);
 
   useEffect(() => {
@@ -280,7 +328,7 @@ export function useStudyRoom(roomId: string | undefined) {
       moderationRequestRevision.current++;
       setModerationActions([]);
     }
-  }, [activeRoom, isCurrentUserMember, loadModeration]);
+  }, [activeRoom?.id, isCurrentUserMember, loadModeration]);
   useRoomModerationRealtime(activeRoom && isCurrentUserMember ? roomId ?? null : null, loadModeration);
 
   const activeMembers = useMemo(() => members.filter((m) => m.room_id === roomId), [members, roomId]);
