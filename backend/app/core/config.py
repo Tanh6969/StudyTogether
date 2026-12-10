@@ -37,6 +37,7 @@ class Settings(BaseSettings):
     meeting_recording_s3_bucket: str | None = None
     meeting_recording_s3_region: str = "ap-southeast-1"
     meeting_recording_s3_endpoint: str | None = None
+    meeting_recording_s3_url_style: str = "path"
     meeting_recording_s3_access_key: str | None = None
     meeting_recording_s3_secret_key: str | None = None
     meeting_recording_s3_session_token: str | None = None

@@ -56,7 +56,7 @@ def _start_request(room_id: uuid.UUID, recording_id: uuid.UUID) -> api.RoomCompo
                 access_key=settings.meeting_recording_s3_access_key,
                 secret=settings.meeting_recording_s3_secret_key,
                 session_token=settings.meeting_recording_s3_session_token or "",
-                force_path_style=bool(settings.meeting_recording_s3_endpoint),
+                force_path_style=bool(settings.meeting_recording_s3_endpoint) and settings.meeting_recording_s3_url_style == "path",
                 content_disposition=f'attachment; filename="cuoc-hop-{recording_id}.mp4"',
             ),
         )],
@@ -186,7 +186,7 @@ def recording_download_url(recording_id: uuid.UUID) -> str:
         aws_session_token=settings.meeting_recording_s3_session_token,
         config=Config(
             signature_version="s3v4",
-            s3={"addressing_style": "path" if settings.meeting_recording_s3_endpoint else "auto"},
+            s3={"addressing_style": settings.meeting_recording_s3_url_style if settings.meeting_recording_s3_endpoint else "auto"},
         ),
     )
     with closing(client):
