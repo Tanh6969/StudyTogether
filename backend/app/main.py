@@ -26,6 +26,7 @@ from app.roadmaps.routers.roadmap_router import router as roadmaps_router
 from app.activities.routers.activity_router import music_router, router as activities_router
 from app.meetings.routers.livekit_webhook_router import router as livekit_webhook_router
 from app.meetings.services.live_caption_service import live_caption_service
+from app.meetings.services.meeting_recording_service import reconciliation_loop
 
 
 @asynccontextmanager
@@ -45,9 +46,13 @@ async def lifespan(app: FastAPI):
     # Launch 5 concurrent connections to warm up the pool
     await asyncio.gather(*[_ping_db() for _ in range(5)])
     
+    reconciler = asyncio.create_task(reconciliation_loop()) if settings.meeting_recording_available else None
     try:
         yield
     finally:
+        if reconciler is not None:
+            reconciler.cancel()
+            await asyncio.gather(reconciler, return_exceptions=True)
         await live_caption_service.aclose()
 
 

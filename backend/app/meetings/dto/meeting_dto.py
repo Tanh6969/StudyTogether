@@ -33,6 +33,7 @@ class MeetingRecordingResponse(BaseModel):
     status: Literal["starting", "active", "ending", "complete", "failed"]
     started_at: datetime
     ended_at: datetime | None
+    failure_reason: str | None = None
 
 
 class MeetingCaptureResponse(BaseModel):
@@ -41,4 +42,6 @@ class MeetingCaptureResponse(BaseModel):
     started_at: datetime
     ended_at: datetime | None
     has_transcript: bool
+    can_download: bool = True
+    can_delete: bool = False
     recordings: list[MeetingRecordingResponse]

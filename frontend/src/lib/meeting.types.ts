@@ -33,6 +33,7 @@ export type MeetingRecordingStatus = 'starting' | 'active' | 'ending' | 'complet
 export interface MeetingRecording {
   id: string;
   status: MeetingRecordingStatus;
+  failure_reason?: string | null;
   started_at: string;
   ended_at: string | null;
 }
@@ -43,6 +44,8 @@ export interface MeetingCapture {
   started_at: string;
   ended_at: string | null;
   has_transcript: boolean;
+  can_download?: boolean;
+  can_delete?: boolean;
   recordings: MeetingRecording[];
 }
 

@@ -88,11 +88,19 @@ export function startMeetingRecording(roomId: string, control: MeetingRecordingC
 export function stopMeetingRecording(
   roomId: string,
   recordingId: string,
-  control: MeetingRecordingControl,
+  control?: MeetingRecordingControl,
 ): Promise<MeetingRecording> {
   return apiClient.post<MeetingRecording>(`${meetingPath(roomId)}/recordings/${recordingId}/stop`, control);
 }
 
 export function getMeetingRecordingDownload(roomId: string, recordingId: string): Promise<{ url: string }> {
   return apiClient.get<{ url: string }>(`${meetingPath(roomId)}/recordings/${recordingId}/download`);
+}
+
+export function deleteMeetingRecording(roomId: string, recordingId: string): Promise<void> {
+  return apiClient.delete<void>(meetingPath(roomId) + '/recordings/' + recordingId);
+}
+
+export function deleteMeetingTranscript(roomId: string, captureId: string): Promise<void> {
+  return apiClient.delete<void>(meetingPath(roomId) + '/captures/' + captureId + '/transcript');
 }

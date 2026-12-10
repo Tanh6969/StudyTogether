@@ -30,6 +30,8 @@ from app.core.permissions import (
     can_view_room,
     is_active_group_member,
     is_group_manager,
+    RoomRank,
+    room_rank,
 )
 from app.db.session import get_db_session
 from app.db.enums import ModerationAction, StudyRoomMemberRole
@@ -448,6 +450,7 @@ async def leave_room(
     # A stale tab closing/reloading must not revoke another tab's newly
     # claimed media session. Older clients remain supported on the legacy API
     # until strict session rollout is enabled for all deployed clients.
+    await session.commit()  # Release membership read transaction before coordinator lookup.
     if client_session_id is not None and not await meeting_session_service.is_owner(
         room_id, current_user.id, client_session_id
     ):
@@ -794,6 +797,7 @@ async def claim_meeting_session(
     room = await _get_active_room_or_404(session, room_id)
     if not await can_join_room_meeting(session, room, current_user.id):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "You do not have access to this study room")
+    await session.commit()  # Never hold one pool connection while waiting for another.
     await meeting_session_service.claim(room_id, current_user.id, request.client_session_id)
     return MeetingSessionStatus(active=True)
 
@@ -809,6 +813,7 @@ async def check_meeting_owner(
     room = await _get_active_room_or_404(session, room_id)
     if not await can_join_room_meeting(session, room, current_user.id):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "You do not have access to this study room")
+    await session.commit()
     owned = await meeting_session_service.is_owner(room_id, current_user.id, client_session_id)
     return MeetingSessionStatus(active=owned)
 
@@ -837,6 +842,14 @@ async def create_meeting_token(
             detail="You do not have access to this study room"
         )
 
+    # Canonical display-name fallback hierarchy (display_name -> username -> None, never a
+    # raw id/email) -- LiveKit's own SDK-level fallback (bare `identity`, a UUID) only
+    # applies if this is None too; see MeetingVideoGrid.tsx for the final generic-label step.
+    profile = await profiles_service.get_by_id(session, current_user.id)
+    participant_name = (profile.display_name or profile.username) if profile else None
+
+    await session.commit()
+
     if request is None:
         if settings.meeting_session_required:
             raise HTTPException(status.HTTP_400_BAD_REQUEST, "Media session ID is required")
@@ -849,12 +862,6 @@ async def create_meeting_token(
             raise HTTPException(
                 status.HTTP_409_CONFLICT, "Media session was transferred to another tab or device"
             )
-
-    # Canonical display-name fallback hierarchy (display_name -> username -> None, never a
-    # raw id/email) -- LiveKit's own SDK-level fallback (bare `identity`, a UUID) only
-    # applies if this is None too; see MeetingVideoGrid.tsx for the final generic-label step.
-    profile = await profiles_service.get_by_id(session, current_user.id)
-    participant_name = (profile.display_name or profile.username) if profile else None
 
     token = livekit_service.create_participant_token(
         room_id=room.id, identity=current_user.id, name=participant_name, can_publish_data=True
@@ -905,6 +912,7 @@ async def stream_meeting_captions(
     room = await _get_active_room_or_404(session, room_id)
     if not await can_join_room_meeting(session, room, current_user.id):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "You do not have access to this study room")
+    await session.commit()
     if not await meeting_session_service.is_owner(room_id, current_user.id, client_session_id):
         raise HTTPException(status.HTTP_409_CONFLICT, "Media session was transferred to another tab or device")
 
@@ -929,6 +937,7 @@ async def _require_archive_access(
     # in that particular LiveKit call, including access after the attendee leaves.
     if not await can_view_room(session, room, user_id):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Study room not found")
+    await session.commit()
     return room
 
 
@@ -938,24 +947,21 @@ async def list_meeting_captures(
     current_user: CurrentUser = Depends(get_current_user),
     session: AsyncSession = Depends(get_db_session),
 ):
-    await _require_archive_access(session, room_id, current_user.id)
+    room = await _require_archive_access(session, room_id, current_user.id)
     if not settings.meeting_capture_available:
         return []
-    captures = await meeting_capture_store.list_captures(room_id, current_user.id)
+    can_delete = await room_rank(session, room, current_user.id) == RoomRank.OWNER
+    await session.commit()
+    captures = await meeting_capture_store.list_captures(room_id, current_user.id, manage_all=can_delete)
     capture_ids = [capture["id"] for capture in captures]
     recordings = await meeting_capture_store.list_recordings(capture_ids)
-    if settings.meeting_recording_available and any(
-        row["status"] in meeting_capture_store.ACTIVE_RECORDING_STATES for row in recordings
-    ):
-        await meeting_recording_service.refresh_recordings(room_id, recordings)
-        recordings = await meeting_capture_store.list_recordings(capture_ids)
     by_capture: dict[uuid.UUID, list[MeetingRecordingResponse]] = {}
     for recording in recordings:
         by_capture.setdefault(recording["capture_id"], []).append(
             MeetingRecordingResponse.model_validate(dict(recording))
         )
     return [
-        MeetingCaptureResponse(**capture, recordings=by_capture.get(capture["id"], []))
+        MeetingCaptureResponse(**capture, can_delete=can_delete, recordings=by_capture.get(capture["id"], []))
         for capture in captures
     ]
 
@@ -1002,6 +1008,7 @@ async def _require_recording_control(
     room = await _get_active_room_or_404(session, room_id)
     if not await can_join_room_meeting(session, room, user_id) or not await can_manage_room(session, room, user_id):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Chỉ chủ phòng hoặc chủ nhóm đang trong cuộc gọi được ghi hình.")
+    await session.commit()
     if not await meeting_session_service.is_owner(room_id, user_id, request.client_session_id):
         raise HTTPException(status.HTTP_409_CONFLICT, "Cuộc gọi đã chuyển sang thiết bị khác.")
     try:
@@ -1039,14 +1046,21 @@ async def start_meeting_recording(
 async def stop_meeting_recording(
     room_id: uuid.UUID,
     recording_id: uuid.UUID,
-    request: MeetingRecordingControl,
+    request: MeetingRecordingControl | None = None,
     current_user: CurrentUser = Depends(get_current_user),
     session: AsyncSession = Depends(get_db_session),
 ):
-    capture_id, _ = await _require_recording_control(session, room_id, current_user.id, request)
-    recording = await meeting_capture_store.get_recording(room_id, recording_id)
-    if not recording or recording["capture_id"] != capture_id:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Không tìm thấy bản ghi trong cuộc gọi hiện tại.")
+    if request is None:
+        # Group owner may also finalize a previous call from the archive/lobby.
+        await _require_archive_owner(session, room_id, current_user.id)
+        recording = await meeting_capture_store.get_recording(room_id, recording_id)
+    else:
+        capture_id, _ = await _require_recording_control(session, room_id, current_user.id, request)
+        recording = await meeting_capture_store.get_recording(room_id, recording_id)
+        if recording and recording["capture_id"] != capture_id:
+            recording = None
+    if not recording:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Recording not found in the authorized call")
     try:
         recording = await meeting_recording_service.stop_recording(room_id, recording)
     except meeting_recording_service.RecordingConflict as error:
@@ -1072,5 +1086,50 @@ async def download_meeting_recording(
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Không tìm thấy bản ghi.")
     if recording["status"] != "complete":
         raise HTTPException(status.HTTP_409_CONFLICT, "Bản ghi chưa sẵn sàng để tải.")
+    try:
+        exists = await run_in_threadpool(meeting_recording_service.recording_exists, recording_id)
+    except Exception as error:
+        raise HTTPException(502, "Recording storage temporarily unavailable") from error
+    if not exists:
+        raise HTTPException(404, "Recording file is missing or empty")
     url = await run_in_threadpool(meeting_recording_service.recording_download_url, recording_id)
     return DownloadUrlResponse(url=url, expires_in=300)
+
+async def _require_archive_owner(session: AsyncSession, room_id: uuid.UUID, user_id: uuid.UUID):
+    room = await _require_archive_access(session, room_id, user_id)
+    if await room_rank(session, room, user_id) != RoomRank.OWNER:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only the group owner can delete meeting archives")
+    await session.commit()
+
+
+@router.delete("/{room_id}/meeting/captures/{capture_id}/transcript", status_code=204)
+async def delete_meeting_transcript(
+    room_id: uuid.UUID, capture_id: uuid.UUID,
+    current_user: CurrentUser = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db_session),
+):
+    await _require_archive_owner(session, room_id, current_user.id)
+    if not await meeting_capture_store.delete_transcript(room_id, capture_id):
+        raise HTTPException(409, "Transcript can only be deleted after its call has ended")
+
+
+@router.delete("/{room_id}/meeting/recordings/{recording_id}", status_code=204)
+async def delete_meeting_recording(
+    room_id: uuid.UUID, recording_id: uuid.UUID,
+    current_user: CurrentUser = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db_session),
+):
+    await _require_archive_owner(session, room_id, current_user.id)
+    recording = await meeting_capture_store.get_recording(room_id, recording_id)
+    if recording is None:
+        raise HTTPException(404, "Recording not found")
+    if recording["status"] not in ("complete", "failed"):
+        raise HTTPException(409, "Stop recording and wait until processing finishes before deleting")
+    if not settings.meeting_recording_available:
+        raise HTTPException(503, "Recording storage is unavailable")
+    try:
+        await run_in_threadpool(meeting_recording_service.delete_recording_object, recording_id)
+    except Exception as error:
+        logger.warning("Recording deletion failed (%s)", type(error).__name__)
+        raise HTTPException(502, "Could not delete recording file; please retry") from error
+    await meeting_capture_store.delete_recording(room_id, recording_id)

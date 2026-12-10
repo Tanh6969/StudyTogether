@@ -578,6 +578,7 @@ async def test_completed_recording_returns_a_signed_mp4_download(
     monkeypatch.setattr(settings, "meeting_recording_s3_secret_key", "fixture-secret")
     monkeypatch.setattr(study_room_router.service, "get_by_id", AsyncMock(return_value=room))
     monkeypatch.setattr(study_room_router, "can_view_room", AsyncMock(return_value=True))
+    monkeypatch.setattr(meeting_recording_service, "recording_exists", lambda _: True)
     read_recording = AsyncMock(return_value={"status": "complete"})
     monkeypatch.setattr(study_room_router.meeting_capture_store, "get_recording", read_recording)
     endpoint = f"/study-rooms/{room.id}/meeting/recordings/{recording_id}/download"
@@ -626,3 +627,41 @@ async def test_room_recording_accepts_livekits_legacy_file_result(monkeypatch, s
 
     lookup.assert_awaited_once_with(room_id, recording_id)
     update.assert_awaited_once_with(recording_id, expected, egress_id)
+
+@pytest.mark.parametrize("rank,expected", [(study_room_router.RoomRank.HOST,403),(study_room_router.RoomRank.OWNER,204)])
+async def test_only_group_owner_can_delete_transcript(async_client, monkeypatch, as_fake_user, rank, expected):
+    room = _make_room()
+    capture_id = uuid.uuid4()
+    monkeypatch.setattr(study_room_router.service, "get_by_id", AsyncMock(return_value=room))
+    monkeypatch.setattr(study_room_router, "can_view_room", AsyncMock(return_value=True))
+    monkeypatch.setattr(study_room_router, "room_rank", AsyncMock(return_value=rank))
+    deletion = AsyncMock(return_value=True)
+    monkeypatch.setattr(study_room_router.meeting_capture_store, "delete_transcript", deletion)
+    response = await async_client.delete(f"/study-rooms/{room.id}/meeting/captures/{capture_id}/transcript", headers=AUTH_HEADERS)
+    assert response.status_code == expected
+    assert deletion.await_count == (1 if expected==204 else 0)
+
+
+async def test_stop_starting_recording_without_provider_id(monkeypatch):
+    rid, room = uuid.uuid4(), uuid.uuid4()
+    request_stop = AsyncMock()
+    monkeypatch.setattr(meeting_recording_service.store, "request_stop", request_stop)
+    monkeypatch.setattr(meeting_recording_service.store, "get_recording", AsyncMock(return_value={"id":rid,"status":"ending"}))
+    result = await meeting_recording_service.stop_recording(room, {"id":rid,"status":"starting","egress_id":None})
+    request_stop.assert_awaited_once_with(rid)
+    assert result["status"] == "ending"
+
+@pytest.mark.parametrize("rank,expected", [(study_room_router.RoomRank.HOST,403),(study_room_router.RoomRank.OWNER,200)])
+async def test_owner_can_stop_prior_capture_from_lobby(async_client, monkeypatch, as_fake_user, rank, expected):
+    room = _make_room()
+    rid = uuid.uuid4()
+    recording = {"id":rid,"capture_id":uuid.uuid4(),"status":"starting","started_at":datetime.now(timezone.utc),"ended_at":None}
+    monkeypatch.setattr(study_room_router.service,"get_by_id",AsyncMock(return_value=room))
+    monkeypatch.setattr(study_room_router,"can_view_room",AsyncMock(return_value=True))
+    monkeypatch.setattr(study_room_router,"room_rank",AsyncMock(return_value=rank))
+    monkeypatch.setattr(study_room_router.meeting_capture_store,"get_recording",AsyncMock(return_value=recording))
+    stop = AsyncMock(return_value={**recording,"status":"ending"})
+    monkeypatch.setattr(meeting_recording_service,"stop_recording",stop)
+    response = await async_client.post(f"/study-rooms/{room.id}/meeting/recordings/{rid}/stop",headers=AUTH_HEADERS)
+    assert response.status_code == expected
+    assert stop.await_count == (1 if expected==200 else 0)
