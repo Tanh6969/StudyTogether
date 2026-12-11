@@ -48,6 +48,7 @@ def _start_request(room_id: uuid.UUID, recording_id: uuid.UUID) -> api.RoomCompo
     return api.RoomCompositeEgressRequest(
         room_name=study_room_livekit_name(room_id),
         layout="speaker",
+        custom_base_url=settings.meeting_recording_template_url or "",
         preset=api.EncodingOptionsPreset.H264_720P_30,
         file_outputs=[api.EncodedFileOutput(
             file_type=api.EncodedFileType.MP4,

@@ -170,7 +170,7 @@ export function MeetingArchiveButton({ roomId, inCall }: ArchiveButtonProps) {
               {hasRunningRecording ? <Square size={15} fill="currentColor" aria-hidden="true" /> : <Circle size={15} fill="currentColor" aria-hidden="true" />}
               {hasRunningRecording ? (stopReady ? 'Dừng ghi hình' : statusLabel[running?.status ?? 'starting']) : 'Bắt đầu ghi hình'}
             </button>
-            <p className="m-0 text-sm text-slate-600">Ghi âm thanh, camera và màn hình. Khi người cuối rời cuộc gọi, video tự kết thúc và được xử lý.</p>
+            <p className="m-0 text-sm text-slate-600">Ghi âm thanh, camera, màn hình chia sẻ, bảng trắng, slide và hoạt động game chung. Video tự kết thúc khi người cuối rời phòng.</p>
             {running?.status === 'starting' && <p role="status" className="m-0 text-sm text-slate-500">Đang khởi tạo. Bạn có thể yêu cầu dừng ngay.</p>}
             {running?.status === 'ending' && <p role="status" className="m-0 text-sm text-slate-500">Đã yêu cầu dừng. Hệ thống đang hoàn tất video; không cần ở lại phòng.</p>}
           </div>

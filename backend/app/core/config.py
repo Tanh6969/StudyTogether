@@ -34,6 +34,7 @@ class Settings(BaseSettings):
     gemini_live_location: str = "global"
     live_captions_terms: str = "StudyTogether, ITSS, HUST"
     meeting_recording_enabled: bool = False
+    meeting_recording_template_url: str | None = None
     meeting_recording_s3_bucket: str | None = None
     meeting_recording_s3_region: str = "ap-southeast-1"
     meeting_recording_s3_endpoint: str | None = None

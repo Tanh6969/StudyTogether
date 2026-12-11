@@ -665,3 +665,13 @@ async def test_owner_can_stop_prior_capture_from_lobby(async_client, monkeypatch
     response = await async_client.post(f"/study-rooms/{room.id}/meeting/recordings/{rid}/stop",headers=AUTH_HEADERS)
     assert response.status_code == expected
     assert stop.await_count == (1 if expected==200 else 0)
+
+def test_recording_uses_configured_template(monkeypatch):
+    monkeypatch.setattr(settings, "meeting_recording_template_url", "https://example.test/recording.html")
+    monkeypatch.setattr(settings, "meeting_recording_s3_bucket", "test")
+    monkeypatch.setattr(settings, "meeting_recording_s3_access_key", "test")
+    monkeypatch.setattr(settings, "meeting_recording_s3_secret_key", "test")
+    req = meeting_recording_service._start_request(uuid.uuid4(), uuid.uuid4())
+    assert req.custom_base_url == "https://example.test/recording.html"
+    assert not req.audio_only
+    assert req.layout == "speaker"

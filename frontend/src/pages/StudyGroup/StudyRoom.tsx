@@ -56,6 +56,7 @@ import {
   MusicSidebarPanel,
   MusicTabButton,
   RoomActivitiesProvider,
+  RoomRecordingScene,
 } from '../../activities/RoomActivities';
 import { PreJoinLobby } from './meeting/PreJoinLobby';
 import type { MediaJoinChoice } from './meeting/PreJoinLobby';
@@ -567,6 +568,7 @@ export function StudyRoom() {
       onShowGame={showGame}
       onShowMusic={showMusic}
     >
+    <RoomRecordingScene mode={activeMode === "whiteboard" ? activeBoardTab : activeMode} />
     <div style={{width: '100%', height: FULL_HEIGHT, minHeight: 0, background: '#0F172A', display: 'flex', flexDirection: 'column', overflow: 'hidden', fontFamily: 'Inter, sans-serif'}}>
 
       {/* Top Header Bar -- one row on desktop; on phones the mode tabs drop to a second row. */}
@@ -827,7 +829,7 @@ export function StudyRoom() {
         )}
 
         {/* MODE C: BREAK GAME (Phấn Trắng) -- see src/activities, src/games/chalk */}
-        {activeMode === 'game' && <GameStage onExit={exitGame} />}
+        {activeMode === 'game' && <div data-recording-surface="game" style={{flex:1,minWidth:0,minHeight:0,display:'flex'}}><GameStage onExit={exitGame} /></div>}
 
         {/* MODE B: WHITEBOARD & PRESENTATION VIEW */}
         {(activeMode === 'whiteboard' || whiteboardOpened) && (
@@ -864,7 +866,7 @@ export function StudyRoom() {
             {/* Canvas Area */}
             <div style={{flex: 1, minHeight: 0, position: 'relative', overflow: 'hidden'}}>
               
-              <div style={{position: 'absolute', inset: 0, display: activeBoardTab === 'whiteboard' ? 'block' : 'none'}}>
+              <div data-recording-surface="whiteboard" style={{position: 'absolute', inset: 0, display: activeBoardTab === 'whiteboard' ? 'block' : 'none'}}>
                 <Suspense fallback={<FeatureLoading />}>
                 <WhiteboardPanel
                   roomId={room.id}
@@ -876,7 +878,7 @@ export function StudyRoom() {
                 </Suspense>
               </div>
               {activeBoardTab === 'whiteboard' ? null : (
-                <div style={{position: 'absolute', inset: 0, background: '#FFFFFF', backgroundImage: 'radial-gradient(#CBD5E1 1px, transparent 1px)', backgroundSize: '24px 24px'}}>
+                <div data-recording-surface="presentation" style={{position: 'absolute', inset: 0, background: '#FFFFFF', backgroundImage: 'radial-gradient(#CBD5E1 1px, transparent 1px)', backgroundSize: '24px 24px'}}>
                   <Suspense fallback={<FeatureLoading />}>
                   <PresentationViewer
                     roomId={room.id}

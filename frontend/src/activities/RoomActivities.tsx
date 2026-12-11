@@ -15,6 +15,7 @@ import type { MusicController, MusicQueueApi } from '../music/useMusicSync';
 import { PlayerDock } from '../music/PlayerDock';
 import { MusicMiniPlayer } from '../music/MusicMiniPlayer';
 import { MusicPanel } from '../music/MusicPanel';
+import { RecordingScenePublisher } from "../recording/RecordingScenePublisher";
 import { useChalkGame } from '../games/chalk/useChalkGame';
 import type { ChalkGameApi } from '../games/chalk/useChalkGame';
 const ChalkGame = lazy(() => import('../games/chalk/ChalkGame').then(m => ({ default: m.ChalkGame })));
@@ -240,21 +241,21 @@ export function ActivitiesButton({ disabled }: { disabled: boolean }) {
   );
 }
 
-/** The "Giải lao" button for the header's mode switcher; only while a game is live. */
+/** Always expose the game entry, even before a game has been created. */
 export function GameModeTab({ active, onClick, style }: { active: boolean; onClick: () => void; style: (active: boolean) => CSSProperties }) {
   const ctx = useActivities();
-  if (!ctx?.activities.game) return null;
+  if (!ctx) return null;
   return (
     <button
       type="button"
       onClick={() => {
         onClick();
-        void ctx.joinGame();
+        if (ctx.activities.game) void ctx.joinGame();
       }}
       style={style(active)}
     >
       <Gamepad2 size={16} /> Giải lao
-      <span className="activity-live-dot" style={{ width: 6, height: 6, borderRadius: '50%', background: '#10B981' }} />
+      {ctx.activities.game && <span className="activity-live-dot" style={{ width: 6, height: 6, borderRadius: '50%', background: '#10B981' }} />}
     </button>
   );
 }
@@ -264,10 +265,20 @@ export function GameStage({ onExit }: { onExit: () => void }) {
   const ctx = useActivities();
   const game = ctx?.activities.game ?? null;
   const loading = ctx?.activities.isLoading ?? true;
-  useEffect(() => {
-    if (!loading && !game) onExit();
-  }, [loading, game, onExit]);
-  if (!ctx || !game) return null;
+  if (!ctx) return null;
+  if (!game) return (
+    <section className="flex flex-1 flex-col items-center justify-center gap-4 bg-slate-950 p-6 text-slate-100">
+      <Gamepad2 size={40} />
+      <h2 className="text-xl font-semibold">Giải lao</h2>
+      <p className="text-sm text-slate-300">Phấn Trắng - vẽ và đoán cùng bạn bè.</p>
+      {ctx.trayError || ctx.activities.error ? <p role="alert" className="text-sm text-red-300">{ctx.trayError || ctx.activities.error}</p> : null}
+      <button type="button" disabled={loading || ctx.busy || !ctx.isParticipant || !ctx.bus.connected}
+        onClick={() => void ctx.startGame()} className="rounded-lg bg-blue-600 px-5 py-3 text-white disabled:opacity-50">
+        {loading ? 'Đang tải...' : 'Bắt đầu Phấn Trắng'}
+      </button>
+      {ctx.activities.error && <button type="button" onClick={() => void ctx.activities.refresh()} className="text-sm underline">Thử lại</button>}
+    </section>
+  );
   return (
     <Suspense fallback={<div role="status">{'\u0110ang t\u1ea3i\u2026'}</div>}>
     <ChalkGame
@@ -354,3 +365,21 @@ export function MusicSidebarPanel({ onClosed }: { onClosed: () => void }) {
 }
 
 export type { RoomActivity };
+
+export function RoomRecordingScene({ mode }: { mode: 'video' | 'whiteboard' | 'presentation' | 'game' }) {
+  const ctx = useActivities();
+  const state = ctx?.chalk.state;
+  const publicGame = state ? {
+    phase: state.phase,
+    round: state.roundIndex + 1,
+    rounds: state.settings.rounds,
+    drawer: state.drawerId ? ctx?.people[state.drawerId]?.name ?? 'Player' : '',
+    mask: state.mask,
+    answer: state.phase === 'turn_end' || state.phase === 'ended' ? state.lastAnswer : null,
+    players: state.players.filter(p => !p.left).sort((a,b) => b.score-a.score)
+      .map(p => ({name: ctx?.people[p.userId]?.name ?? 'Player', score:p.score})),
+    feed: state.feed.slice(-6).map(f => ({ name: f.userId ? ctx?.people[f.userId]?.name ?? 'Player' : '', text:f.text })),
+  } : null;
+  return <RecordingScenePublisher mode={mode} game={publicGame}
+    gameDrawer={state?.drawerId === ctx?.currentUserId} gameHost={!!ctx?.chalk.isHost} />;
+}

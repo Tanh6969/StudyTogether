@@ -37,6 +37,7 @@ vi.mock('./meeting/MeetingProvider', () => ({
 vi.mock('../../activities/RoomActivities', () => ({
   ActivitiesButton: () => null,
   GameModeTab: () => null,
+  RoomRecordingScene: () => null,
   GameStage: () => null,
   MusicMiniBar: () => null,
   MusicSidebarPanel: () => null,
