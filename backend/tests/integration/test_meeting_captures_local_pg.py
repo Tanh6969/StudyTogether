@@ -80,3 +80,38 @@ async def test_only_one_concurrent_recording_and_late_webhooks_cannot_reopen_it(
     assert recording["ended_at"] is not None
     assert await store.get_recording(room, recording_id, uuid.uuid4()) is None
     assert await store.reserve_recording(capture, uuid.uuid4()) is True
+
+async def test_stop_during_start_and_new_capture_generation(capture_database):
+    room = capture_database
+    sid = f"RM_{uuid.uuid4().hex}"
+    attendee = uuid.uuid4()
+    capture = await store.observe(room, sid, {attendee})
+    rid = uuid.uuid4()
+    assert await store.reserve_recording(capture, rid)
+    await store.request_stop(rid)
+    await store.update_recording(rid, "active", "EG_pending")
+    row = await store.get_recording(room, rid)
+    assert row["status"] == "ending" and row["egress_id"] == "EG_pending"
+    await store.finish(room, sid, capture)
+    assert not await store.reserve_recording(capture, uuid.uuid4())
+    fresh = await store.observe(room, sid, {attendee})
+    assert fresh != capture
+    fresh_record = uuid.uuid4()
+    assert await store.reserve_recording(fresh, fresh_record)
+    await store.request_capture_stop(room, sid)
+    assert (await store.get_recording(room, fresh_record))["status"] == "starting"
+
+
+async def test_owner_deletion_tombstone_blocks_late_transcript(capture_database):
+    room = capture_database
+    sid = f"RM_{uuid.uuid4().hex}"
+    user = uuid.uuid4()
+    capture = await store.observe(room, sid, {user})
+    now = datetime.now(timezone.utc)
+    await store.save_line(capture, uuid.uuid4(), now, "QA", "one")
+    assert not await store.delete_transcript(room, capture)
+    await store.finish(room, sid, capture)
+    assert await store.delete_transcript(room, capture)
+    await store.save_line(capture, uuid.uuid4(), now, "QA", "late")
+    assert await store.read_transcript(room, capture, user) is None
+    assert not (await store.list_captures(room, user))[0]["has_transcript"]

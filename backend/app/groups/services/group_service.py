@@ -1,7 +1,7 @@
 import uuid
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import joinedload, selectinload
 
 from app.db.enums import GroupMemberRole, MemberStatus
 from app.groups.entities.group_entity import Group, GroupMember
@@ -105,21 +105,21 @@ class GroupsService:
     async def get_member(self, session: AsyncSession, group_id: uuid.UUID, user_id: uuid.UUID) -> GroupMember | None:
         result = await session.execute(
             select(GroupMember)
-            .options(selectinload(GroupMember.user))
+            .options(joinedload(GroupMember.user))
             .where(GroupMember.group_id == group_id, GroupMember.user_id == user_id)
         )
         return result.scalar_one_or_none()
 
     async def list_members(self, session: AsyncSession, group_id: uuid.UUID) -> list[GroupMember]:
         result = await session.execute(
-            select(GroupMember).options(selectinload(GroupMember.user)).where(GroupMember.group_id == group_id)
+            select(GroupMember).options(joinedload(GroupMember.user)).where(GroupMember.group_id == group_id)
         )
         return list(result.scalars().all())
 
     async def list_user_memberships(self, session: AsyncSession, user_id: uuid.UUID) -> list[GroupMember]:
         result = await session.execute(
             select(GroupMember)
-            .options(selectinload(GroupMember.user))
+            .options(joinedload(GroupMember.user))
             .where(GroupMember.user_id == user_id)
         )
         return list(result.scalars().all())

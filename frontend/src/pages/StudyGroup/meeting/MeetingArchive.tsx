@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Archive, Circle, Download, Square } from 'lucide-react';
+import { Archive, Circle, Download, Square, Trash2 } from 'lucide-react';
 import { Modal } from '../../../components/ui/Modal';
 import {
   getMeetingRecordingDownload,
+  deleteMeetingRecording,
+  deleteMeetingTranscript,
   listMeetingCaptures,
   readMeetingTranscript,
   startMeetingRecording,
@@ -72,7 +74,7 @@ export function MeetingArchiveButton({ roomId, inCall }: ArchiveButtonProps) {
     };
   }, [open, refresh, roomId]);
 
-  const current = captures?.find((capture) => capture.livekit_sid === inCall?.livekitSid);
+  const current = captures?.find((capture) => capture.livekit_sid === inCall?.livekitSid && !capture.ended_at);
   const running = current?.recordings.find(({ status }) =>
     status === 'starting' || status === 'active' || status === 'ending'
   );
@@ -81,7 +83,7 @@ export function MeetingArchiveButton({ roomId, inCall }: ArchiveButtonProps) {
   const canRecord = !!inCall?.control;
   const recordLabel = recordingVisible ? 'Đang ghi' : canRecord ? 'Ghi hình' : 'Bản ghi';
   const recordTitle = recordingVisible ? 'Đang ghi hình — mở điều khiển và bản ghi' : canRecord ? 'Ghi hình cuộc họp' : 'Bản ghi cuộc họp';
-  const stopReady = running?.status === 'active';
+  const stopReady = running?.status === 'active' || running?.status === 'starting';
 
   async function act(action: () => Promise<void>) {
     setWorking(true);
@@ -100,11 +102,29 @@ export function MeetingArchiveButton({ roomId, inCall }: ArchiveButtonProps) {
     if (!control) return;
     void act(async () => {
       try {
-        if (running) await stopMeetingRecording(roomId, running.id, control);
-        else await startMeetingRecording(roomId, control);
+        const video = running ? await stopMeetingRecording(roomId, running.id, control) : await startMeetingRecording(roomId, control);
+        if (video) setCaptures(previous => {
+          const existing = previous?.find(capture => capture.livekit_sid === inCall?.livekitSid && !capture.ended_at);
+          if (!existing) return previous;
+          return previous!.map(capture => capture.id === existing.id
+            ? { ...capture, recordings: [video, ...capture.recordings.filter(item => item.id !== video.id)] }
+            : capture);
+        });
       } finally {
         setRefresh((attempt) => attempt + 1);
       }
+    });
+  }
+
+  function removeArchive(kind: 'video' | 'transcript', id: string) {
+    if (!window.confirm(kind === 'video' ? 'Xóa vĩnh viễn video cuộc họp này?' : 'Xóa vĩnh viễn bản chép lời này?')) return;
+    void act(async () => {
+      if (kind === 'video') await deleteMeetingRecording(roomId, id);
+      else await deleteMeetingTranscript(roomId, id);
+      setCaptures(previous => previous?.map(capture => kind === 'video'
+        ? { ...capture, recordings: capture.recordings.filter(video => video.id !== id) }
+        : capture.id === id ? { ...capture, has_transcript: false } : capture) ?? null);
+      setRefresh(value => value + 1);
     });
   }
 
@@ -150,7 +170,9 @@ export function MeetingArchiveButton({ roomId, inCall }: ArchiveButtonProps) {
               {hasRunningRecording ? <Square size={15} fill="currentColor" aria-hidden="true" /> : <Circle size={15} fill="currentColor" aria-hidden="true" />}
               {hasRunningRecording ? (stopReady ? 'Dừng ghi hình' : statusLabel[running?.status ?? 'starting']) : 'Bắt đầu ghi hình'}
             </button>
-            <p className="m-0 text-sm text-slate-600">Ghi âm thanh, camera và màn hình đang chia sẻ trong cuộc gọi.</p>
+            <p className="m-0 text-sm text-slate-600">Ghi âm thanh, camera, màn hình chia sẻ, bảng trắng, slide và hoạt động game chung. Video tự kết thúc khi người cuối rời phòng.</p>
+            {running?.status === 'starting' && <p role="status" className="m-0 text-sm text-slate-500">Đang khởi tạo. Bạn có thể yêu cầu dừng ngay.</p>}
+            {running?.status === 'ending' && <p role="status" className="m-0 text-sm text-slate-500">Đã yêu cầu dừng. Hệ thống đang hoàn tất video; không cần ở lại phòng.</p>}
           </div>
         )}
         {actionError && <p role="alert" className="m-0 text-sm text-red-700">{actionError}</p>}
@@ -161,16 +183,19 @@ export function MeetingArchiveButton({ roomId, inCall }: ArchiveButtonProps) {
           <section key={capture.id} className="space-y-2 rounded-lg border border-slate-200 p-3 text-slate-800">
             <h4 className="m-0 text-sm font-semibold">{timeFormat.format(new Date(capture.started_at))}</h4>
             {capture.has_transcript ? (
-              <button type="button" disabled={working} className={buttonClass} onClick={() => void act(() => downloadTranscript(capture.id))}>
+              <div className="flex flex-wrap gap-2">
+              {capture.can_download !== false && <button type="button" disabled={working} className={buttonClass} onClick={() => void act(() => downloadTranscript(capture.id))}>
                 <Download size={15} aria-hidden="true" /> Tải bản chép lời (.txt)
-              </button>
+              </button>}
+              {capture.can_delete && capture.ended_at && <button type="button" disabled={working} className={buttonClass} onClick={() => removeArchive('transcript', capture.id)}><Trash2 size={15} /> Xóa bản chép lời</button>}
+              </div>
             ) : capture.livekit_sid === inCall?.livekitSid && (
               <p className="m-0 text-sm text-slate-500">Chưa có lời thoại đã chốt.</p>
             )}
             {capture.recordings.map((video) => (
               <div key={video.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
                 <span>{statusLabel[video.status]} · {timeFormat.format(new Date(video.started_at))}</span>
-                {video.status === 'complete' && (
+                {video.status === 'complete' && capture.can_download !== false && (
                   <button
                     type="button"
                     className={buttonClass}
@@ -183,6 +208,12 @@ export function MeetingArchiveButton({ roomId, inCall }: ArchiveButtonProps) {
                     <Download size={15} aria-hidden="true" /> Tải video (.mp4)
                   </button>
                 )}
+                {video.status === 'failed' && <span className="text-xs text-red-700">{video.failure_reason === 'start_timeout' ? 'Không xác nhận được việc bắt đầu ghi.' : video.failure_reason === 'no_output' ? 'Không tìm thấy video đầu ra.' : 'Không có video hoàn chỉnh để tải.'}</span>}
+                {capture.can_delete && (video.status === 'starting' || video.status === 'active') && video.id !== running?.id && <button type="button" disabled={working} className={buttonClass} onClick={() => void act(async () => {
+                  await stopMeetingRecording(roomId, video.id);
+                  setRefresh(value => value + 1);
+                })}><Square size={15} /> Dừng ghi hình</button>}
+                {capture.can_delete && (video.status === 'complete' || video.status === 'failed') && <button type="button" disabled={working} className={buttonClass} onClick={() => removeArchive('video', video.id)}><Trash2 size={15} /> Xóa video</button>}
               </div>
             ))}
           </section>

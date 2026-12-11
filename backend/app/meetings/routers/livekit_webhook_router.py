@@ -140,6 +140,8 @@ async def livekit_webhook(request: Request, background_tasks: BackgroundTasks):
             if event.event == "room_finished":
                 live_caption_service.finish_room(room_id, event.room.sid)
                 await meeting_capture_store.finish(room_id, event.room.sid)
+                if settings.meeting_recording_available:
+                    await meeting_capture_store.request_capture_stop(room_id, event.room.sid)
                 return {"status": "processed"}
             if event.event == "participant_joined":
                 try:

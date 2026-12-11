@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime, timezone
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import joinedload
 
 from app.conversations.services.conversation_service import ConversationsService
 from app.db.enums import ModerationAction, StudyRoomMemberRole, StudyRoomStatus
@@ -51,7 +51,7 @@ class StudyRoomsService:
         whether a soft-deleted room should be treated as not-found, mirroring
         ChannelsService.get_by_id."""
         result = await session.execute(
-            select(StudyRoom).options(selectinload(StudyRoom.conversation)).where(StudyRoom.id == room_id)
+            select(StudyRoom).options(joinedload(StudyRoom.conversation)).where(StudyRoom.id == room_id)
         )
         return result.scalar_one_or_none()
 
@@ -60,7 +60,7 @@ class StudyRoomsService:
         in Study Room lists (mirrors ChannelsService.list_by_group)."""
         result = await session.execute(
             select(StudyRoom)
-            .options(selectinload(StudyRoom.conversation))
+            .options(joinedload(StudyRoom.conversation))
             .where(StudyRoom.group_id == group_id, StudyRoom.deleted_at.is_(None))
         )
         return list(result.scalars().all())
@@ -86,7 +86,7 @@ class StudyRoomsService:
     async def get_member(self, session: AsyncSession, room_id: uuid.UUID, user_id: uuid.UUID) -> StudyRoomMember | None:
         result = await session.execute(
             select(StudyRoomMember)
-            .options(selectinload(StudyRoomMember.user))
+            .options(joinedload(StudyRoomMember.user))
             .where(StudyRoomMember.room_id == room_id, StudyRoomMember.user_id == user_id)
         )
         return result.scalar_one_or_none()
@@ -172,7 +172,7 @@ class StudyRoomsService:
     async def list_members(self, session: AsyncSession, room_id: uuid.UUID) -> list[StudyRoomMember]:
         result = await session.execute(
             select(StudyRoomMember)
-            .options(selectinload(StudyRoomMember.user))
+            .options(joinedload(StudyRoomMember.user))
             .where(StudyRoomMember.room_id == room_id)
         )
         return list(result.scalars().all())
@@ -180,7 +180,7 @@ class StudyRoomsService:
     async def list_active_members(self, session: AsyncSession, room_id: uuid.UUID) -> list[StudyRoomMember]:
         result = await session.execute(
             select(StudyRoomMember)
-            .options(selectinload(StudyRoomMember.user))
+            .options(joinedload(StudyRoomMember.user))
             .where(StudyRoomMember.room_id == room_id, StudyRoomMember.left_at.is_(None))
         )
         return list(result.scalars().all())
@@ -208,7 +208,7 @@ class StudyRoomsService:
     async def get_host_member(self, session: AsyncSession, room_id: uuid.UUID) -> StudyRoomMember | None:
         result = await session.execute(
             select(StudyRoomMember)
-            .options(selectinload(StudyRoomMember.user))
+            .options(joinedload(StudyRoomMember.user))
             .where(StudyRoomMember.room_id == room_id, StudyRoomMember.role == StudyRoomMemberRole.HOST)
         )
         return result.scalars().first()

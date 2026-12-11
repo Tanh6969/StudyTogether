@@ -136,3 +136,16 @@ describe('useMeetingToken -- stalled or revoked requests', () => {
     expect(result.current.data).toBeNull();
   });
 });
+
+it('uses the connect response once and refreshes only through the fenced token endpoint', async () => {
+  mockedCreateMeetingToken.mockReset();
+  const initial = { roomId: 'room-1', clientSessionId: 'client-1', token: {server_url: 'wss://test.example', participant_token: 'initial'} };
+  const { result } = renderHook(() => useMeetingToken('room-1', true, 'client-1', initial));
+  await waitFor(() => expect(result.current.status).toBe('ready'));
+  expect(result.current.data).toEqual(initial.token);
+  expect(mockedCreateMeetingToken).not.toHaveBeenCalled();
+  mockedCreateMeetingToken.mockResolvedValue({server_url: 'wss://test.example', participant_token: 'fresh'});
+  await act(async () => { await result.current.retry(); });
+  expect(result.current.data?.participant_token).toBe('fresh');
+  expect(mockedCreateMeetingToken).toHaveBeenCalledTimes(1);
+});

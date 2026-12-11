@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   Video as VideoIcon,
@@ -25,7 +25,9 @@ import { useAuth } from '../../hooks/useAuth';
 import { useStudyRoom } from '../../hooks/useStudyRoom';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { useRoomConnectionWatch } from '../../hooks/useRoomConnectionWatch';
-import { claimMeetingSession } from '../../lib/meeting.api';
+import { claimMeetingSession, connectMeeting } from '../../lib/meeting.api';
+import { USE_MOCK } from '../../mocks/config';
+import type { InitialMeetingToken } from '../../hooks/useMeetingToken';
 import { setOwnedMediaSession } from '../../lib/meetingOwnerState';
 import { useRoomMessages } from '../../hooks/useRoomMessages';
 import { useMessageReactionActions } from '../../hooks/useMessageReactionActions';
@@ -46,8 +48,6 @@ import './meeting/MeetingToolbar.css';
 import { MeetingCaptions } from './meeting/MeetingCaptions';
 import { InCallArchiveButton, MeetingRecordingIndicator } from './meeting/MeetingRecording';
 import { WhiteboardPermissionsModal } from './meeting/WhiteboardPermissionsModal';
-import { WhiteboardPanel } from './meeting/WhiteboardPanel';
-import { PresentationViewer } from './meeting/PresentationViewer';
 import {
   ActivitiesButton,
   GameModeTab,
@@ -56,6 +56,7 @@ import {
   MusicSidebarPanel,
   MusicTabButton,
   RoomActivitiesProvider,
+  RoomRecordingScene,
 } from '../../activities/RoomActivities';
 import { PreJoinLobby } from './meeting/PreJoinLobby';
 import type { MediaJoinChoice } from './meeting/PreJoinLobby';
@@ -73,6 +74,12 @@ interface CenteredRoomMessageProps {
 // `dvh` follows the phone's visible viewport (address bar shown/hidden); `vh` alone
 // pushes the bottom controls under mobile browser chrome.
 const FULL_HEIGHT = '100dvh';
+const WhiteboardPanel = lazy(() => import('./meeting/WhiteboardPanel').then(m => ({ default: m.WhiteboardPanel })));
+const PresentationViewer = lazy(() => import('./meeting/PresentationViewer').then(m => ({ default: m.PresentationViewer })));
+
+function FeatureLoading() {
+  return <div role="status" style={{ padding: 20, color: '#64748B' }}>{'\u0110ang t\u1ea3i\u2026'}</div>;
+}
 
 function CenteredRoomMessage({ title, subtitle, onBack, children }: CenteredRoomMessageProps) {
   return (
@@ -90,6 +97,20 @@ function CenteredRoomMessage({ title, subtitle, onBack, children }: CenteredRoom
       )}
     </div>
   );
+}
+
+// Keep the one-second clock update local: a tick must not rerender the call tree.
+function StudyElapsedTime({ joinedAt }: { joinedAt: string | null }) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    if (!joinedAt) return;
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [joinedAt]);
+  const total = joinedAt ? Math.max(0, Math.floor((now - new Date(joinedAt).getTime()) / 1000)) : 0;
+  return <>{[Math.floor(total / 3600), Math.floor(total / 60) % 60, total % 60]
+    .map((part) => String(part).padStart(2, '0')).join(':')}</>;
 }
 
 export function StudyRoom() {
@@ -153,6 +174,7 @@ export function StudyRoom() {
   const [isDeletingRoom, setIsDeletingRoom] = useState(false);
   const [lobbyConfirmed, setLobbyConfirmed] = useState(false);
   const [clientSessionId, setClientSessionId] = useState<string | null>(null);
+  const [initialToken, setInitialToken] = useState<InitialMeetingToken | undefined>();
   const [callTransferred, setCallTransferred] = useState(false);
   // Stable callback: StudyRoom's clock re-renders every second. An inline
   // callback here would constantly restart MeetingProvider's ownership poll.
@@ -211,6 +233,7 @@ export function StudyRoom() {
     setMembershipLost(false);
     wasInCallRef.current = false;
     setClientSessionId(null);
+    setInitialToken(undefined);
     setLobbyConfirmed(false);
     setCallParticipants([]);
   };
@@ -295,22 +318,6 @@ export function StudyRoom() {
   // The viewer's own study time for this visit, from their membership's joined_at (the same
   // value the "study hours" achievement is computed from). Rooms have no room-wide start/end.
   const joinedAt = isCurrentUserMember ? currentMember?.joined_at ?? null : null;
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!joinedAt) return;
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, [joinedAt]);
-
-  const elapsedSeconds = joinedAt ? Math.max(0, Math.floor((now - new Date(joinedAt).getTime()) / 1000)) : null;
-
-  const formatTime = (totalSec: number) => {
-    const hrs = Math.floor(totalSec / 3600);
-    const mins = Math.floor((totalSec % 3600) / 60);
-    const secs = totalSec % 60;
-    return `${hrs.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-  };
-
   // The call counter, task roster and game roster must match the camera tile identities:
   // LiveKit supplies PRESENCE, while study_room_members supplies profiles and permissions.
   // A stale membership row is never counted as an active call participant.
@@ -512,11 +519,18 @@ export function StudyRoom() {
           setMediaJoinError(null);
           setIsJoining(true);
           try {
-            if (!isCurrentUserMember) await join();
             // Explicit interaction is the ONLY way to take over from another
             // tab/device. React effect retries must never silently take over.
             const nextSessionId = crypto.randomUUID();
-            await claimMeetingSession(roomId, nextSessionId);
+            if (USE_MOCK) {
+              if (!isCurrentUserMember) await join();
+              await claimMeetingSession(roomId, nextSessionId);
+              setInitialToken(undefined);
+            } else {
+              const connected = await connectMeeting(roomId, nextSessionId);
+              await join(connected.member);
+              setInitialToken({ roomId, clientSessionId: nextSessionId, token: connected.token });
+            }
             setOwnedMediaSession(roomId, nextSessionId);
             setClientSessionId(nextSessionId);
             setLobbyConfirmed(true);
@@ -535,6 +549,7 @@ export function StudyRoom() {
     <MeetingProvider
       roomId={roomId}
       clientSessionId={clientSessionId}
+      initialToken={initialToken}
       enabled={isCurrentUserMember}
       onTransferred={handleCallTransferred}
       initialAudioEnabled={mediaChoice.audioEnabled}
@@ -553,6 +568,7 @@ export function StudyRoom() {
       onShowGame={showGame}
       onShowMusic={showMusic}
     >
+    <RoomRecordingScene mode={activeMode === "whiteboard" ? activeBoardTab : activeMode} />
     <div style={{width: '100%', height: FULL_HEIGHT, minHeight: 0, background: '#0F172A', display: 'flex', flexDirection: 'column', overflow: 'hidden', fontFamily: 'Inter, sans-serif'}}>
 
       {/* Top Header Bar -- one row on desktop; on phones the mode tabs drop to a second row. */}
@@ -697,7 +713,7 @@ export function StudyRoom() {
             </button>
           )}
           <div title="Thời gian bạn đã học trong phòng lần này" style={{background: '#334155', padding: isMobile ? '5px 8px' : '6px 14px', borderRadius: 8, color: '#38BDF8', fontSize: isMobile ? 12 : 14, fontFamily: 'monospace', fontWeight: '600'}}>
-            {elapsedSeconds !== null ? formatTime(elapsedSeconds) : '00:00:00'}
+            <StudyElapsedTime joinedAt={joinedAt} />
           </div>
         </div>
       </header>
@@ -813,7 +829,7 @@ export function StudyRoom() {
         )}
 
         {/* MODE C: BREAK GAME (Phấn Trắng) -- see src/activities, src/games/chalk */}
-        {activeMode === 'game' && <GameStage onExit={exitGame} />}
+        {activeMode === 'game' && <div data-recording-surface="game" style={{flex:1,minWidth:0,minHeight:0,display:'flex'}}><GameStage onExit={exitGame} /></div>}
 
         {/* MODE B: WHITEBOARD & PRESENTATION VIEW */}
         {(activeMode === 'whiteboard' || whiteboardOpened) && (
@@ -850,7 +866,8 @@ export function StudyRoom() {
             {/* Canvas Area */}
             <div style={{flex: 1, minHeight: 0, position: 'relative', overflow: 'hidden'}}>
               
-              <div style={{position: 'absolute', inset: 0, display: activeBoardTab === 'whiteboard' ? 'block' : 'none'}}>
+              <div data-recording-surface="whiteboard" style={{position: 'absolute', inset: 0, display: activeBoardTab === 'whiteboard' ? 'block' : 'none'}}>
+                <Suspense fallback={<FeatureLoading />}>
                 <WhiteboardPanel
                   roomId={room.id}
                   initialState={room.whiteboard_state}
@@ -858,14 +875,17 @@ export function StudyRoom() {
                   editorIds={whiteboardEditorIds}
                   selfName={currentUser.name}
                 />
+                </Suspense>
               </div>
               {activeBoardTab === 'whiteboard' ? null : (
-                <div style={{position: 'absolute', inset: 0, background: '#FFFFFF', backgroundImage: 'radial-gradient(#CBD5E1 1px, transparent 1px)', backgroundSize: '24px 24px'}}>
+                <div data-recording-surface="presentation" style={{position: 'absolute', inset: 0, background: '#FFFFFF', backgroundImage: 'radial-gradient(#CBD5E1 1px, transparent 1px)', backgroundSize: '24px 24px'}}>
+                  <Suspense fallback={<FeatureLoading />}>
                   <PresentationViewer
                     roomId={room.id}
                     initialState={room.presentation_state}
                     isReadonly={!permissions.canDraw}
                   />
+                  </Suspense>
                 </div>
               )}
 

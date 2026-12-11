@@ -39,3 +39,7 @@ an administrator before those users can sign in.
 npm test
 npm run build
 ```
+
+## Production deployment
+
+Build with the real-service settings in an untracked .env.production file. Publish the complete dist directory, including recording.html, _headers and _redirects. See the [Railway production runbook](../docs/operations/RAILWAY_PRODUCTION.md) for configuration, deployment order and recording verification.

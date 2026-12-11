@@ -239,8 +239,8 @@ class _CaptionRoom:
             audio_tasks = [task for _, task in self.microphones.values()]
             try:
                 await asyncio.wait_for(asyncio.gather(*audio_tasks, return_exceptions=True), timeout=9)
-                if ended and self.livekit_sid:
-                    await meeting_capture_store.finish(self.room_id, self.livekit_sid)
+                if ended and self.livekit_sid and self.capture_id:
+                    await meeting_capture_store.finish(self.room_id, self.livekit_sid, self.capture_id)
             finally:
                 self.connected = False
                 for queue in tuple(self.viewers):
