@@ -24,9 +24,9 @@ postgresql+psycopg://postgres.<ref>:<password>@aws-1-ap-northeast-1.pooler.supab
 
 ## Meeting captions and recordings
 
-Apply `016_meeting_captures.sql` to the same PostgreSQL database as `011_meeting_media_session_owner.sql`.
+Apply migrations `016_meeting_captures.sql`, `017_meeting_archive_lifecycle.sql` and `018_meeting_capture_generations.sql` in order to the same PostgreSQL database as `011_meeting_media_session_owner.sql`.
 It uses `MEETING_SESSION_DATABASE_URL` if set, or `DATABASE_URL` otherwise.
-For an isolated preview, apply both migrations to the preview PostgreSQL instance.
+For an isolated preview, apply all four meeting migrations to the preview PostgreSQL instance.
 Run the API with one worker so there is one audio subscriber per room.
 Configure signed LiveKit events through the existing `/livekit/webhook` endpoint.
 
@@ -61,10 +61,8 @@ upload objects and the API to sign downloads. For Supabase use the Storage S3 en
 and server-side S3 credentials rather than its frontend publishable key.
 
 A connected room host or group owner starts and stops the room composite MP4 from
-**Bản ghi cuộc họp**. It records audio, camera and shared screens until stopped or
-the call closes. Signed webhook events and Egress status update the archive as the
-file finishes uploading. Attendees with current room visibility can download from
-the calls they attended. Downloads use a private link valid for five minutes.
+**Bản ghi cuộc họp**. The production custom Egress template also composites shared whiteboard, presentation and game views, plus camera-off avatars. Stop requests persist during startup; webhook events and a server reconciliation loop finalize recordings even when clients leave. Attendees with current room visibility can download from
+the calls they attended. Downloads use a private link valid for five minutes. Group owners can delete terminal video recordings and ended transcripts independently. See [Railway production runbook](../docs/operations/RAILWAY_PRODUCTION.md) for deployment and verification.
 
 ## Database
 
