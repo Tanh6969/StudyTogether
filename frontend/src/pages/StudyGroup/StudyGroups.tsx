@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
-import { ArrowRight, ArrowUpRight, BookOpen, Clock3, Compass, Flame, Plus, Search, Ticket, Users, X } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, BookOpen, CalendarDays, Clock3, Compass, Flame, Plus, Search, Ticket, Users, X } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { getGroups, getMyGroups, createGroup, joinGroup, getMemberCounts, getMyMemberships } from '../../lib/group.api';
@@ -41,11 +41,30 @@ function GroupBadge({ group }: { group: Group }) {
     );
 }
 
+const groupDateFormat = new Intl.DateTimeFormat('vi-VN', {
+    day: '2-digit', month: '2-digit', year: 'numeric',
+});
+const groupCreatedAtFormat = new Intl.DateTimeFormat('vi-VN', {
+    day: '2-digit', month: '2-digit', year: 'numeric',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZoneName: 'short',
+});
+
+const currentStreak = (group: Group) => group.streak?.current_streak ?? 0;
+
 function GroupFacts({ item }: { item: GroupWithMembership }) {
-    const streak = item.group.streak?.current_streak ?? 0;
+    const streak = currentStreak(item.group);
+    // This is the original server timestamp, not the membership or edit date.
+    const createdAt = new Date(item.group.created_at);
+    const hasCreationDate = Boolean(item.group.created_at) && Number.isFinite(createdAt.getTime());
     return <span className="group-directory__facts">
         <span><Users size={14} aria-hidden="true" /> {item.activeMembersCount} thành viên</span>
         {streak > 0 && <span className="group-directory__streak"><Flame size={14} aria-hidden="true" /> {streak} tuần</span>}
+        {hasCreationDate && <span className="group-directory__created">
+            <CalendarDays size={14} aria-hidden="true" />
+            <time dateTime={createdAt.toISOString()} title={groupCreatedAtFormat.format(createdAt)}>
+                Tạo ngày {groupDateFormat.format(createdAt)}
+            </time>
+        </span>}
     </span>;
 }
 
@@ -147,7 +166,7 @@ export function StudyRooms() {
         setDiscoverLimit(DISCOVERY_STEP);
     }, [searchQuery]);
 
-    const [sortOrder, setSortOrder] = useState<'newest' | 'oldest' | 'members' | 'name' | 'role'>('newest');
+    const [sortOrder, setSortOrder] = useState<'newest' | 'oldest' | 'members' | 'streak-desc' | 'streak-asc' | 'name' | 'role'>('newest');
 
     const loadGroups = useCallback(async (silent = false) => {
         const sequence = ++loadSequence.current;
@@ -264,6 +283,8 @@ export function StudyRooms() {
         const newest = Date.parse(b.group.created_at) - Date.parse(a.group.created_at);
         const primary = sortOrder === 'oldest' ? -newest
             : sortOrder === 'members' ? b.activeMembersCount - a.activeMembersCount
+            : sortOrder === 'streak-desc' ? currentStreak(b.group) - currentStreak(a.group)
+            : sortOrder === 'streak-asc' ? currentStreak(a.group) - currentStreak(b.group)
             : sortOrder === 'name' ? a.group.name.localeCompare(b.group.name, 'vi')
             : sortOrder === 'role' ? rolePriority(b.role) - rolePriority(a.role) : newest;
         return primary || newest || a.group.id.localeCompare(b.group.id);
@@ -333,6 +354,8 @@ export function StudyRooms() {
                                   { value: 'newest', label: 'Mới nhất' },
                                   { value: 'oldest', label: 'Cũ nhất' },
                                   { value: 'members', label: 'Đông thành viên' },
+                                  { value: 'streak-desc', label: 'Chuỗi: lớn → bé' },
+                                  { value: 'streak-asc', label: 'Chuỗi: bé → lớn' },
                                   { value: 'name', label: 'Tên A–Z' },
                                   { value: 'role', label: 'Vai trò của tôi' },
                               ]}
