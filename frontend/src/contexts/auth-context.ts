@@ -8,6 +8,7 @@ export interface AuthProfile {
   username: string | null;
   displayName: string;
   avatarUrl: string | null;
+  avatarFrame: string | null;
   bio: string | null;
   organization: string | null;
   role: ProfileRole;
@@ -22,6 +23,7 @@ export interface AuthContextValue {
   bans: BanResponse[];
   loading: boolean;
   setDevSession: (session: Session | null) => void;
+  setAvatarFrame: (userId: string, frame: string | null) => void;
   refreshProfile: () => Promise<AuthProfile | null>;
 }
 

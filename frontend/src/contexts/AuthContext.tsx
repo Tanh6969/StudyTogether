@@ -7,6 +7,7 @@ import { ApiError, setAccessTokenProvider, setSessionRefresher } from '../lib/ap
 import { fetchCurrentUser } from '../lib/auth.api';
 import { createProfile, fetchProfile } from '../lib/profile.api';
 import type { BanResponse } from '../lib/moderation.types';
+import { AvatarFrameContext } from './avatar-frame-context';
 import { AuthContext } from './auth-context';
 import type { AuthProfile } from './auth-context';
 import { USE_MOCK } from '../mocks/config';
@@ -19,6 +20,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // empty; kept in the context so restriction-aware UI keeps compiling unchanged.
   const [bans, setBans] = useState<BanResponse[]>([]);
   const [loading, setLoading] = useState(true);
+  const frameVersion = useRef(0);
   const sessionRef = useRef<Session | null>(null);
   const verifiedUserIdRef = useRef<string | null>(null);
   // Guards against getSession() and onAuthStateChange's INITIAL_SESSION both firing on
@@ -28,6 +30,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const inflightProfileFetchRef = useRef<{ userId: string; promise: Promise<AuthProfile | null> } | null>(null);
 
   const fetchOrCreateProfile = async (userId: string, activeSession: Session): Promise<AuthProfile | null> => {
+    const initialFrameVersion = frameVersion.current;
     try {
       const data = await fetchProfile(userId);
       if (sessionRef.current?.user.id !== userId) return null;
@@ -36,11 +39,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         username: data.username,
         displayName: data.display_name || data.username || activeSession.user.email || 'Người dùng',
         avatarUrl: data.avatar_url,
+        avatarFrame: data.avatar_frame ?? null,
         bio: data.bio,
         organization: data.organization,
         role: data.role,
       };
-      setProfile(nextProfile);
+      const preserveFrame = frameVersion.current !== initialFrameVersion;
+      setProfile((previous) => preserveFrame && previous?.id === userId
+        ? { ...nextProfile, avatarFrame: previous.avatarFrame }
+        : nextProfile);
       return nextProfile;
     } catch (err) {
       // A newly registered account has no profile row yet -- signUp only creates one
@@ -59,6 +66,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             username: created.username,
             displayName: created.display_name || created.username || activeSession.user.email || 'Người dùng',
             avatarUrl: created.avatar_url,
+            avatarFrame: created.avatar_frame ?? null,
             bio: created.bio,
             organization: created.organization,
             role: created.role,
@@ -173,6 +181,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         username: user.username,
         displayName: user.display_name || user.username || user.email,
         avatarUrl: user.avatar_url,
+        avatarFrame: null,
         bio: user.bio,
         organization: user.organization,
         role: user.role,
@@ -184,5 +193,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  return <AuthContext.Provider value={{ session, user: session?.user ?? null, profile, bans, loading, setDevSession, refreshProfile }}>{children}</AuthContext.Provider>;
+  function setAvatarFrame(userId: string, frame: string | null) {
+    if (sessionRef.current?.user.id !== userId) return;
+    frameVersion.current += 1;
+    setProfile((previous) => previous?.id === userId && previous.avatarFrame !== frame
+      ? { ...previous, avatarFrame: frame }
+      : previous);
+  }
+
+  const framedProfile = profile && profile.id === session?.user.id ? profile : null;
+  return (
+    <AuthContext.Provider value={{ session, user: session?.user ?? null, profile, bans, loading, setDevSession, refreshProfile, setAvatarFrame }}>
+      <AvatarFrameContext.Provider value={framedProfile ? { userId: framedProfile.id, frame: framedProfile.avatarFrame } : null}>
+        {children}
+      </AvatarFrameContext.Provider>
+    </AuthContext.Provider>
+  );
 }

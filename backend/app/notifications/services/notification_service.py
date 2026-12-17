@@ -111,10 +111,11 @@ class NotificationsService:
         notifications = list(result.scalars().all())
 
         for noti in notifications:
-            if noti.actor and noti.data is not None:
+            if noti.actor:
                 noti.data = {
-                    **noti.data,
+                    **(noti.data or {}),
                     "actor_avatar_url": noti.actor.avatar_url,
+                    "actor_avatar_frame": noti.actor.avatar_frame,
                 }
 
         return notifications

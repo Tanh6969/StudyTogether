@@ -1,3 +1,5 @@
+import { FramedAvatar } from '../../../components/ui/FramedAvatar';
+import { getAvatarColor, getAvatarInitials } from '../../../utils/avatarUtils';
 import { useState } from 'react';
 import { Crown, Shield, ShieldOff, Users, X } from 'lucide-react';
 import type { StudyRoomMember } from '../../../lib/studyRoom.types';
@@ -104,13 +106,8 @@ export function WhiteboardPermissionsModal({
               <div key={member.id} style={{ padding: '10px 8px', borderBottom: '1px solid #334155' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-                    {member.user.avatar_url ? (
-                      <img src={member.user.avatar_url} alt="" style={{ width: 34, height: 34, flexShrink: 0, borderRadius: '50%', objectFit: 'cover' }} />
-                    ) : (
-                      <div aria-hidden="true" style={{ width: 34, height: 34, flexShrink: 0, borderRadius: '50%', display: 'grid', placeItems: 'center', background: '#334155', color: 'white', fontWeight: 700, fontSize: 13 }}>
-                        {(displayName.trim()[0] || '?').toUpperCase()}
-                      </div>
-                    )}
+                    <FramedAvatar userId={member.user_id} size={34} initials={getAvatarInitials(displayName)} color={getAvatarColor(displayName)}
+                      avatarUrl={member.user.avatar_url} frame={member.user.avatar_frame} />
                     <div style={{ minWidth: 0 }}>
                       <div style={{ overflow: 'hidden', color: 'white', fontSize: 13, fontWeight: 600, textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {displayName}{isSelf ? ' (Bạn)' : ''}

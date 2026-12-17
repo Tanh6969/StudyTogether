@@ -114,6 +114,7 @@ describe('Header on phones: icon-only search + rearranged bottom island', () => 
     fireEvent.keyDown(input, { key: 'Escape' });
     expect(tab).toHaveFocus();
   });
+
   it('signed out: Nhóm · Tìm kiếm · Đăng nhập · Đăng ký', () => {
     auth.isLoggedIn = false;
     renderHeader();

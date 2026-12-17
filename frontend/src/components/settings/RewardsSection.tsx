@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Award, Check, Lock, Volume2 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
+import { useAuthContext } from '../../contexts/auth-context';
 import { CHEERS, DEFAULT_CHEER, FRAMES, getMyRewards, progressText, rewardLabel, unlockText, updateMyRewards } from '../../lib/rewards';
 import type { MyRewards } from '../../lib/rewards';
 import { playCheer } from '../../utils/cheerSounds';
@@ -22,6 +23,7 @@ const CORNER_BADGE = 'absolute right-2 top-2 grid h-5.5 w-5.5 place-items-center
 
 export function RewardsSection() {
   const { currentUser } = useAuth();
+  const { setAvatarFrame } = useAuthContext();
   const [mine, setMine] = useState<MyRewards | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -42,6 +44,7 @@ export function RewardsSection() {
     setError(null);
     try {
       const next = await updateMyRewards(data);
+      setAvatarFrame(currentUser.id, next.avatar_frame);
       setMine({ ...previous, ...next, progress: previous.progress, just_unlocked: [] });
     } catch {
       setMine(previous);
@@ -68,12 +71,12 @@ export function RewardsSection() {
         </p>
       )}
 
-      <p className={GROUP_LABEL}>Khung viền avatar</p>
+      <h3 id="avatar-frames" tabIndex={-1} className={GROUP_LABEL + " scroll-mt-20 sm:scroll-mt-24"}>Khung viền avatar</h3>
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 xl:grid-cols-4">
-        <button type="button" onClick={() => void save({ avatar_frame: null })} aria-pressed={!mine?.avatar_frame} className={tileClasses(!mine?.avatar_frame, false)}>
+        <button type="button" onClick={() => void save({ avatar_frame: null })} disabled={!mine || saving} aria-label="Không viền" aria-pressed={!!mine && !mine.avatar_frame} className={tileClasses(!mine?.avatar_frame, false)}>
           <span className="relative grid h-22 w-full place-items-center bg-slate-900 sm:h-24">
             <FramedAvatar size={52} {...avatar} frame={null} />
-            {!mine?.avatar_frame && <span className={`${CORNER_BADGE} bg-[#00236F]`}><Check size={13} /></span>}
+            {mine && !mine.avatar_frame && <span className={`${CORNER_BADGE} bg-[#00236F]`}><Check size={13} /></span>}
           </span>
           <span className="flex flex-col gap-0.5 px-2.5 py-2">
             <span className="text-[13px] font-semibold">Không viền</span>
@@ -90,7 +93,7 @@ export function RewardsSection() {
               type="button"
               onClick={() => !locked && void save({ avatar_frame: frame.id })}
               aria-pressed={selected}
-              aria-disabled={locked}
+              aria-disabled={locked || saving}
               aria-label={`${frame.label}${locked ? ', chưa mở khóa' : ''}: ${unlockText(frame.unlock)}`}
               title={frame.hint}
               className={tileClasses(selected, locked)}
@@ -127,7 +130,7 @@ export function RewardsSection() {
                 type="button"
                 onClick={() => !locked && void save({ cheer_style: cheer.id })}
                 aria-pressed={selected}
-                aria-disabled={locked}
+                aria-disabled={locked || saving}
                 className={`flex min-w-0 flex-1 items-center gap-2.5 border-none bg-transparent p-0 text-left text-sm text-inherit ${locked ? 'cursor-not-allowed' : 'cursor-pointer'}`}
               >
                 <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${selected ? 'bg-[#00236F] text-white' : 'bg-slate-100'}`}>

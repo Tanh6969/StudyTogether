@@ -1,3 +1,5 @@
+import { FramedAvatar } from '../ui/FramedAvatar';
+import { getAvatarColor, getAvatarInitials } from '../../utils/avatarUtils';
 import '../ui/responsive-dialog.css';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -340,13 +342,8 @@ export function GroupSettingsModal({
                     return (
                       <div key={member.id} className="group-settings-member" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, padding: '11px 12px', border: '1px solid #E2E8F0', borderRadius: 9 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 11, minWidth: 0 }}>
-                          {member.user.avatar_url ? (
-                            <img src={member.user.avatar_url} alt="" style={{ width: 38, height: 38, flexShrink: 0, borderRadius: '50%', objectFit: 'cover' }} />
-                          ) : (
-                            <div aria-hidden="true" style={{ width: 38, height: 38, flexShrink: 0, display: 'grid', placeItems: 'center', borderRadius: '50%', background: '#E2E8F0', color: '#475569', fontWeight: 700, fontSize: 13 }}>
-                              {(displayName.trim()[0] || '?').toUpperCase()}
-                            </div>
-                          )}
+                          <FramedAvatar userId={member.user_id} size={38} initials={getAvatarInitials(displayName)} color={getAvatarColor(displayName)}
+                            avatarUrl={member.user.avatar_url} frame={member.user.avatar_frame} />
                           <div style={{ minWidth: 0 }}>
                             <div style={{ color: '#0F172A', fontSize: 13, fontWeight: 650, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{displayName}</div>
                             <div style={{ marginTop: 3, color: member.role === 'moderator' ? '#6D28D9' : '#64748B', fontSize: 11 }}>

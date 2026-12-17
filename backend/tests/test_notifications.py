@@ -217,3 +217,28 @@ async def test_trigger_scheduler_endpoint_success(async_client, monkeypatch, as_
     assert data["notifications_created"]["daily_reminders"] == 2
 
 
+
+async def test_notifications_include_the_actors_current_avatar_frame(as_fake_user):
+    from unittest.mock import Mock
+    from app.notifications.services.notification_service import NotificationsService
+    from app.profiles.entities.profile_entity import Profile
+
+    actor = Profile(id=uuid.uuid4(), avatar_url="https://example.com/avatar.png", avatar_frame="ring-sky")
+    notification = _notification(as_fake_user.id)
+    notification.actor = actor
+    notification.data = {"preview": "Study room"}
+    result = Mock()
+    result.scalars.return_value.all.return_value = [notification]
+    session = AsyncMock()
+    session.execute.return_value = result
+
+    service = NotificationsService()
+    first = await service.list_for_user(session, as_fake_user.id)
+    assert first[0].data == {
+        "preview": "Study room",
+        "actor_avatar_url": "https://example.com/avatar.png",
+        "actor_avatar_frame": "ring-sky",
+    }
+    actor.avatar_frame = None
+    refreshed = await service.list_for_user(session, as_fake_user.id)
+    assert refreshed[0].data["actor_avatar_frame"] is None

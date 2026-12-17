@@ -80,7 +80,7 @@ export const Avatar: React.FC<AvatarProps> = ({
         color: 'white',
         fontWeight: '700',
         fontSize,
-        fontFamily: 'Inter, sans-serif',
+        fontFamily: 'var(--app-font)',
         userSelect: 'none',
       }}
     >

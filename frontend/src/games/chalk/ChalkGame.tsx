@@ -247,7 +247,7 @@ function Scoreboard({ state, person, currentUserId }: { state: PublicState; pers
         return (
           <div key={p.userId} className={`chalk-note${correct.has(p.userId) ? ' chalk-correct-pop' : ''}`} style={{ padding: '10px 10px 8px', transform: `rotate(${tilt(p.userId)}deg)` }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <FramedAvatar size={28} initials={who.initial} color={who.color} avatarUrl={who.avatarUrl} frame={who.frame} />
+              <FramedAvatar userId={p.userId} size={28} initials={who.initial} color={who.color} avatarUrl={who.avatarUrl} frame={who.frame} />
               <div className="chalk-hand" style={{ fontSize: 17, lineHeight: 1.1, flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                 {p.userId === currentUserId ? 'Bạn' : who.name}
               </div>
@@ -640,7 +640,7 @@ function Podium({ game, state, person, onExit }: { game: ChalkGameApi; state: Pu
     const who = person(id);
     return (
       <div className="chalk-podium-step" style={{ animationDelay: `${delay}ms` }}>
-        <FramedAvatar size={place === 1 ? 64 : 52} initials={who.initial} color={who.color} avatarUrl={who.avatarUrl} frame={who.frame} />
+        <FramedAvatar userId={id} size={place === 1 ? 64 : 52} initials={who.initial} color={who.color} avatarUrl={who.avatarUrl} frame={who.frame} />
         <div className="chalk-hand chalk-podium-name" title={who.name}>{who.name}</div>
         <div className="chalk-hand" style={{ fontSize: 16, opacity: 0.75 }}>{scoreOf(id)} điểm</div>
         <div style={{ width: '100%', height, background: 'linear-gradient(#b07a42, #6b4320)', borderRadius: '6px 6px 0 0', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', paddingTop: 8, boxShadow: 'inset 0 2px 0 rgba(255,255,255,0.2)' }}>

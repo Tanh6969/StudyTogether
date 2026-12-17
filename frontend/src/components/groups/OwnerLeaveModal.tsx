@@ -50,7 +50,7 @@ export function OwnerLeaveModal({ groupName, candidates, pending, error, onCance
         role="dialog"
         aria-modal="true"
         aria-labelledby="owner-leave-title" className="responsive-dialog owner-leave-dialog"
-        style={{ background: 'white', borderRadius: 12, width: 'min(460px, 100%)', maxHeight: 'min(640px, 92vh)', display: 'flex', flexDirection: 'column', position: 'relative', boxShadow: '0px 10px 25px rgba(0, 0, 0, 0.1)', fontFamily: 'Inter' }}
+        style={{ background: 'white', borderRadius: 12, width: 'min(460px, 100%)', maxHeight: 'min(640px, 92vh)', display: 'flex', flexDirection: 'column', position: 'relative', boxShadow: '0px 10px 25px rgba(0, 0, 0, 0.1)', fontFamily: 'var(--app-font)' }}
       >
         <button
           type="button"
@@ -103,7 +103,7 @@ export function OwnerLeaveModal({ groupName, candidates, pending, error, onCance
                     onClick={() => setSelectedId(m.user_id)}
                     style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', padding: '10px 8px', border: `1px solid ${checked ? '#00236F' : 'transparent'}`, borderRadius: 10, background: checked ? '#EEF2FF' : 'transparent', cursor: pending ? 'not-allowed' : 'pointer', textAlign: 'left', fontFamily: 'inherit' }}
                   >
-                    <FramedAvatar size={34} initials={getAvatarInitials(name)} color={getAvatarColor(name)} avatarUrl={m.user.avatar_url} frame={m.user.avatar_frame ?? null} />
+                    <FramedAvatar userId={m.user_id} size={34} initials={getAvatarInitials(name)} color={getAvatarColor(name)} avatarUrl={m.user.avatar_url} frame={m.user.avatar_frame ?? null} />
                     <span style={{ flex: 1, minWidth: 0, display: 'grid' }}>
                       <span style={{ fontSize: 14, fontWeight: 600, color: '#0F172A', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</span>
                       <span style={{ fontSize: 12, color: m.role === 'moderator' ? '#6D28D9' : '#64748B' }}>{m.role === 'moderator' ? 'Điều hành viên' : 'Thành viên'}</span>

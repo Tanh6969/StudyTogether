@@ -1,9 +1,11 @@
+import { FramedAvatar } from '../../../components/ui/FramedAvatar';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useConnectionState, useLocalParticipant } from '@livekit/components-react';
 import { ConnectionState } from 'livekit-client';
 import { Captions } from 'lucide-react';
 import { streamMeetingCaptions } from '../../../lib/meeting.api';
 import { ApiError } from '../../../lib/apiClient';
+import type { StudyRoomMember } from '../../../lib/studyRoom.types';
 import type { MeetingCaption } from '../../../lib/meeting.types';
 import { getAvatarColor, getAvatarInitials } from '../../../utils/avatarUtils';
 import { useMeetingContext } from './MeetingContext';
@@ -11,6 +13,7 @@ import { useMeetingContext } from './MeetingContext';
 interface MeetingCaptionsProps {
   roomId: string;
   clientSessionId: string;
+  members?: StudyRoomMember[];
 }
 
 type StreamState = 'opening' | 'listening' | 'reconnecting' | 'unavailable';
@@ -28,7 +31,7 @@ export function MeetingCaptions(props: MeetingCaptionsProps) {
   return <ConnectedCaptions key={props.clientSessionId} {...props} />;
 }
 
-function ConnectedCaptions({ roomId, clientSessionId }: MeetingCaptionsProps) {
+function ConnectedCaptions({ roomId, clientSessionId, members }: MeetingCaptionsProps) {
   const { localParticipant } = useLocalParticipant();
   const connectionState = useConnectionState();
   const participantSid = localParticipant.sid;
@@ -146,13 +149,9 @@ function ConnectedCaptions({ roomId, clientSessionId }: MeetingCaptionsProps) {
           >
             {captions.map((line) => (
               <div key={line.id} className="flex items-start gap-2.5">
-                <span
-                  aria-hidden="true"
-                  className="flex size-7 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold text-white"
-                  style={{ background: getAvatarColor(line.speaker_name) }}
-                >
-                  {getAvatarInitials(line.speaker_name)}
-                </span>
+                <FramedAvatar size={28} userId={line.speaker_id} initials={getAvatarInitials(line.speaker_name)}
+                  color={getAvatarColor(line.speaker_name)}
+                  frame={members?.find((member) => member.user_id === line.speaker_id)?.user.avatar_frame} />
                 <div className="min-w-0">
                   <div className="break-words text-xs font-semibold text-slate-300">{line.speaker_name}</div>
                   <div className={`break-words text-sm leading-snug sm:text-base ${line.final ? '' : 'text-slate-300'}`}>

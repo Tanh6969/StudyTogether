@@ -22,6 +22,7 @@ export type NotificationType =
 export interface NotificationData {
   actor_name?: string;
   actor_avatar_url?: string | null;
+  actor_avatar_frame?: string | null;
   emoji?: string;
   post_title?: string;
   comment_preview?: string;
