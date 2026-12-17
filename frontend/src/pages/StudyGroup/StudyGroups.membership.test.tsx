@@ -197,3 +197,64 @@ describe('group directory', () => {
   });
 
 });
+
+describe('group creation date on home', () => {
+  beforeEach(() => vi.resetAllMocks());
+
+  it('shows the original creation day in both sections, without substituting update or join dates', async () => {
+    const mine = { ...group, id: 'private', name: 'Nhóm riêng', is_public: false, created_at: '2025-04-23T12:00:00Z' };
+    const publicGroup = { ...group, id: 'public', name: 'Nhóm mở', created_at: '2024-12-15T12:00:00Z' };
+    const invalid = { ...group, id: 'legacy', name: 'Nhóm cũ thiếu ngày', created_at: '' };
+    vi.mocked(getGroups).mockResolvedValue([publicGroup, invalid]);
+    vi.mocked(getMyGroups).mockResolvedValue([mine]);
+    vi.mocked(getMyMemberships).mockResolvedValue([{ ...membership('active'), group_id: mine.id }]);
+    vi.mocked(getMemberCounts).mockResolvedValue({});
+    render(<MemoryRouter initialEntries={['/groups']}><StudyRooms /></MemoryRouter>);
+
+    const mineRegion = screen.getByRole('region', { name: 'Nhóm học của tôi' });
+    const discoverRegion = screen.getByRole('region', { name: 'Khám phá nhóm học' });
+    const mineTime = await within(mineRegion).findByText('Tạo ngày 23/04/2025');
+    const publicTime = await within(discoverRegion).findByText('Tạo ngày 15/12/2024');
+    expect(mineTime.tagName).toBe('TIME');
+    expect(mineTime).toHaveAttribute('datetime', '2025-04-23T12:00:00.000Z');
+    expect(publicTime).toHaveAttribute('datetime', '2024-12-15T12:00:00.000Z');
+    expect(within(discoverRegion).getByRole('heading', { name: invalid.name }).closest('li')?.querySelector('time')).toBeNull();
+  });
+});
+
+it('sorts both home lists by current streak in both directions, with zero for missing streaks', async () => {
+  const streak = (current_streak: number, highest_streak: number) => ({
+    current_streak, highest_streak, today_messages_count: 0, today_study_minutes: 0,
+  });
+  const mine = [
+    { ...group, id: 'mine-low', name: 'Nhóm mình 1', streak: streak(1, 14) },
+    { ...group, id: 'mine-high', name: 'Nhóm mình 4', streak: streak(4, 4) },
+    { ...group, id: 'mine-none', name: 'Nhóm mình 0' },
+  ];
+  const publicGroups = [
+    { ...group, id: 'public-high', name: 'Nhóm mở 8', streak: streak(8, 8) },
+    { ...group, id: 'public-none', name: 'Nhóm mở 0', streak: streak(0, 18) },
+    { ...group, id: 'public-mid', name: 'Nhóm mở 2', streak: streak(2, 3) },
+  ];
+  vi.mocked(getGroups).mockResolvedValue(publicGroups);
+  vi.mocked(getMyGroups).mockResolvedValue(mine);
+  vi.mocked(getMyMemberships).mockResolvedValue(mine.map(({ id }) => ({ ...membership('active'), group_id: id })));
+  vi.mocked(getMemberCounts).mockResolvedValue({});
+  render(<MemoryRouter initialEntries={['/groups']}><StudyRooms /></MemoryRouter>);
+  const mineRegion = screen.getByRole('region', { name: 'Nhóm học của tôi' });
+  const discoveryRegion = screen.getByRole('region', { name: 'Khám phá nhóm học' });
+  await within(mineRegion).findByText('Nhóm mình 1');
+  const select = screen.getByRole('combobox', { name: 'Sắp xếp nhóm học' });
+  function selectByName(name: string) {
+    fireEvent.click(select);
+    fireEvent.click(screen.getByRole('option', { name }));
+  }
+  const mineNames = () => within(mineRegion).getAllByRole('link').map(link => link.querySelector('strong')?.textContent);
+  const publicNames = () => within(discoveryRegion).getAllByRole('heading', { level: 3 }).map(heading => heading.textContent);
+  selectByName('Chuỗi: lớn → bé');
+  expect(mineNames()).toEqual(['Nhóm mình 4', 'Nhóm mình 1', 'Nhóm mình 0']);
+  expect(publicNames()).toEqual(['Nhóm mở 8', 'Nhóm mở 2', 'Nhóm mở 0']);
+  selectByName('Chuỗi: bé → lớn');
+  expect(mineNames()).toEqual(['Nhóm mình 0', 'Nhóm mình 1', 'Nhóm mình 4']);
+  expect(publicNames()).toEqual(['Nhóm mở 0', 'Nhóm mở 2', 'Nhóm mở 8']);
+});

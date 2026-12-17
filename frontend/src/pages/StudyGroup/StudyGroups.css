@@ -90,6 +90,9 @@
 .group-directory__pill[data-role="blocked"], .group-directory__blocked { background: light-dark(#fff0ec, var(--ui-danger-soft)); color: light-dark(#a03b34, var(--ui-danger)); font-size: .75rem; border-radius: .32rem; padding: .13rem .36rem; }
 .group-directory__facts, .group-directory__facts > span { display: inline-flex; align-items: center; gap: .25rem; }
 .group-directory__facts { flex-wrap: wrap; gap: .12rem .52rem; color: var(--dir-muted); font-size: .73rem; min-inline-size: 0; }
+.group-directory__facts > span > svg { flex: none; }
+.group-directory__created { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.group-directory__card-footer > .group-directory__facts { flex: 1 1 8.5rem; }
 .group-directory__facts .group-directory__streak { color: light-dark(#8d572a, var(--ui-warning)); }
 .group-directory__discover { gap: .62rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15.25rem), 1fr)); }
 .group-directory__discover-card {
