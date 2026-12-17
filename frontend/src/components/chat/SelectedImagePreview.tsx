@@ -1,47 +1,16 @@
 import { X } from 'lucide-react';
+import './chatOverlays.css';
 
-interface SelectedImagePreviewProps {
-  previewUrl: string;
-  onRemove: () => void;
-  disabled?: boolean;
-}
+interface Props { previewUrl: string; onRemove: () => void; disabled?: boolean }
 
-/** Local (not-yet-sent) image preview chip shown above the composer input, with a remove
- * button -- shared by Channel chat and Study Room chat composers. `previewUrl` is a
- * `URL.createObjectURL` blob URL owned by the caller (useMessageImageAttachment); this
- * component never creates or revokes it. */
-export function SelectedImagePreview({ previewUrl, onRemove, disabled }: SelectedImagePreviewProps) {
+/** The caller continues to own and revoke the preview's object URL. */
+export function SelectedImagePreview({ previewUrl, onRemove, disabled }: Props) {
   return (
-    <div style={{ position: 'relative', display: 'inline-block', marginBottom: 8 }}>
-      <img
-        src={previewUrl}
-        alt="Ảnh sẽ được gửi"
-        style={{ maxHeight: 96, maxWidth: 160, borderRadius: 8, objectFit: 'cover', display: 'block' }}
-      />
-      <button
-        type="button"
-        onClick={onRemove}
-        disabled={disabled}
-        aria-label="Bỏ chọn ảnh"
-        style={{
-          position: 'absolute',
-          top: -8,
-          right: -8,
-          width: 22,
-          height: 22,
-          borderRadius: '50%',
-          background: '#0F172A',
-          color: 'white',
-          border: '2px solid white',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          cursor: disabled ? 'not-allowed' : 'pointer',
-          padding: 0,
-          opacity: disabled ? 0.6 : 1,
-        }}
-      >
-        <X size={12} />
+    <div className="chat-attachment__selected">
+      <img src={previewUrl} alt="Ảnh sẽ được gửi" />
+      <button type="button" className="chat-overlay-icon" onClick={onRemove} disabled={disabled}
+        aria-label="Bỏ chọn ảnh" title="Bỏ chọn ảnh">
+        <X aria-hidden="true" size={15} />
       </button>
     </div>
   );

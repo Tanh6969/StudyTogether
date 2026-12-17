@@ -8,6 +8,7 @@ import { groupPath, roomPath, workspaceRooms } from '../../lib/workspaceNavigati
 import type { Group } from '../../lib/group.types';
 import type { StudyRoom } from '../../lib/studyRoom.types';
 import { placeWorkspacePopover } from './workspacePopover';
+import { StudySelect } from '../ui/StudySelect';
 import './workspaceSwitcher.css';
 
 interface Props {
@@ -82,10 +83,18 @@ export function WorkspaceSwitcher({ groupId, roomId, dark, disabled, onNavigate 
     if (!open || disabled) return;
     let current = true;
     const onPointer = (event: PointerEvent) => {
-      if (event.target instanceof Node && !wrapper.current?.contains(event.target) && !panel.current?.contains(event.target)) setOpen(false);
+      const target = event.target;
+      if (!(target instanceof Node) || wrapper.current?.contains(target) || panel.current?.contains(target)) return;
+      // The select list uses a body portal. Keep this parent open for its own
+      // list, while treating every unrelated body portal as outside.
+      const list = target instanceof Element ? target.closest('[role="listbox"]') : null;
+      const childControls = Array.from(panel.current?.querySelectorAll('[role="combobox"][aria-expanded="true"]') ?? []);
+      if (list?.id && childControls.some((control) => control.getAttribute('aria-controls') === list.id)) return;
+      setOpen(false);
     };
     const onKey = (event: KeyboardEvent) => {
       const focused = document.activeElement;
+      if (event.key === 'Escape' && focused?.getAttribute('role') === 'combobox' && focused.getAttribute('aria-expanded') === 'true' && panel.current?.contains(focused)) return;
       if (event.key === 'Escape' && (wrapper.current?.contains(focused) || panel.current?.contains(focused))) {
         event.preventDefault();
         event.stopPropagation();
@@ -158,7 +167,7 @@ export function WorkspaceSwitcher({ groupId, roomId, dark, disabled, onNavigate 
             if (next instanceof Node && !panel.current?.contains(next) && !wrapper.current?.contains(next)) setOpen(false);
           }}
           style={placement ?? { visibility: 'hidden' }}
-          className={'workspace-switcher__panel' + (dark ? ' workspace-switcher__panel--dark' : '')}>
+          className={'ui-popover workspace-switcher__panel' + (dark ? ' workspace-switcher__panel--dark' : '')}>
           <div className="workspace-switcher__head">
             <p className="workspace-switcher__title">Không gian học của tôi</p>
             <button type="button" aria-label="Đóng bộ chuyển" className="workspace-switcher__close" onClick={closeAndFocus}>
@@ -170,12 +179,12 @@ export function WorkspaceSwitcher({ groupId, roomId, dark, disabled, onNavigate 
           {groups?.length === 0 && <p className="workspace-switcher__status">Bạn chưa tham gia nhóm nào.</p>}
           {groups && groups.length > 0 && validGroupId && (
             <>
-              <label className="workspace-switcher__choice">
-                Nhóm học
-                <select value={validGroupId} onChange={(event) => { setRoomData({}); setSelectedId(event.target.value); }}>
-                  {groups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}
-                </select>
-              </label>
+              <div className="workspace-switcher__choice">
+                <span>Nhóm học</span>
+                <StudySelect label="Nhóm học" value={validGroupId}
+                  options={groups.map((group) => ({ value: group.id, label: group.name }))}
+                  onChange={(id) => { setRoomData({}); setSelectedId(id); }} />
+              </div>
               {isCurrentGroupWorkspace ? (
                 <p aria-current="page" className="workspace-switcher__current">Đang ở nhóm này</p>
               ) : (

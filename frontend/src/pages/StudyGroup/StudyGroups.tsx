@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
-import { ArrowRight, ArrowUpRight, BookOpen, Clock3, Compass, Flame, Plus, Search, Ticket, Users } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, BookOpen, Clock3, Compass, Flame, Plus, Search, Ticket, Users, X } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { getGroups, getMyGroups, createGroup, joinGroup, getMemberCounts, getMyMemberships } from '../../lib/group.api';
@@ -10,6 +10,8 @@ import type { Group, GroupMember, GroupMemberRole, MemberStatus } from '../../li
 import { getAvatarInitials, getAvatarColor } from '../../utils/avatarUtils';
 import { groupPath, lastGroupId } from '../../lib/workspaceNavigation';
 import './StudyGroups.css';
+import { DialogSurface } from '../../components/ui/Modal';
+import { StudySelect } from '../../components/ui/StudySelect';
 import { JoinByCodeModal } from '../../components/invitations/JoinByCodeModal';
 import { RestrictionBanner } from '../../components/ui/RestrictionBanner';
 
@@ -98,9 +100,6 @@ function DirectoryHeading({ icon, title, count, label }: { icon: ReactNode; titl
     </header>;
 }
 
-const MODAL_OVERLAY = 'fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto overscroll-contain bg-black/40 p-3 sm:p-4';
-const MODAL_PANEL = 'relative my-auto flex w-full min-w-0 flex-col rounded-xl bg-white p-4 shadow-xl sm:p-8';
-const MODAL_CLOSE = 'absolute right-4 top-4 border-none bg-transparent text-lg text-slate-500 hover:text-slate-700 disabled:cursor-not-allowed';
 const BTN_SECONDARY = 'rounded-md border-none bg-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:hover:bg-slate-100';
 const BTN_PRIMARY = 'rounded-md border-none bg-[#00236F] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#001a52] disabled:cursor-not-allowed disabled:bg-[#93A4C7]';
 const ERROR_BOX = 'mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-[13px] text-red-700';
@@ -318,7 +317,7 @@ export function StudyRooms() {
                 </header>
 
                 <div className="group-directory__toolbar">
-                    <form className="group-directory__search" role="search" aria-label="Tìm trong danh sách nhóm"
+                    <form className="group-directory__search ui-focus-field" role="search" aria-label="Tìm trong danh sách nhóm"
                         onSubmit={event => { event.preventDefault(); setQuery(queryInput); }}>
                         <Search size={17} aria-hidden="true" />
                         <input type="search" aria-label="Tìm trong danh sách nhóm" placeholder="Tìm theo tên nhóm"
@@ -326,17 +325,19 @@ export function StudyRooms() {
                         <button type="submit">Tìm</button>
                     </form>
 
-                    <label className="group-directory__sort">
-                        <span>Sắp xếp</span>
-                        <select aria-label="Sắp xếp nhóm học" value={sortOrder}
-                            onChange={event => { setSortOrder(event.target.value as typeof sortOrder); setMyLimit(MY_GROUP_STEP); setDiscoverLimit(DISCOVERY_STEP); }}>
-                            <option value="newest">Mới nhất</option>
-                            <option value="oldest">Cũ nhất</option>
-                            <option value="members">Đông thành viên</option>
-                            <option value="name">Tên A–Z</option>
-                            <option value="role">Vai trò của tôi</option>
-                        </select>
-                    </label>
+                    <div className="group-directory__sort">
+                          <span aria-hidden="true">Sắp xếp</span>
+                          <StudySelect label="Sắp xếp nhóm học" value={sortOrder}
+                              onChange={value => { setSortOrder(value as typeof sortOrder); setMyLimit(MY_GROUP_STEP); setDiscoverLimit(DISCOVERY_STEP); }}
+                              options={[
+                                  { value: 'newest', label: 'Mới nhất' },
+                                  { value: 'oldest', label: 'Cũ nhất' },
+                                  { value: 'members', label: 'Đông thành viên' },
+                                  { value: 'name', label: 'Tên A–Z' },
+                                  { value: 'role', label: 'Vai trò của tôi' },
+                              ]}
+                          />
+                      </div>
                 </div>
 
                 {searchQuery && <div className="group-directory__filter">
@@ -382,17 +383,13 @@ export function StudyRooms() {
 
             {/* Modal: Xác nhận tham gia nhóm */}
             {groupToJoin && (
-                <div className={MODAL_OVERLAY}>
-                    <div className={`${MODAL_PANEL} max-w-100`}>
-                        <button
-                            onClick={() => { setGroupToJoin(null); setJoinActionError(null); }}
-                            disabled={isJoining}
-                            className={MODAL_CLOSE}
-                        >
-                            ✕
-                        </button>
-
-                        <h2 className="mb-3 text-lg font-semibold text-slate-900">Tham gia nhóm</h2>
+                <DialogSurface className="app-dialog group-directory-dialog" labelledBy="group-join" dismissible={!isJoining} onClose={() => { setGroupToJoin(null); setJoinActionError(null); }}>
+                    <div className="app-dialog-header">
+                        <h2 id="group-join">Tham gia nhóm</h2>
+                        <button type="button" onClick={() => { setGroupToJoin(null); setJoinActionError(null); }} disabled={isJoining}
+                            className="app-dialog-close" aria-label="Đóng hộp thoại"><X aria-hidden="true" size={18} /></button>
+                    </div>
+                    <div className="group-directory-dialog__body">
                         <p className="mb-4 text-sm leading-5 text-slate-600">
                             Bạn muốn tham gia nhóm học <strong>{groupToJoin.name}</strong>.
                         </p>
@@ -424,39 +421,37 @@ export function StudyRooms() {
                             </button>
                         </div>
                     </div>
-                </div>
+                </DialogSurface>
             )}
 
             {/* Modal: Tạo nhóm học mới */}
             {isCreateModalOpen && (
-                <div className={MODAL_OVERLAY}>
-                    <div className={`${MODAL_PANEL} max-w-110`}>
-                        <button
-                            onClick={() => { if (!isCreating) { setIsCreateModalOpen(false); setCreateError(null); } }}
-                            disabled={isCreating}
-                            className={MODAL_CLOSE}
-                        >
-                            ✕
-                        </button>
-
-                        <h2 className="mb-5 text-lg font-semibold text-slate-900">Tạo nhóm học mới</h2>
+                <DialogSurface className="app-dialog group-directory-dialog" labelledBy="group-create" dismissible={!isCreating} onClose={() => { setIsCreateModalOpen(false); setCreateError(null); }}>
+                    <div className="app-dialog-header">
+                        <h2 id="group-create">Tạo nhóm học mới</h2>
+                        <button type="button" onClick={() => { setIsCreateModalOpen(false); setCreateError(null); }} disabled={isCreating}
+                            className="app-dialog-close" aria-label="Đóng hộp thoại"><X aria-hidden="true" size={18} /></button>
+                    </div>
+                    <div className="group-directory-dialog__body">
 
                         <div className="mb-4 flex flex-col gap-1.5">
-                            <label className="text-[13px] font-semibold text-slate-700">Tên nhóm học *</label>
+                            <label htmlFor="create-group-name" className="text-[13px] font-semibold text-slate-700">Tên nhóm học *</label>
                             <input
                                 type="text"
+                                id="create-group-name"
                                 value={createName}
                                 onChange={(e) => setCreateName(e.target.value)}
                                 placeholder="VD: Nhóm ôn thi Toán rời rạc"
                                 disabled={isCreating}
                                 className={FIELD_INPUT}
-                                autoFocus
+                                data-dialog-initial-focus
                             />
                         </div>
 
                         <div className="mb-4 flex flex-col gap-1.5">
-                            <label className="text-[13px] font-semibold text-slate-700">Mô tả</label>
+                            <label htmlFor="create-group-description" className="text-[13px] font-semibold text-slate-700">Mô tả</label>
                             <textarea
+                                id="create-group-description"
                                 value={createDescription}
                                 onChange={(e) => setCreateDescription(e.target.value)}
                                 placeholder="Mô tả ngắn về mục tiêu của nhóm học (không bắt buộc)"
@@ -507,7 +502,7 @@ export function StudyRooms() {
                             </button>
                         </div>
                     </div>
-                </div>
+                </DialogSurface>
             )}
         </div>
     );

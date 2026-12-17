@@ -1,131 +1,110 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { SmilePlus } from 'lucide-react';
 import type { MessageReactionSummary } from '../../lib/message.types';
+import { placeWorkspacePopover } from '../groups/workspacePopover';
+import './chatOverlays.css';
 
-/** Fixed Messenger-style quick-react set -- mirrors ALLOWED_MESSAGE_REACTIONS in
- * app/messages/dto/message_dto.py and the CHECK constraint in
- * docs/db/migrations/025_add_message_reactions.sql. Keep all three in sync if this set
- * ever changes. */
-const QUICK_REACTIONS = ['👍', '❤️', '😆', '😮', '😢', '😡'];
+/** Keep fixed emoji in sync with the backend and DB allowlists. */
+const QUICK_REACTIONS = [
+  ['👍', 'Thích'], ['❤️', 'Yêu thích'], ['😆', 'Haha'],
+  ['😮', 'Ngạc nhiên'], ['😢', 'Buồn'], ['😡', 'Phẫn nộ'],
+] as const;
+const labels = new Map<string, string>(QUICK_REACTIONS);
 
-interface MessageReactionsProps {
+interface Props {
   reactions: MessageReactionSummary[];
   isSelf: boolean;
   onSelect: (emoji: string) => void;
-  /** Study Room's chat is dark-themed; Channel chat and Direct Messages are light. No CSS
-   * framework in this codebase (inline `style={}` everywhere), so the two palettes are
-   * switched here rather than via a stylesheet class. */
   dark?: boolean;
 }
 
-export function MessageReactions({ reactions, isSelf, onSelect, dark = false }: MessageReactionsProps) {
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
+export function MessageReactions({ reactions, isSelf, onSelect, dark = false }: Props) {
+  const [open, setOpen] = useState(false);
+  const [position, setPosition] = useState<ReturnType<typeof placeWorkspacePopover> | null>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const panelId = useId();
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    const viewport = window.visualViewport;
+    const measure = (event?: Event) => {
+      if (event?.target instanceof Node && panel.current?.contains(event.target)) return;
+      const anchor = trigger.current?.getBoundingClientRect();
+      if (!anchor) return;
+      const top = viewport?.offsetTop ?? 0;
+      const height = viewport?.height ?? (document.documentElement.clientHeight || innerHeight);
+      if (anchor.bottom < top || anchor.top > top + height) { setOpen(false); return; }
+      setPosition(placeWorkspacePopover(anchor, {
+        left: viewport?.offsetLeft ?? 0, top,
+        width: viewport?.width ?? (document.documentElement.clientWidth || innerWidth), height,
+      }, { maxWidth: 246, maxHeight: 112, preferAbove: true }));
+    };
+    measure();
+    const frame = requestAnimationFrame(() => panel.current?.querySelector('button')?.focus({ preventScroll: true }));
+    window.addEventListener('resize', measure);
+    window.addEventListener('scroll', measure, true);
+    viewport?.addEventListener('resize', measure);
+    viewport?.addEventListener('scroll', measure);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('scroll', measure, true);
+      viewport?.removeEventListener('resize', measure);
+      viewport?.removeEventListener('scroll', measure);
+    };
+  }, [open]);
 
   useEffect(() => {
-    if (!pickerOpen) return;
-    const handleClickOutside = (event: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
-        setPickerOpen(false);
-      }
+    if (!open) return;
+    const outside = (event: Event) => {
+      const target = event.target;
+      if (target instanceof Node && !panel.current?.contains(target) && !trigger.current?.contains(target)) setOpen(false);
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [pickerOpen]);
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('focusin', outside);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('focusin', outside);
+    };
+  }, [open]);
 
-  const pillBorder = dark ? '#334155' : '#E2E8F0';
-  const pillBackground = dark ? '#1E293B' : '#F8FAFC';
-  const pillActiveBorder = '#2563EB';
-  const pillActiveBackground = dark ? '#1E3A5F' : '#EFF6FF';
-  const countColor = dark ? '#94A3B8' : '#64748B';
-  const triggerColor = dark ? '#64748B' : '#94A3B8';
-  const pickerBackground = dark ? '#1E293B' : 'white';
-
+  const dismiss = () => { setOpen(false); trigger.current?.focus({ preventScroll: true }); };
+  const select = (emoji: string) => { onSelect(emoji); dismiss(); };
+  const palette = dark ? ' chat-overlay--dark' : '';
   return (
-    <div
-      ref={containerRef}
-      style={{
-        position: 'relative',
-        display: 'flex',
-        gap: 4,
-        alignItems: 'center',
-        flexWrap: 'wrap',
-        flexDirection: isSelf ? 'row-reverse' : 'row',
-        marginTop: 4,
-      }}
-    >
-      {reactions.map((r) => (
-        <button
-          key={r.emoji}
-          type="button"
-          onClick={() => onSelect(r.emoji)}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 3,
-            padding: '2px 7px',
-            borderRadius: 999,
-            border: `1px solid ${r.reacted_by_me ? pillActiveBorder : pillBorder}`,
-            background: r.reacted_by_me ? pillActiveBackground : pillBackground,
-            cursor: 'pointer',
-            fontSize: 12,
-            lineHeight: '16px',
-          }}
-        >
-          <span>{r.emoji}</span>
-          <span style={{ color: countColor, fontWeight: 600 }}>{r.count}</span>
+    <div className={'chat-reactions' + palette} data-self={isSelf}>
+      {reactions.map((reaction) => (
+        <button key={reaction.emoji} type="button" className="chat-reactions__pill"
+          aria-label={`${labels.get(reaction.emoji) ?? reaction.emoji}, ${reaction.count}`}
+          aria-pressed={reaction.reacted_by_me} onClick={() => onSelect(reaction.emoji)}>
+          <span aria-hidden="true">{reaction.emoji}</span><span aria-hidden="true">{reaction.count}</span>
         </button>
       ))}
-      <button
-        type="button"
-        onClick={() => setPickerOpen((v) => !v)}
-        aria-label="Thêm cảm xúc"
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          width: 22,
-          height: 22,
-          borderRadius: '50%',
-          border: `1px solid ${pillBorder}`,
-          background: pillBackground,
-          cursor: 'pointer',
-          color: triggerColor,
-        }}
-      >
-        <SmilePlus size={13} />
+      <button ref={trigger} type="button" className="chat-reactions__trigger" aria-label="Thêm cảm xúc" title="Thêm cảm xúc"
+        aria-expanded={open} aria-controls={open ? panelId : undefined} onClick={() => setOpen((value) => !value)}
+        onKeyDown={(event) => { if (event.key === 'Escape' && open) { event.stopPropagation(); dismiss(); } }}>
+        <SmilePlus aria-hidden="true" size={16} />
       </button>
-      {pickerOpen && (
-        <div
-          style={{
-            position: 'absolute',
-            bottom: '100%',
-            ...(isSelf ? { right: 0 } : { left: 0 }),
-            marginBottom: 4,
-            display: 'flex',
-            gap: 4,
-            padding: '6px 8px',
-            background: pickerBackground,
-            border: `1px solid ${pillBorder}`,
-            borderRadius: 999,
-            boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-            zIndex: 10,
-          }}
-        >
-          {QUICK_REACTIONS.map((emoji) => (
-            <button
-              key={emoji}
-              type="button"
-              onClick={() => {
-                onSelect(emoji);
-                setPickerOpen(false);
-              }}
-              style={{ fontSize: 18, background: 'none', border: 'none', cursor: 'pointer', padding: 2 }}
-            >
-              {emoji}
-            </button>
+      {open && createPortal(
+        <div ref={panel} id={panelId} role="group" aria-label="Chọn cảm xúc" className={'ui-popover chat-reaction-picker' + palette}
+          style={position ?? { visibility: 'hidden' }}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); dismiss(); return; }
+            const buttons = Array.from(panel.current?.querySelectorAll('button') ?? []);
+            if (!buttons.length) return;
+            const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
+            if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) return;
+            event.preventDefault();
+            const next = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1
+              : (index + (event.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length;
+            buttons[next]?.focus();
+          }}>
+          {QUICK_REACTIONS.map(([emoji, label]) => (
+            <button key={emoji} type="button" aria-label={label} title={label} onClick={() => select(emoji)}>{emoji}</button>
           ))}
-        </div>
+        </div>, document.body
       )}
     </div>
   );

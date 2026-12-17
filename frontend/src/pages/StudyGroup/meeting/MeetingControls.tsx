@@ -87,26 +87,9 @@ function ConnectedControls({ disabled }: MeetingControlsProps) {
   return (
     <>
       {mediaError && (
-        <div
-          onClick={() => setMediaError(null)}
-          title="Bấm để ẩn thông báo"
-          style={{
-            position: 'fixed',
-            bottom: 88,
-            left: '50%',
-            transform: 'translateX(-50%)',
-            background: '#450A0A',
-            border: '1px solid #7F1D1D',
-            color: '#FCA5A5',
-            padding: '8px 16px',
-            borderRadius: 8,
-            fontSize: 12.5,
-            cursor: 'pointer',
-            zIndex: 50,
-            whiteSpace: 'nowrap',
-          }}
-        >
-          {mediaError}
+        <div role="alert" className="ui-toast ui-toast--meeting" data-tone="error">
+          <span>{mediaError}</span>
+          <button type="button" aria-label="Đóng thông báo thiết bị" onClick={() => setMediaError(null)}>×</button>
         </div>
       )}
 

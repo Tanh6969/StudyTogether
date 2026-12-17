@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef } from 'react';
 import { Routes, Route, Navigate, Outlet, useLocation, useParams } from 'react-router-dom';
+import { startTheme } from '../lib/theme';
 import { useAuth } from '../hooks/useAuth';
 import { PageLoadingSkeleton } from '../components/ui/Skeleton';
 import { ErrorBoundary } from '../components/ui/ErrorBoundary';
@@ -112,6 +113,7 @@ function GroupRouteBoundary() {
 }
 
 export function AppRoutes() {
+  useEffect(startTheme, []);
   return (
     <Suspense fallback={<PageLoadingSkeleton />}>
       <Routes>

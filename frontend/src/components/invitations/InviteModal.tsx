@@ -149,13 +149,13 @@ export function InviteModal({ isOpen, onClose, target, targetLabel }: InviteModa
     textAlign: 'center',
     fontWeight: 600,
     fontSize: 14,
-    color: isActive ? '#00236F' : '#64748B',
-    borderBottom: isActive ? '2px solid #00236F' : '2px solid transparent',
+    color: isActive ? 'var(--ui-accent-ink)' : 'var(--ui-muted)',
+    borderBottom: isActive ? '2px solid var(--ui-accent)' : '2px solid transparent',
     background: 'transparent',
     border: 'none',
     borderBottomWidth: 2,
     borderBottomStyle: 'solid',
-    borderBottomColor: isActive ? '#00236F' : 'transparent',
+    borderBottomColor: isActive ? 'var(--ui-accent)' : 'transparent',
     cursor: 'pointer',
     display: 'flex',
     alignItems: 'center',
@@ -165,7 +165,7 @@ export function InviteModal({ isOpen, onClose, target, targetLabel }: InviteModa
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={`Mời vào "${targetLabel}"`}>
-      <div style={{ display: 'flex', borderBottom: '1px solid #E2E8F0' }}>
+      <div style={{ display: 'flex', borderBottom: '1px solid light-dark(#E2E8F0, var(--ui-border))' }}>
         {isGroup && (
           <button style={tabButtonStyle(tab === 'code')} onClick={() => setTab('code')}>
             <Ticket size={16} /> Mã nhóm
@@ -185,7 +185,7 @@ export function InviteModal({ isOpen, onClose, target, targetLabel }: InviteModa
 
       {tab === 'email' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingTop: 16 }}>
-          <label style={{ fontSize: 13, fontWeight: 600, color: '#0F172A' }}>Địa chỉ email</label>
+          <label style={{ fontSize: 13, fontWeight: 600, color: 'light-dark(#0F172A, var(--ui-text))' }}>Địa chỉ email</label>
           <input
             type="email"
             value={email}
@@ -194,15 +194,15 @@ export function InviteModal({ isOpen, onClose, target, targetLabel }: InviteModa
             disabled={sending}
             style={{
               padding: '10px 12px',
-              border: '1px solid #E2E8F0',
+              border: '1px solid light-dark(#E2E8F0, var(--ui-border))',
               borderRadius: 8,
               fontSize: 14,
               outline: 'none',
             }}
           />
-          {sendError && <div style={{ color: '#EF4444', fontSize: 13 }}>{sendError}</div>}
+          {sendError && <div style={{ color: 'light-dark(#EF4444, var(--ui-danger))', fontSize: 13 }}>{sendError}</div>}
           {sentTo && (
-            <div style={{ color: '#16A34A', fontSize: 13, display: 'flex', alignItems: 'center', gap: 6 }}>
+            <div style={{ color: 'var(--ui-success)', fontSize: 13, display: 'flex', alignItems: 'center', gap: 6 }}>
               <Check size={14} /> Đã gửi lời mời tới {sentTo}
             </div>
           )}
@@ -211,8 +211,7 @@ export function InviteModal({ isOpen, onClose, target, targetLabel }: InviteModa
             disabled={sending || !email.trim()}
             style={{
               padding: '10px',
-              background: sending || !email.trim() ? '#94A3B8' : '#00236F',
-              color: 'white',
+              background: (sending || !email.trim()) ? 'var(--ui-raised)' : 'var(--ui-accent)', color: (sending || !email.trim()) ? 'var(--ui-muted)' : 'var(--ui-accent-text)',
               border: 'none',
               borderRadius: 8,
               fontWeight: 600,
@@ -226,27 +225,27 @@ export function InviteModal({ isOpen, onClose, target, targetLabel }: InviteModa
 
       {tab === 'code' && !isGroup && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingTop: 16 }}>
-          {codeError && <div style={{ color: '#EF4444', fontSize: 13 }}>{codeError}</div>}
-          {loadingCode && <div style={{ color: '#64748B', fontSize: 13 }}>Đang tải...</div>}
+          {codeError && <div style={{ color: 'light-dark(#EF4444, var(--ui-danger))', fontSize: 13 }}>{codeError}</div>}
+          {loadingCode && <div style={{ color: 'light-dark(#64748B, var(--ui-subtle))', fontSize: 13 }}>Đang tải...</div>}
 
           {!loadingCode && freshCode && activeCode && (
             <>
               <div
                 style={{
                   padding: '16px',
-                  background: '#F8FAFC',
-                  border: '1px dashed #94A3B8',
+                  background: 'light-dark(#F8FAFC, var(--ui-canvas))',
+                  border: '1px dashed light-dark(#94A3B8, var(--ui-border-strong))',
                   borderRadius: 8,
                   textAlign: 'center',
                   fontSize: 22,
                   fontWeight: 700,
                   letterSpacing: 2,
-                  color: '#0F172A',
+                  color: 'light-dark(#0F172A, var(--ui-text))',
                 }}
               >
                 {freshCode}
               </div>
-              <div style={{ fontSize: 13, color: '#64748B', textAlign: 'center' }}>
+              <div style={{ fontSize: 13, color: 'light-dark(#64748B, var(--ui-subtle))', textAlign: 'center' }}>
                 Còn hiệu lực: {formatCountdown(activeCode.expires_at, now)} (hết hạn lúc{' '}
                 {new Date(activeCode.expires_at).toLocaleTimeString()})
               </div>
@@ -256,9 +255,9 @@ export function InviteModal({ isOpen, onClose, target, targetLabel }: InviteModa
                   style={{
                     flex: 1,
                     padding: '10px',
-                    background: 'white',
-                    color: '#00236F',
-                    border: '1px solid #00236F',
+                    background: 'light-dark(white, var(--ui-surface))',
+                    color: 'light-dark(#00236F, var(--ui-accent-ink))',
+                    border: '1px solid var(--ui-accent)',
                     borderRadius: 8,
                     fontWeight: 600,
                     cursor: 'pointer',
@@ -276,9 +275,9 @@ export function InviteModal({ isOpen, onClose, target, targetLabel }: InviteModa
                   style={{
                     flex: 1,
                     padding: '10px',
-                    background: 'white',
-                    color: '#EF4444',
-                    border: '1px solid #EF4444',
+                    background: 'light-dark(white, var(--ui-surface))',
+                    color: 'light-dark(#EF4444, var(--ui-danger))',
+                    border: '1px solid var(--ui-danger)',
                     borderRadius: 8,
                     fontWeight: 600,
                     cursor: revoking ? 'not-allowed' : 'pointer',
@@ -296,7 +295,7 @@ export function InviteModal({ isOpen, onClose, target, targetLabel }: InviteModa
 
           {!loadingCode && !freshCode && activeCode && (
             <>
-              <div style={{ fontSize: 13, color: '#0F172A' }}>
+              <div style={{ fontSize: 13, color: 'light-dark(#0F172A, var(--ui-text))' }}>
                 Đang có một mã mời hoạt động, hết hạn sau {formatCountdown(activeCode.expires_at, now)}. Mã đã tạo
                 trước đó không thể hiển thị lại — tạo mã mới sẽ hủy mã hiện tại.
               </div>
@@ -307,8 +306,7 @@ export function InviteModal({ isOpen, onClose, target, targetLabel }: InviteModa
                   style={{
                     flex: 1,
                     padding: '10px',
-                    background: generating ? '#94A3B8' : '#00236F',
-                    color: 'white',
+                    background: (generating) ? 'var(--ui-raised)' : 'var(--ui-accent)', color: (generating) ? 'var(--ui-muted)' : 'var(--ui-accent-text)',
                     border: 'none',
                     borderRadius: 8,
                     fontWeight: 600,
@@ -323,9 +321,9 @@ export function InviteModal({ isOpen, onClose, target, targetLabel }: InviteModa
                   style={{
                     flex: 1,
                     padding: '10px',
-                    background: 'white',
-                    color: '#EF4444',
-                    border: '1px solid #EF4444',
+                    background: 'light-dark(white, var(--ui-surface))',
+                    color: 'light-dark(#EF4444, var(--ui-danger))',
+                    border: '1px solid var(--ui-danger)',
                     borderRadius: 8,
                     fontWeight: 600,
                     cursor: revoking ? 'not-allowed' : 'pointer',
@@ -339,7 +337,7 @@ export function InviteModal({ isOpen, onClose, target, targetLabel }: InviteModa
 
           {!loadingCode && !freshCode && !activeCode && (
             <>
-              <div style={{ fontSize: 13, color: '#64748B' }}>
+              <div style={{ fontSize: 13, color: 'light-dark(#64748B, var(--ui-subtle))' }}>
                 Chưa có mã mời nào đang hoạt động. Mã mời có hiệu lực trong 5 phút.
               </div>
               <button
@@ -347,8 +345,7 @@ export function InviteModal({ isOpen, onClose, target, targetLabel }: InviteModa
                 disabled={generating}
                 style={{
                   padding: '10px',
-                  background: generating ? '#94A3B8' : '#00236F',
-                  color: 'white',
+                  background: (generating) ? 'var(--ui-raised)' : 'var(--ui-accent)', color: (generating) ? 'var(--ui-muted)' : 'var(--ui-accent-text)',
                   border: 'none',
                   borderRadius: 8,
                   fontWeight: 600,

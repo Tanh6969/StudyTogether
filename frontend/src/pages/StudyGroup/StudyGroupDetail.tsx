@@ -1,3 +1,5 @@
+import { DialogSurface } from '../../components/ui/Modal';
+import { confirmAction } from '../../components/ui/appDialog';
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
@@ -496,7 +498,7 @@ export function StudyGroupDetail() {
       setIsOwnerLeaveOpen(true);
       return;
     }
-    if (!window.confirm(`Bạn có chắc muốn rời nhóm "${group.name}"?`)) return;
+    if (!(await confirmAction(`Bạn có chắc muốn rời nhóm "${group.name}"?`))) return;
 
     setIsLeaving(true);
     setLeaveError(null);
@@ -568,7 +570,7 @@ export function StudyGroupDetail() {
   async function handleRemoveMember(member: GroupMember) {
     if (!group || memberActionPendingId) return;
     const display = memberDisplay(member);
-    if (!window.confirm(`Bạn có chắc muốn xóa "${display.name}" khỏi nhóm học?`)) return;
+    if (!(await confirmAction(`Bạn có chắc muốn xóa "${display.name}" khỏi nhóm học?`))) return;
     setMemberActionPendingId(member.id);
     setMemberActionError(null);
     try {
@@ -592,7 +594,7 @@ export function StudyGroupDetail() {
   async function handleKickFromChannel(member: GroupMember) {
     if (!activeChannelObj || channelActionPendingUserId) return;
     const display = memberDisplay(member);
-    if (!window.confirm(`Bạn có chắc muốn xóa "${display.name}" khỏi kênh riêng tư này?`)) return;
+    if (!(await confirmAction(`Bạn có chắc muốn xóa "${display.name}" khỏi kênh riêng tư này?`))) return;
     setChannelActionPendingUserId(member.user_id);
     setChannelActionError(null);
     try {
@@ -925,7 +927,7 @@ export function StudyGroupDetail() {
   const isActiveRoomLive = !!activeRoom && (peopleInRoom(activeRoom) ?? 0) > 0;
 
   const countBadge = (count: number) => (
-    <span style={{minWidth: 22, padding: '1px 7px', borderRadius: 10, background: '#E2E8F0', color: '#475569', fontSize: 12, fontWeight: 600, textAlign: 'center', boxSizing: 'border-box'}}>{count}</span>
+    <span style={{minWidth: 22, padding: '1px 7px', borderRadius: 10, background: 'light-dark(#E2E8F0, var(--ui-raised))', color: 'light-dark(#475569, var(--ui-muted))', fontSize: 12, fontWeight: 600, textAlign: 'center', boxSizing: 'border-box'}}>{count}</span>
   );
   const notesHeader = <NotesStackPanel {...groupNotesController} isGroupManager={isGroupManager} />;
   // Group channels and rooms are nested in the sidebar, like Discord.
@@ -935,14 +937,14 @@ export function StudyGroupDetail() {
     {
       key: 'rooms' as const, label: 'Phòng học', icon: Video,
       meta: liveRoomCount > 0
-        ? <span style={{display: 'flex', alignItems: 'center', gap: 5, padding: '1px 8px', borderRadius: 10, background: '#D1FAE5', color: '#047857', fontSize: 11, fontWeight: 700}}><span className="workspace-live-dot" style={{width: 6, height: 6, borderRadius: '50%', background: '#10B981'}} />{liveRoomCount} LIVE</span>
+        ? <span style={{display: 'flex', alignItems: 'center', gap: 5, padding: '1px 8px', borderRadius: 10, background: 'light-dark(#D1FAE5, var(--ui-success-soft))', color: 'light-dark(#047857, var(--ui-success))', fontSize: 11, fontWeight: 700}}><span className="workspace-live-dot" style={{width: 6, height: 6, borderRadius: '50%', background: '#10B981'}} />{liveRoomCount} LIVE</span>
         : isRoomsLoading ? null : countBadge(openRooms.length),
     },
     { key: 'documents' as const, label: 'Tài liệu', icon: FileText, meta: resourcesLoading ? null : countBadge(resources.length) },
   ];
 
-  const headerMenuStyle: React.CSSProperties = {position: 'absolute', top: 'calc(100% + 6px)', right: 0, zIndex: 60, inlineSize: 'min(14rem, calc(100vw - 2rem))', maxHeight: 'min(55dvh, 18rem)', overflowY: 'auto', padding: 6, background: 'white', borderRadius: 10, border: '1px solid #E2E8F0', boxShadow: '0 10px 25px -5px rgba(15,23,42,0.15), 0 8px 10px -6px rgba(15,23,42,0.1)'};
-  const headerMenuItemStyle = (danger = false): React.CSSProperties => ({width: '100%', padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 10, border: 'none', borderRadius: 6, background: 'transparent', color: danger ? '#DC2626' : '#0F172A', fontSize: 13, fontWeight: 500, cursor: 'pointer', textAlign: 'left'});
+  const headerMenuStyle: React.CSSProperties = {position: 'absolute', top: 'calc(100% + 6px)', right: 0, zIndex: 60, inlineSize: 'min(14rem, calc(100vw - 2rem))', maxHeight: 'min(55dvh, 18rem)', overflowY: 'auto', padding: 6};
+  const headerMenuItemStyle = (danger = false): React.CSSProperties => ({width: '100%', padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 10, border: 'none', borderRadius: 6, background: 'transparent', color: danger ? 'var(--ui-danger, #b91c1c)' : 'var(--ui-text)', minHeight: '2.5rem', fontSize: 13, fontWeight: 500, cursor: 'pointer', textAlign: 'left'});
 
   const handleJoinRoom = (roomId: string) => {
     if (document.documentElement.requestFullscreen) {
@@ -1091,8 +1093,8 @@ export function StudyGroupDetail() {
 
   if (!groupId) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: 'calc(100vh - 64px)', gap: 12, color: '#64748B' }}>
-        <div style={{ fontSize: 18, fontWeight: 600, color: '#0F172A' }}>Thiếu mã nhóm học</div>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: 'calc(100vh - 64px)', gap: 12, color: 'light-dark(#64748B, var(--ui-subtle))' }}>
+        <div style={{ fontSize: 18, fontWeight: 600, color: 'light-dark(#0F172A, var(--ui-text))' }}>Thiếu mã nhóm học</div>
       </div>
     );
   }
@@ -1101,9 +1103,9 @@ export function StudyGroupDetail() {
     return (
       <div style={{ display: 'flex', height: 'calc(100vh - 64px)', width: '100%', overflow: 'hidden' }}>
         {/* Left sidebar skeleton */}
-        <div style={{ width: 280, flexShrink: 0, background: '#F8FAFC', borderRight: '1px solid #E2E8F0', display: 'flex', flexDirection: 'column', gap: 0 }}>
+        <div style={{ width: 280, flexShrink: 0, background: 'light-dark(#F8FAFC, var(--ui-canvas))', borderRight: '1px solid light-dark(#E2E8F0, var(--ui-border))', display: 'flex', flexDirection: 'column', gap: 0 }}>
           {/* Group header */}
-          <div style={{ padding: 16, borderBottom: '1px solid #E2E8F0' }}>
+          <div style={{ padding: 16, borderBottom: '1px solid light-dark(#E2E8F0, var(--ui-border))' }}>
             <div className="skeleton-pulse" style={{ height: 18, borderRadius: 6, marginBottom: 8 }} />
             <div className="skeleton-pulse" style={{ width: '60%', height: 12, borderRadius: 4 }} />
           </div>
@@ -1120,8 +1122,8 @@ export function StudyGroupDetail() {
           </div>
         </div>
         {/* Center chat area skeleton */}
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', background: 'white' }}>
-          <div style={{ height: 60, borderBottom: '1px solid #E2E8F0', padding: '0 24px', display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', background: 'light-dark(white, var(--ui-surface))' }}>
+          <div style={{ height: 60, borderBottom: '1px solid light-dark(#E2E8F0, var(--ui-border))', padding: '0 24px', display: 'flex', alignItems: 'center', gap: 10 }}>
             <div className="skeleton-pulse" style={{ width: 24, height: 24, borderRadius: 4 }} />
             <div className="skeleton-pulse" style={{ width: 120, height: 18, borderRadius: 6 }} />
           </div>
@@ -1135,7 +1137,7 @@ export function StudyGroupDetail() {
           </div>
         </div>
         {isMemberPanelVisible && (
-          <div style={{ width: 280, flexShrink: 0, padding: 24, display: 'flex', flexDirection: 'column', gap: 16, background: '#F8FAFC', borderLeft: '1px solid #E2E8F0' }}>
+          <div style={{ width: 280, flexShrink: 0, padding: 24, display: 'flex', flexDirection: 'column', gap: 16, background: 'light-dark(#F8FAFC, var(--ui-canvas))', borderLeft: '1px solid light-dark(#E2E8F0, var(--ui-border))' }}>
             <div className="skeleton-pulse" style={{ width: '60%', height: 12, borderRadius: 4 }} />
             {[...Array(4)].map((_, i) => (
               <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -1152,10 +1154,10 @@ export function StudyGroupDetail() {
   if (loadError || !group) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: 'calc(100vh - 64px)', gap: 12, textAlign: 'center', padding: 24 }}>
-        <div style={{ fontSize: 18, fontWeight: 600, color: '#0F172A' }}>
+        <div style={{ fontSize: 18, fontWeight: 600, color: 'light-dark(#0F172A, var(--ui-text))' }}>
           {loadError?.status === 404 ? 'Không tìm thấy nhóm học' : 'Không thể tải nhóm học'}
         </div>
-        {loadError?.message && <div style={{ color: '#64748B', fontSize: 14, maxWidth: 420 }}>{loadError.message}</div>}
+        {loadError?.message && <div style={{ color: 'light-dark(#64748B, var(--ui-subtle))', fontSize: 14, maxWidth: 420 }}>{loadError.message}</div>}
         <button
           onClick={() => navigate('/groups')}
           style={{ marginTop: 8, padding: '10px 18px', background: '#00236F', color: 'white', border: 'none', borderRadius: 8, cursor: 'pointer', fontSize: 13, fontWeight: 600 }}
@@ -1192,66 +1194,48 @@ export function StudyGroupDetail() {
             {/* Left Sidebar - Channels & Rooms */}
             <div className="group-workspace__sidebar">
                 {/* Group Info Header with Discord-style Menu */}
-                <div style={{position: 'relative', borderBottom: '1px solid #E2E8F0'}}>
-                    <button type="button" className="group-workspace__group-toggle" aria-expanded={showGroupMenu} onClick={() => setShowGroupMenu(!showGroupMenu)}
-                        style={{
-                            padding: '16px',
-                            cursor: 'pointer',
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                            background: group.background_url
-                                ? `linear-gradient(180deg, rgba(15,23,42,0.15), rgba(15,23,42,0.55)), url(${group.background_url})`
-                                : showGroupMenu ? '#F1F5F9' : 'transparent',
-                            backgroundSize: 'cover',
-                            backgroundPosition: 'center',
-                            transition: 'background 0.2s'
-                        }}
+                <div style={{position: 'relative', borderBottom: '1px solid light-dark(#E2E8F0, var(--ui-border))'}}>
+                    <button type="button" className="group-workspace__group-toggle"
+                        data-cover={Boolean(group.background_url)}
+                        aria-expanded={showGroupMenu}
+                        aria-controls={showGroupMenu ? 'group-workspace-actions' : undefined}
+                        onClick={() => setShowGroupMenu(!showGroupMenu)}
+                        style={group.background_url ? {
+                            backgroundImage: `linear-gradient(rgba(10, 19, 34, .82), rgba(10, 19, 34, .82)), url(${JSON.stringify(group.background_url)})`,
+                        } : undefined}
                     >
-                        <div style={{flex: 1, minWidth: 0, paddingRight: 8}}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                                <div style={{color: group.background_url ? '#FFFFFF' : '#0B1C30', fontSize: 16, fontFamily: 'var(--app-font)', fontWeight: '700', overflowWrap: 'anywhere', minWidth: 0}}>
-                                    {group.name}
-                                </div>
+                        <span className="group-workspace__group-copy">
+                            <span className="group-workspace__group-title-row">
+                                <span className="group-workspace__group-name">{group.name}</span>
                                 {(() => {
-                                    const currentStreak = group.streak?.current_streak || 0;
-                                    let color = '#3B82F6';
-                                    if (currentStreak === 0) color = '#94A3B8';
-                                    else if (currentStreak < 3) color = '#F59E0B';
-                                    else if (currentStreak < 10) color = '#EA580C';
-                                    else if (currentStreak < 30) color = '#E11D48';
-
+                                    const weeks = group.streak?.current_streak ?? 0;
                                     return (
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: 2, background: 'rgba(255,255,255,0.9)', padding: '2px 6px', borderRadius: 12, boxShadow: '0 1px 2px rgba(0,0,0,0.1)', border: `1px solid ${color}33` }}>
-                                            <Flame size={14} color={color} fill={color} />
-                                            <span style={{ fontSize: 12, fontWeight: 700, color: color, fontFamily: 'var(--app-font)' }}>{currentStreak}</span>
-                                        </div>
+                                        <span className="group-workspace__streak-count"
+                                            data-level={weeks === 0 ? 'empty' : weeks < 10 ? 'warm' : weeks < 30 ? 'hot' : 'long'}
+                                            aria-label={`Chuỗi ${weeks} tuần`}>
+                                            <Flame size={14} aria-hidden="true" fill={weeks > 0 ? 'currentColor' : 'none'} />
+                                            {weeks}
+                                        </span>
                                     );
                                 })()}
-                            </div>
-                            <div style={{color: group.background_url ? '#E2E8F0' : '#64748B', fontSize: 12, fontFamily: 'var(--app-font)', marginTop: 4, display: 'flex', alignItems: 'center', gap: 6}}>
-                                <span style={{padding: '2px 6px', background: group.is_public ? '#DCFCE7' : '#FEF3C7', color: group.is_public ? '#15803D' : '#B45309', borderRadius: 4, fontSize: 10, fontWeight: '700'}}>
-                                    {group.is_public ? 'Public' : 'Private'}
+                            </span>
+                            <span className="group-workspace__group-meta">
+                                <span className="group-workspace__visibility" data-public={group.is_public}>
+                                    {group.is_public ? 'Công khai' : 'Riêng tư'}
                                 </span>
-                                <span>• {activeMembers.length} thành viên</span>
-                            </div>
-                        </div>
-                        <ChevronDown size={18} color={group.background_url ? '#FFFFFF' : '#64748B'} style={{transform: showGroupMenu ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s'}} />
+                                <span>{activeMembers.length} thành viên</span>
+                            </span>
+                        </span>
+                        <ChevronDown size={18} aria-hidden="true" className="group-workspace__group-chevron" />
                     </button>
 
                     {/* Discord-style Dropdown Menu */}
                     {showGroupMenu && (
-                        <div
-                            style={{
-                                position: 'absolute',
+                        <div id="group-workspace-actions" className="ui-popover" role="group" aria-label="Tùy chọn nhóm" style={{position: 'absolute',
                                 top: '100%',
                                 left: 8,
                                 right: 8,
                                 zIndex: 50,
-                                background: 'white',
-                                borderRadius: 8,
-                                boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
-                                border: '1px solid #E2E8F0',
                                 padding: '6px',
                                 marginTop: 4,
                                 display: 'flex',
@@ -1265,49 +1249,49 @@ export function StudyGroupDetail() {
                                 owner-only (backend rejects PUT /groups/{id} for anyone else,
                                 is_group_owner) and are disabled inside the modal for a non-owner. */}
                             {isGroupManager && (
-                                <div
+                                <button type="button"
                                     onClick={() => { setIsSettingsModalOpen(true); setShowGroupMenu(false); }}
-                                    style={{padding: '8px 12px', borderRadius: 6, display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, fontWeight: '500', color: '#1E293B', cursor: 'pointer'}}
-                                    onMouseOver={e => e.currentTarget.style.background = '#F1F5F9'}
+                                    style={{padding: '8px 12px', borderRadius: 6, display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, fontWeight: '500', color: 'var(--ui-text)', textAlign: 'left', minHeight: '2.5rem', cursor: 'pointer'}}
+                                    onMouseOver={e => e.currentTarget.style.background = 'var(--ui-raised)'}
                                     onMouseOut={e => e.currentTarget.style.background = 'transparent'}
                                 >
-                                    <Settings size={16} color="#475569" /> Cài đặt nhóm
-                                </div>
+                                    <Settings size={16} color="var(--ui-muted)" /> Cài đặt nhóm
+                                </button>
                             )}
 
                             {/* Opens the real invite flow (group code + email). Owner/moderator only --
                                 the backend refuses everyone else (is_group_manager). */}
                             {isGroupManager && (
-                                <div
+                                <button type="button"
                                     onClick={() => { setIsInviteModalOpen(true); setShowGroupMenu(false); }}
-                                    style={{padding: '8px 12px', borderRadius: 6, display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, fontWeight: '500', color: '#1E293B', cursor: 'pointer'}}
-                                    onMouseOver={e => e.currentTarget.style.background = '#F1F5F9'}
+                                    style={{padding: '8px 12px', borderRadius: 6, display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, fontWeight: '500', color: 'var(--ui-text)', textAlign: 'left', minHeight: '2.5rem', cursor: 'pointer'}}
+                                    onMouseOver={e => e.currentTarget.style.background = 'var(--ui-raised)'}
                                     onMouseOut={e => e.currentTarget.style.background = 'transparent'}
                                 >
-                                    <UserPlus size={16} color="#475569" /> Mời thêm người
-                                </div>
+                                    <UserPlus size={16} color="var(--ui-muted)" /> Mời thêm người
+                                </button>
                             )}
 
-                            <div style={{height: 1, background: '#E2E8F0', margin: '4px 0'}} />
+                            <div style={{height: 1, background: 'light-dark(#E2E8F0, var(--ui-raised))', margin: '4px 0'}} />
 
-                            <div
+                            <button type="button"
                                 onClick={() => {
                                     if (isLeaving) return;
                                     setShowGroupMenu(false);
                                     handleLeaveGroup();
                                 }}
-                                style={{padding: '8px 12px', borderRadius: 6, display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, fontWeight: '500', color: isLeaving ? '#F1A9A0' : '#DC2626', cursor: isLeaving ? 'not-allowed' : 'pointer'}}
-                                onMouseOver={e => !isLeaving && (e.currentTarget.style.background = '#FEF2F2')}
+                                style={{padding: '8px 12px', borderRadius: 6, display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, fontWeight: '500', color: 'var(--ui-danger)', cursor: isLeaving ? 'not-allowed' : 'pointer'}}
+                                onMouseOver={e => !isLeaving && (e.currentTarget.style.background = 'var(--ui-danger-soft)')}
                                 onMouseOut={e => !isLeaving && (e.currentTarget.style.background = 'transparent')}
                             >
-                                <LogOut size={16} color={isLeaving ? '#F1A9A0' : '#DC2626'} /> {isLeaving ? 'Đang rời nhóm...' : 'Rời nhóm học'}
-                            </div>
+                                <LogOut size={16} color="currentColor"  /> {isLeaving ? 'Đang rời nhóm...' : 'Rời nhóm học'}
+                            </button>
                         </div>
                     )}
                 </div>
 
                 {leaveError && !isOwnerLeaveOpen && (
-                    <div style={{ margin: '12px 12px 0 12px', padding: '10px 12px', background: '#FEF2F2', border: '1px solid #FECACA', borderRadius: 8, color: '#B91C1C', fontSize: 12.5 }}>
+                    <div style={{ margin: '12px 12px 0 12px', padding: '10px 12px', background: 'light-dark(#FEF2F2, var(--ui-danger-soft))', border: '1px solid light-dark(#FECACA, var(--ui-danger))', borderRadius: 8, color: 'light-dark(#B91C1C, var(--ui-danger))', fontSize: 12.5 }}>
                         {leaveError}
                     </div>
                 )}
@@ -1321,7 +1305,7 @@ export function StudyGroupDetail() {
                 <nav id="group-workspace-navigation" className="group-workspace__nav" data-expanded={groupNavExpanded} onClick={event => {
                     if (event.target instanceof Element && event.target.closest('button')) setGroupNavExpanded(false);
                 }} aria-label="Không gian nhóm" style={{flex: 1, overflowY: 'auto', padding: '12px 8px', display: 'flex', flexDirection: 'column', gap: 2}}>
-                    <div style={{padding: '4px 12px 8px', color: '#94A3B8', fontSize: 11, fontWeight: 700, letterSpacing: 0.4, textTransform: 'uppercase'}}>Không gian nhóm</div>
+                    <div style={{padding: '4px 12px 8px', color: 'var(--ui-muted)', fontSize: 11, fontWeight: 700, letterSpacing: 0.4, textTransform: 'uppercase'}}>Không gian nhóm</div>
                     {workspaceNav.map(item => {
                         const isActive = mainView === item.key;
                         const Icon = item.icon;
@@ -1332,15 +1316,15 @@ export function StudyGroupDetail() {
                                 className="workspace-nav-item"
                                 aria-current={isActive ? 'page' : undefined}
                                 onClick={() => { setMainView(item.key); setOpenHeaderMenu(null); }}
-                                style={{position: 'relative', width: '100%', minHeight: 40, padding: '0 10px 0 14px', display: 'flex', alignItems: 'center', gap: 10, border: 'none', borderRadius: 8, background: isActive ? '#E0E7FF' : 'transparent', color: isActive ? '#00236F' : '#475569', fontSize: 14, fontWeight: isActive ? 600 : 500, cursor: 'pointer', textAlign: 'left'}}
+                                style={{position: 'relative', width: '100%', minHeight: 40, padding: '0 10px 0 14px', display: 'flex', alignItems: 'center', gap: 10, border: 'none', borderRadius: 8, fontSize: 14, fontWeight: isActive ? 600 : 500, cursor: 'pointer', textAlign: 'left'}}
                             >
-                                {isActive && <span aria-hidden="true" style={{position: 'absolute', left: 0, top: 10, bottom: 10, width: 3, borderRadius: 3, background: '#00236F'}} />}
-                                <Icon size={18} color={isActive ? '#00236F' : '#64748B'} />
+                                {isActive && <span aria-hidden="true" style={{position: 'absolute', left: 0, top: 10, bottom: 10, width: 3, borderRadius: 3, background: 'var(--ui-accent-ink)'}} />}
+                                <Icon size={18} />
                                 <span style={{flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}}>{item.label}</span>
                                 {item.meta}
                             </button>
-                            {item.key === 'chat' && channels.map(channel => <button key={channel.id} type="button" title={channel.description || channel.name} onClick={() => { setMainView('chat'); setActiveChannel(channel.id); setOpenHeaderMenu(null); }} style={{width:'100%',minHeight:34,padding:'0 10px 0 38px',display:'flex',alignItems:'center',gap:8,border:0,borderRadius:7,background:mainView==='chat'&&activeChannel===channel.id?'#E2E8F0':'transparent',color:mainView==='chat'&&activeChannel===channel.id?'#0F172A':'#64748B',fontSize:13,cursor:'pointer',textAlign:'left'}}>{channel.is_private ? <Lock size={14}/> : <Hash size={14}/>}<span style={{overflowWrap:'anywhere',minWidth:0}}>{channel.name}</span></button>)}
-                            {item.key === 'rooms' && openRooms.map(room => <button key={room.id} type="button" title={room.name} onClick={() => { setMainView('rooms'); setActiveRoomId(room.id); setOpenHeaderMenu(null); }} style={{width:'100%',minHeight:34,padding:'0 10px 0 38px',display:'flex',alignItems:'center',gap:8,border:0,borderRadius:7,background:mainView==='rooms'&&activeRoom?.id===room.id?'#E2E8F0':'transparent',color:mainView==='rooms'&&activeRoom?.id===room.id?'#0F172A':'#64748B',fontSize:13,cursor:'pointer',textAlign:'left'}}><Video size={14}/><span style={{overflowWrap:'anywhere',minWidth:0,flex:1}}>{room.name}</span>{(peopleInRoom(room) ?? 0)>0&&<span title={`${peopleInRoom(room)} người đang học`} style={{width:7,height:7,borderRadius:'50%',background:'#10B981'}}/>}</button>)}
+                            {item.key === 'chat' && channels.map(channel => <button key={channel.id} type="button" title={channel.description || channel.name} className="group-workspace__subnav-item" aria-current={mainView==='chat'&&activeChannel===channel.id ? 'location' : undefined} onClick={() => { setMainView('chat'); setActiveChannel(channel.id); setOpenHeaderMenu(null); }} style={{width:'100%',minHeight:34,padding:'0 10px 0 38px',display:'flex',alignItems:'center',gap:8,border:0,borderRadius:7,fontSize:13,cursor:'pointer',textAlign:'left'}}>{channel.is_private ? <Lock size={14}/> : <Hash size={14}/>}<span style={{overflowWrap:'anywhere',minWidth:0}}>{channel.name}</span></button>)}
+                            {item.key === 'rooms' && openRooms.map(room => <button key={room.id} type="button" title={room.name} className="group-workspace__subnav-item" aria-current={mainView==='rooms'&&activeRoom?.id===room.id ? 'location' : undefined} onClick={() => { setMainView('rooms'); setActiveRoomId(room.id); setOpenHeaderMenu(null); }} style={{width:'100%',minHeight:34,padding:'0 10px 0 38px',display:'flex',alignItems:'center',gap:8,border:0,borderRadius:7,fontSize:13,cursor:'pointer',textAlign:'left'}}><Video size={14}/><span style={{overflowWrap:'anywhere',minWidth:0,flex:1}}>{room.name}</span>{(peopleInRoom(room) ?? 0)>0&&<span title={`${peopleInRoom(room)} người đang học`} style={{width:7,height:7,borderRadius:'50%',background:'#10B981'}}/>}</button>)}
                           </div>
                         );
                     })}
@@ -1361,13 +1345,13 @@ export function StudyGroupDetail() {
                     <span>
                         Không tải được {failedLists.map((k) => ({ channels: 'danh sách kênh', rooms: 'danh sách phòng học', members: 'danh sách thành viên' })[k]).join(', ')}.
                     </span>
-                    <button type="button" onClick={retryFailedLists} style={{padding: '5px 12px', borderRadius: 6, border: '1px solid #FCA5A5', background: 'white', color: '#B91C1C', fontSize: 12, fontWeight: 600, cursor: 'pointer'}}>
+                    <button type="button" onClick={retryFailedLists} style={{padding: '5px 12px', borderRadius: 6, border: '1px solid light-dark(#FCA5A5, var(--ui-danger))', background: 'light-dark(white, var(--ui-surface))', color: 'light-dark(#B91C1C, var(--ui-danger))', fontSize: 12, fontWeight: 600, cursor: 'pointer'}}>
                         Thử lại
                     </button>
                 </div>
             )}
             {mainView === 'chat' ? (
-                <div style={{flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', background: 'white'}}>
+                <div style={{flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', background: 'light-dark(white, var(--ui-surface))'}}>
 
                     <WorkspaceTabs
                         title={notesHeader}
@@ -1386,14 +1370,14 @@ export function StudyGroupDetail() {
                                 <div data-header-menu style={{position: 'relative'}}>
                                     <HeaderIconButton label={`Tùy chọn kênh #${activeChannelObj.name}`} active={openHeaderMenu === 'channel'} onClick={() => setOpenHeaderMenu(openHeaderMenu === 'channel' ? null : 'channel')}><MoreVertical size={17} /></HeaderIconButton>
                                     {openHeaderMenu === 'channel' && (
-                                        <div role="menu" style={headerMenuStyle}>
+                                        <div role="group" className="ui-popover" style={headerMenuStyle}>
                                             {activeChannelObj.is_private && (
-                                                <button type="button" role="menuitem" className="workspace-icon-button" style={headerMenuItemStyle()} onClick={() => { setOpenHeaderMenu(null); setChannelToInvite(activeChannelObj); }}>
-                                                    <UserPlus size={16} color="#00236F" /> Mời vào kênh
+                                                <button type="button" className="workspace-icon-button" style={headerMenuItemStyle()} onClick={() => { setOpenHeaderMenu(null); setChannelToInvite(activeChannelObj); }}>
+                                                    <UserPlus size={16} color="var(--ui-accent-ink)" /> Mời vào kênh
                                                 </button>
                                             )}
-                                            <button type="button" role="menuitem" className="workspace-icon-button" style={headerMenuItemStyle(true)} onClick={() => { setOpenHeaderMenu(null); setDeleteChannelError(null); setChannelPendingDelete(activeChannelObj); }}>
-                                                <Trash2 size={16} color="#DC2626" /> Xóa kênh
+                                            <button type="button" className="workspace-icon-button" style={headerMenuItemStyle(true)} onClick={() => { setOpenHeaderMenu(null); setDeleteChannelError(null); setChannelPendingDelete(activeChannelObj); }}>
+                                                <Trash2 size={16} color="var(--ui-danger)" /> Xóa kênh
                                             </button>
                                         </div>
                                     )}
@@ -1406,24 +1390,24 @@ export function StudyGroupDetail() {
                     <div className="group-workspace__chat-log">
 
                         {!activeChannelObj ? (
-                            <div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', margin: '32px 0', color: '#94A3B8'}}>
-                                <Hash size={48} color="#CBD5E1" style={{marginBottom: 16}} />
-                                <div style={{fontSize: 24, fontWeight: '700', color: '#0F172A', marginBottom: 8}}>
+                            <div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', margin: '32px 0', color: 'light-dark(#94A3B8, var(--ui-subtle))'}}>
+                                <Hash size={48} color="var(--ui-subtle)" style={{marginBottom: 16}} />
+                                <div style={{fontSize: 24, fontWeight: '700', color: 'light-dark(#0F172A, var(--ui-text))', marginBottom: 8}}>
                                     Nhóm học chưa có kênh chat nào
                                 </div>
                             </div>
                         ) : isMessagesLoading ? (
-                            <div style={{display: 'flex', justifyContent: 'center', margin: '32px 0', color: '#94A3B8', fontSize: 14}}>
+                            <div style={{display: 'flex', justifyContent: 'center', margin: '32px 0', color: 'light-dark(#94A3B8, var(--ui-subtle))', fontSize: 14}}>
                                 Đang tải tin nhắn...
                             </div>
                         ) : messagesError ? (
-                            <div style={{margin: '16px 0', padding: '12px 16px', background: '#FEF2F2', border: '1px solid #FECACA', borderRadius: 8, color: '#B91C1C', fontSize: 13.5}}>
+                            <div style={{margin: '16px 0', padding: '12px 16px', background: 'light-dark(#FEF2F2, var(--ui-danger-soft))', border: '1px solid light-dark(#FECACA, var(--ui-danger))', borderRadius: 8, color: 'light-dark(#B91C1C, var(--ui-danger))', fontSize: 13.5}}>
                                 {messagesError}
                             </div>
                         ) : messages.length === 0 ? (
-                            <div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', margin: '32px 0', color: '#94A3B8'}}>
-                                <Hash size={48} color="#CBD5E1" style={{marginBottom: 16}} />
-                                <div style={{fontSize: 24, fontWeight: '700', color: '#0F172A', marginBottom: 8}}>
+                            <div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', margin: '32px 0', color: 'light-dark(#94A3B8, var(--ui-subtle))'}}>
+                                <Hash size={48} color="var(--ui-subtle)" style={{marginBottom: 16}} />
+                                <div style={{fontSize: 24, fontWeight: '700', color: 'light-dark(#0F172A, var(--ui-text))', marginBottom: 8}}>
                                     Chào mừng đến với #{activeChannelObj.name}!
                                 </div>
                                 <div style={{fontSize: 14}}>Đây là sự khởi đầu của kênh #{activeChannelObj.name}.</div>
@@ -1435,7 +1419,7 @@ export function StudyGroupDetail() {
                             <ErrorBoundary
                                 key={activeChannelObj.conversation_id ?? activeChannel}
                                 fallback={
-                                    <div style={{margin: '16px 0', padding: '12px 16px', background: '#FEF2F2', border: '1px solid #FECACA', borderRadius: 8, color: '#B91C1C', fontSize: 13.5}}>
+                                    <div style={{margin: '16px 0', padding: '12px 16px', background: 'light-dark(#FEF2F2, var(--ui-danger-soft))', border: '1px solid light-dark(#FECACA, var(--ui-danger))', borderRadius: 8, color: 'light-dark(#B91C1C, var(--ui-danger))', fontSize: 13.5}}>
                                         Không thể hiển thị tin nhắn trong kênh này.
                                     </div>
                                 }
@@ -1451,7 +1435,7 @@ export function StudyGroupDetail() {
                                                 gap: 16,
                                                 padding: display.isModerator ? '6px 10px' : 0,
                                                 margin: display.isModerator ? '-6px -10px' : 0,
-                                                background: display.isModerator ? '#F5F3FF' : 'transparent',
+                                                background: display.isModerator ? 'var(--ui-violet-soft)' : 'transparent',
                                                 borderLeft: display.isModerator ? '3px solid #7C3AED' : '3px solid transparent',
                                                 borderRadius: display.isModerator ? 8 : 0,
                                             }}
@@ -1472,16 +1456,16 @@ export function StudyGroupDetail() {
                                             </>
                                             <div>
                                                 <div style={{display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 4}}>
-                                                    <span style={{color: display.isModerator ? '#7C3AED' : '#0F172A', fontSize: 15, fontWeight: '600'}}>{display.name}</span>
+                                                    <span style={{color: display.isModerator ? 'var(--ui-violet)' : 'var(--ui-text)', fontSize: 15, fontWeight: '600'}}>{display.name}</span>
                                                     {display.isModerator && (
-                                                        <span style={{display: 'flex', alignItems: 'center', gap: 3, color: '#7C3AED', fontSize: 11.5, fontWeight: 700, background: '#EDE9FE', padding: '1px 6px', borderRadius: 4}}>
+                                                        <span style={{display: 'flex', alignItems: 'center', gap: 3, color: 'light-dark(#7C3AED, var(--ui-violet))', fontSize: 11.5, fontWeight: 700, background: 'light-dark(#EDE9FE, var(--ui-violet-soft))', padding: '1px 6px', borderRadius: 4}}>
                                                             <ShieldCheck size={11} /> Kiểm duyệt viên
                                                         </span>
                                                     )}
-                                                    <span style={{color: '#94A3B8', fontSize: 12}}>{formatMessageTime(msg.created_at)}</span>
+                                                    <span style={{color: 'light-dark(#94A3B8, var(--ui-subtle))', fontSize: 12}}>{formatMessageTime(msg.created_at)}</span>
                                                 </div>
                                                 {msg.content && (
-                                                    <div style={{color: '#334155', fontSize: 15, lineHeight: '1.5', wordBreak: 'break-word', marginBottom: msg.attachment_path ? 8 : 0}}>
+                                                    <div style={{color: 'light-dark(#334155, var(--ui-muted))', fontSize: 15, lineHeight: '1.5', wordBreak: 'break-word', marginBottom: msg.attachment_path ? 8 : 0}}>
                                                         {msg.content}
                                                     </div>
                                                 )}
@@ -1508,7 +1492,7 @@ export function StudyGroupDetail() {
                             </div>
                         )}
                         {(sendMessageError || imageAttachment.uploadError || imageAttachment.pickError) && (
-                            <div style={{marginBottom: 8, padding: '8px 12px', background: '#FEF2F2', border: '1px solid #FECACA', borderRadius: 8, color: '#B91C1C', fontSize: 12.5}}>
+                            <div style={{marginBottom: 8, padding: '8px 12px', background: 'light-dark(#FEF2F2, var(--ui-danger-soft))', border: '1px solid light-dark(#FECACA, var(--ui-danger))', borderRadius: 8, color: 'light-dark(#B91C1C, var(--ui-danger))', fontSize: 12.5}}>
                                 {sendMessageError || imageAttachment.uploadError?.message || imageAttachment.pickError}
                             </div>
                         )}
@@ -1519,7 +1503,7 @@ export function StudyGroupDetail() {
                                 disabled={isSendingMessage || imageAttachment.isUploading}
                             />
                         )}
-                        <div style={{background: '#F1F5F9', borderRadius: 8, display: 'flex', alignItems: 'center', padding: '12px 16px', border: '1px solid #E2E8F0', transition: 'border-color 0.2s', gap: 8}}>
+                        <div style={{background: 'light-dark(#F1F5F9, var(--ui-raised))', borderRadius: 8, display: 'flex', alignItems: 'center', padding: '12px 16px', border: '1px solid light-dark(#E2E8F0, var(--ui-border))', transition: 'border-color 0.2s', gap: 8}}>
                             <input
                                 type="file"
                                 accept={ALLOWED_IMAGE_ACCEPT}
@@ -1534,7 +1518,7 @@ export function StudyGroupDetail() {
                                 style={{background: 'transparent', border: 'none', padding: 0, display: 'flex', cursor: (!activeChannelObj?.conversation_id || isSendingMessage || messageBan) ? 'not-allowed' : 'pointer', opacity: (!activeChannelObj?.conversation_id || isSendingMessage || messageBan) ? 0.5 : 1}}
                                 aria-label="Đính kèm ảnh"
                             >
-                              <ImageIcon size={20} color="#64748B" />
+                              <ImageIcon size={20} color="var(--ui-muted)" />
                             </button>
                             <input
                                 type="text"
@@ -1543,20 +1527,20 @@ export function StudyGroupDetail() {
                                 onKeyDown={handleKeyPress}
                                 disabled={!activeChannelObj?.conversation_id || isSendingMessage || !!messageBan}
                                 placeholder={messageBan ? 'Bạn đang bị hạn chế nhắn tin...' : activeChannelObj ? `Nhắn tin cho #${activeChannelObj.name}...` : 'Chọn một kênh để bắt đầu'}
-                                style={{border: 'none', background: 'transparent', flex: 1, minWidth: 0, outline: 'none', fontSize: 15, color: '#0F172A'}}
+                                style={{border: 'none', background: 'transparent', flex: 1, minWidth: 0, outline: 'none', fontSize: 15, color: 'light-dark(#0F172A, var(--ui-text))'}}
                             />
                             <button
                                 onClick={handleSendMessage}
                                 disabled={(!chatInput.trim() && !imageAttachment.hasImage) || !activeChannelObj?.conversation_id || isSendingMessage || imageAttachment.isUploading || !!messageBan}
                                 style={{background: 'transparent', border: 'none', padding: 0, display: 'flex', cursor: ((chatInput.trim() || imageAttachment.hasImage) && !isSendingMessage && !imageAttachment.isUploading && !messageBan) ? 'pointer' : 'not-allowed', opacity: ((chatInput.trim() || imageAttachment.hasImage) && !isSendingMessage && !imageAttachment.isUploading && !messageBan) ? 1 : 0.5}}
                             >
-                              <Send size={20} color="#00236F" />
+                              <Send size={20} color="var(--ui-accent-ink)" />
                             </button>
                         </div>
                     </div>
                 </div>
             ) : mainView === 'rooms' ? (
-                <div style={{flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', background: '#F8FAFC'}}>
+                <div style={{flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', background: 'light-dark(#F8FAFC, var(--ui-canvas))'}}>
                     {activeRoom && !isRoomsLoading && (
                         <header className="group-workspace__room-bar" aria-label="Phòng học đang chọn">
                             <div className="group-workspace__room-heading">
@@ -1588,15 +1572,15 @@ export function StudyGroupDetail() {
                                 <div data-header-menu style={{position: 'relative'}}>
                                     <HeaderIconButton label={`Tùy chọn phòng ${activeRoom.name}`} active={openHeaderMenu === 'room'} onClick={() => setOpenHeaderMenu(openHeaderMenu === 'room' ? null : 'room')}><MoreVertical size={17} /></HeaderIconButton>
                                     {openHeaderMenu === 'room' && (
-                                        <div role="menu" style={headerMenuStyle}>
+                                        <div role="group" className="ui-popover" style={headerMenuStyle}>
                                             {canInviteToRoom(activeRoom) && (
-                                                <button type="button" role="menuitem" className="workspace-icon-button" style={headerMenuItemStyle(false)} onClick={() => { setOpenHeaderMenu(null); setRoomToInvite(activeRoom); }}>
-                                                    <Ticket size={16} color="#475569" /> Mời bằng mã
+                                                <button type="button" className="workspace-icon-button" style={headerMenuItemStyle(false)} onClick={() => { setOpenHeaderMenu(null); setRoomToInvite(activeRoom); }}>
+                                                    <Ticket size={16} color="var(--ui-muted)" /> Mời bằng mã
                                                 </button>
                                             )}
                                             {canManageRoom(activeRoom) && (
-                                                <button type="button" role="menuitem" className="workspace-icon-button" style={headerMenuItemStyle(true)} onClick={() => { setOpenHeaderMenu(null); setDeleteRoomError(null); setRoomPendingDelete(activeRoom); }}>
-                                                    <Trash2 size={16} color="#DC2626" /> Xóa phòng học
+                                                <button type="button" className="workspace-icon-button" style={headerMenuItemStyle(true)} onClick={() => { setOpenHeaderMenu(null); setDeleteRoomError(null); setRoomPendingDelete(activeRoom); }}>
+                                                    <Trash2 size={16} color="var(--ui-danger)" /> Xóa phòng học
                                                 </button>
                                             )}
                                         </div>
@@ -1612,19 +1596,19 @@ export function StudyGroupDetail() {
                             <div className="skeleton-pulse" style={{width: '100%', maxWidth: 680, height: 360, borderRadius: 16}} />
                         ) : listErrors.rooms && !activeRoom ? (
                             <div role="alert" style={{marginTop: 48, maxWidth: 380, textAlign: 'center'}}>
-                                <div style={{fontSize: 18, fontWeight: 700, color: '#0F172A', marginBottom: 6}}>Không tải được danh sách phòng học</div>
-                                <div style={{fontSize: 14, color: '#64748B', lineHeight: 1.5, marginBottom: 20}}>{listErrors.rooms}</div>
+                                <div style={{fontSize: 18, fontWeight: 700, color: 'light-dark(#0F172A, var(--ui-text))', marginBottom: 6}}>Không tải được danh sách phòng học</div>
+                                <div style={{fontSize: 14, color: 'light-dark(#64748B, var(--ui-subtle))', lineHeight: 1.5, marginBottom: 20}}>{listErrors.rooms}</div>
                                 <button type="button" onClick={() => void loadLists(['rooms'])} style={{padding: '10px 16px', border: 'none', borderRadius: 8, background: '#00236F', color: 'white', fontSize: 14, fontWeight: 600, cursor: 'pointer'}}>
                                     Thử lại
                                 </button>
                             </div>
                         ) : !activeRoom ? (
                             <div style={{marginTop: 48, maxWidth: 380, textAlign: 'center'}}>
-                                <div style={{width: 64, height: 64, margin: '0 auto 16px', borderRadius: 16, background: '#EEF2FF', display: 'grid', placeItems: 'center'}}>
-                                    <Video size={28} color="#4338CA" />
+                                <div style={{width: 64, height: 64, margin: '0 auto 16px', borderRadius: 16, background: 'light-dark(#EEF2FF, var(--ui-accent-soft))', display: 'grid', placeItems: 'center'}}>
+                                    <Video size={28} color="var(--ui-violet)" />
                                 </div>
-                                <div style={{fontSize: 18, fontWeight: 700, color: '#0F172A', marginBottom: 6}}>Chưa có phòng học nào</div>
-                                <div style={{fontSize: 14, color: '#64748B', lineHeight: 1.5, marginBottom: 20}}>
+                                <div style={{fontSize: 18, fontWeight: 700, color: 'light-dark(#0F172A, var(--ui-text))', marginBottom: 6}}>Chưa có phòng học nào</div>
+                                <div style={{fontSize: 14, color: 'light-dark(#64748B, var(--ui-subtle))', lineHeight: 1.5, marginBottom: 20}}>
                                     {isGroupManager ? 'Tạo phòng để cả nhóm học cùng qua video và bảng trắng.' : 'Khi trưởng nhóm hoặc điều hành viên tạo phòng, phòng sẽ xuất hiện ở đây.'}
                                 </div>
                                 <div style={{display: 'flex', justifyContent: 'center', gap: 8, flexWrap: 'wrap'}}>
@@ -1633,52 +1617,52 @@ export function StudyGroupDetail() {
                                             <Plus size={16} /> Tạo phòng học
                                         </button>
                                     )}
-                                    <button type="button" onClick={() => setIsJoinRoomModalOpen(true)} style={{display: 'flex', alignItems: 'center', gap: 6, padding: '10px 16px', border: '1px solid #CBD5E1', borderRadius: 8, background: 'white', color: '#334155', fontSize: 14, fontWeight: 600, cursor: 'pointer'}}>
+                                    <button type="button" onClick={() => setIsJoinRoomModalOpen(true)} style={{display: 'flex', alignItems: 'center', gap: 6, padding: '10px 16px', border: '1px solid light-dark(#CBD5E1, var(--ui-border-strong))', borderRadius: 8, background: 'light-dark(white, var(--ui-surface))', color: 'light-dark(#334155, var(--ui-muted))', fontSize: 14, fontWeight: 600, cursor: 'pointer'}}>
                                         <Ticket size={16} /> Tham gia bằng mã
                                     </button>
                                 </div>
                             </div>
                         ) : (
-                            <article key={activeRoom.id} className="group-workspace__room-card" style={{ background: 'white', border: '1px solid #E2E8F0', borderRadius: 16, overflow: 'hidden', boxShadow: '0 1px 3px rgba(15,23,42,0.06)'}}>
+                            <article key={activeRoom.id} className="group-workspace__room-card" style={{ background: 'light-dark(white, var(--ui-surface))', border: '1px solid light-dark(#E2E8F0, var(--ui-border))', borderRadius: 16, overflow: 'hidden', boxShadow: '0 1px 3px rgba(15,23,42,0.06)'}}>
                                 <div className="group-workspace__room-section" style={{display: 'grid', gap: 'clamp(.8rem, 2.5vw, 1.5rem)'}}>
-                                    <p style={{margin: 0, fontSize: 15, lineHeight: 1.6, color: activeRoom.description ? '#334155' : '#94A3B8'}}>
+                                    <p style={{margin: 0, fontSize: 15, lineHeight: 1.6, color: activeRoom.description ? 'var(--ui-text)' : 'var(--ui-muted)'}}>
                                         {activeRoom.description || 'Chưa có mô tả cho phòng học này.'}
                                     </p>
 
                                     <dl style={{margin: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 10rem), 1fr))', gap: 12}}>
                                         {[
-                                            { icon: <UserPlus size={16} color="#64748B" />, label: 'Chủ phòng', value: getDisplayName(activeRoomHost) },
+                                            { icon: <UserPlus size={16} color="var(--ui-muted)" />, label: 'Chủ phòng', value: getDisplayName(activeRoomHost) },
                                             activeRoom.is_private
-                                                ? { icon: <Lock size={16} color="#64748B" />, label: 'Quyền vào', value: 'Chỉ người có mã mời' }
-                                                : { icon: <Globe size={16} color="#64748B" />, label: 'Quyền vào', value: 'Cả nhóm' },
+                                                ? { icon: <Lock size={16} color="var(--ui-muted)" />, label: 'Quyền vào', value: 'Chỉ người có mã mời' }
+                                                : { icon: <Globe size={16} color="var(--ui-muted)" />, label: 'Quyền vào', value: 'Cả nhóm' },
                                             {
-                                                icon: <Clock size={16} color="#64748B" />,
+                                                icon: <Clock size={16} color="var(--ui-muted)" />,
                                                 label: 'Tạo ngày',
                                                 value: new Date(activeRoom.created_at).toLocaleDateString('vi-VN'),
                                             },
                                         ].map(item => (
-                                            <div key={item.label} style={{padding: '12px 14px', borderRadius: 10, background: '#F8FAFC', border: '1px solid #F1F5F9', minWidth: 0}}>
-                                                <dt style={{display: 'flex', alignItems: 'center', gap: 6, color: '#64748B', fontSize: 12, fontWeight: 500}}>{item.icon}{item.label}</dt>
-                                                <dd style={{margin: '4px 0 0', color: '#0F172A', fontSize: 14, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}}>{item.value}</dd>
+                                            <div key={item.label} style={{padding: '12px 14px', borderRadius: 10, background: 'light-dark(#F8FAFC, var(--ui-canvas))', border: '1px solid light-dark(#F1F5F9, var(--ui-border))', minWidth: 0}}>
+                                                <dt style={{display: 'flex', alignItems: 'center', gap: 6, color: 'light-dark(#64748B, var(--ui-subtle))', fontSize: 12, fontWeight: 500}}>{item.icon}{item.label}</dt>
+                                                <dd style={{margin: '4px 0 0', color: 'light-dark(#0F172A, var(--ui-text))', fontSize: 14, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}}>{item.value}</dd>
                                             </div>
                                         ))}
                                     </dl>
 
                                     <section aria-label="Thành viên đang trong phòng" style={{display: 'grid', gap: 12}}>
                                         <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8}}>
-                                            <h3 style={{margin: 0, display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, color: '#334155'}}>
-                                                <Users size={16} color="#64748B" /> Đang trong phòng
+                                            <h3 style={{margin: 0, display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, color: 'light-dark(#334155, var(--ui-muted))'}}>
+                                                <Users size={16} color="var(--ui-muted)" /> Đang trong phòng
                                             </h3>
                                             {activeRoomPresence && activeRoomPresence.length > 0 && countBadge(activeRoomPresence.length)}
                                         </div>
                                         {roomPresenceStatus === 'unavailable' ? (
-                                            <div role="status" style={{padding: '14px 16px', borderRadius: 10, border: '1px dashed #CBD5E1', color: '#64748B', fontSize: 13, textAlign: 'center'}}>
+                                            <div role="status" style={{padding: '14px 16px', borderRadius: 10, border: '1px dashed light-dark(#CBD5E1, var(--ui-border-strong))', color: 'light-dark(#64748B, var(--ui-subtle))', fontSize: 13, textAlign: 'center'}}>
                                                 Không thể xác minh ai đang kết nối. Danh sách sẽ tự cập nhật lại.
                                             </div>
                                         ) : activeRoomPresence === null ? (
                                             <div className="skeleton-pulse" style={{height: 52, borderRadius: 10}} />
                                         ) : activeRoomPresence.length === 0 ? (
-                                            <div style={{padding: '14px 16px', borderRadius: 10, border: '1px dashed #CBD5E1', color: '#64748B', fontSize: 13, textAlign: 'center'}}>
+                                            <div style={{padding: '14px 16px', borderRadius: 10, border: '1px dashed light-dark(#CBD5E1, var(--ui-border-strong))', color: 'light-dark(#64748B, var(--ui-subtle))', fontSize: 13, textAlign: 'center'}}>
                                                 Chưa có ai trong phòng. Hãy là người đầu tiên vào học!
                                             </div>
                                         ) : (
@@ -1687,11 +1671,11 @@ export function StudyGroupDetail() {
                                                     const isSelf = member.user_id === currentUserId;
                                                     const name = getDisplayName(member.user);
                                                     return (
-                                                        <li key={member.id} style={{display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px', borderRadius: 10, background: '#F8FAFC', border: '1px solid #F1F5F9', minWidth: 0}}>
+                                                        <li key={member.id} style={{display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px', borderRadius: 10, background: 'light-dark(#F8FAFC, var(--ui-canvas))', border: '1px solid light-dark(#F1F5F9, var(--ui-border))', minWidth: 0}}>
                                                             <FramedAvatar userId={member.user_id} size={32} initials={getAvatarInitials(name)} color={getAvatarColor(name)} avatarUrl={member.user.avatar_url} frame={member.user.avatar_frame ?? null} />
                                                             <span style={{minWidth: 0, display: 'grid'}}>
-                                                                <span style={{fontSize: 13, fontWeight: 600, color: '#0F172A', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}}>{name}{isSelf ? ' (Bạn)' : ''}</span>
-                                                                <span style={{fontSize: 11, color: '#64748B'}}>{member.role === 'host' ? 'Chủ phòng' : member.role === 'editor' ? 'Được vẽ bảng' : 'Thành viên'}</span>
+                                                                <span style={{fontSize: 13, fontWeight: 600, color: 'light-dark(#0F172A, var(--ui-text))', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}}>{name}{isSelf ? ' (Bạn)' : ''}</span>
+                                                                <span style={{fontSize: 11, color: 'light-dark(#64748B, var(--ui-subtle))'}}>{member.role === 'host' ? 'Chủ phòng' : member.role === 'editor' ? 'Được vẽ bảng' : 'Thành viên'}</span>
                                                             </span>
                                                         </li>
                                                     );
@@ -1711,30 +1695,30 @@ export function StudyGroupDetail() {
             ) : mainView === 'tasks' ? (
                 <TaskFlowBoard key={groupId} groupId={groupId ?? ""} notesHeader={notesHeader} />
             ) : (
-                <div style={{flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', background: 'white'}}>
+                <div style={{flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', background: 'light-dark(white, var(--ui-surface))'}}>
                     <div className="workspace-section-bar"><div className="workspace-section-bar__title">
                         {notesHeader}</div>
                         <button
                             onClick={() => resourceFileInputRef.current?.click()}
                             disabled={isUploadingResource}
-                            style={{display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px', borderRadius: 6, background: isUploadingResource ? '#93C5FD' : '#3B82F6', color: 'white', border: 'none', fontSize: 13, fontWeight: 600, cursor: isUploadingResource ? 'not-allowed' : 'pointer'}}
+                            style={{display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px', borderRadius: 6, background: 'var(--ui-accent)', color: 'var(--ui-accent-text)', opacity: isUploadingResource ? .65 : 1, border: 'none', fontSize: 13, fontWeight: 600, cursor: isUploadingResource ? 'not-allowed' : 'pointer'}}
                         >
                             <Plus size={16} /> {isUploadingResource ? 'Đang tải lên...' : 'Tải tài liệu lên'}
                         </button>
                     </div>
 
                     {resourceUploadError && (
-                        <div style={{padding: '10px 24px', fontSize: 13, color: '#B91C1C', background: '#FEF2F2', borderBottom: '1px solid #FECACA'}}>
+                        <div style={{padding: '10px 24px', fontSize: 13, color: 'light-dark(#B91C1C, var(--ui-danger))', background: 'light-dark(#FEF2F2, var(--ui-danger-soft))', borderBottom: '1px solid light-dark(#FECACA, var(--ui-danger))'}}>
                             {resourceUploadError.message}
                         </div>
                     )}
                     {resourceDeleteError && (
-                        <div style={{padding: '10px 24px', fontSize: 13, color: '#B91C1C', background: '#FEF2F2', borderBottom: '1px solid #FECACA'}}>
+                        <div style={{padding: '10px 24px', fontSize: 13, color: 'light-dark(#B91C1C, var(--ui-danger))', background: 'light-dark(#FEF2F2, var(--ui-danger-soft))', borderBottom: '1px solid light-dark(#FECACA, var(--ui-danger))'}}>
                             {resourceDeleteError.message}
                         </div>
                     )}
                     {resourceDownloadError && (
-                        <div style={{padding: '10px 24px', fontSize: 13, color: '#B91C1C', background: '#FEF2F2', borderBottom: '1px solid #FECACA'}}>
+                        <div style={{padding: '10px 24px', fontSize: 13, color: 'light-dark(#B91C1C, var(--ui-danger))', background: 'light-dark(#FEF2F2, var(--ui-danger-soft))', borderBottom: '1px solid light-dark(#FECACA, var(--ui-danger))'}}>
                             {resourceDownloadError.message}
                         </div>
                     )}
@@ -1750,18 +1734,18 @@ export function StudyGroupDetail() {
                     {/* Danh sách file */}
                     <div style={{flex: 1, overflowY: 'auto'}}>
                         {resourcesLoading ? (
-                            <div style={{padding: 32, textAlign: 'center', color: '#94A3B8', fontSize: 14}}>Đang tải danh sách tài liệu...</div>
+                            <div style={{padding: 32, textAlign: 'center', color: 'light-dark(#94A3B8, var(--ui-subtle))', fontSize: 14}}>Đang tải danh sách tài liệu...</div>
                         ) : resourcesListError ? (
-                            <div style={{padding: 32, textAlign: 'center', color: '#DC2626', fontSize: 14}}>{resourcesListError.message}</div>
+                            <div style={{padding: 32, textAlign: 'center', color: 'light-dark(#DC2626, var(--ui-danger))', fontSize: 14}}>{resourcesListError.message}</div>
                         ) : resources.length === 0 ? (
-                            <div style={{padding: 32, textAlign: 'center', color: '#94A3B8', fontSize: 14}}>Chưa có tài liệu nào trong nhóm này.</div>
+                            <div style={{padding: 32, textAlign: 'center', color: 'light-dark(#94A3B8, var(--ui-subtle))', fontSize: 14}}>Chưa có tài liệu nào trong nhóm này.</div>
                         ) : (
                             resources.map((resource) => (
                                 <div
                                     key={resource.id}
                                     className="group-resource__row"
-                                    onMouseOver={e => e.currentTarget.style.background = '#F8FAFC'}
-                                    onMouseOut={e => e.currentTarget.style.background = 'white'}
+                                    onMouseOver={e => e.currentTarget.style.background = 'var(--ui-hover)'}
+                                    onMouseOut={e => e.currentTarget.style.background = 'var(--ui-surface)'}
                                 >
                                     <button className="group-resource__name" type="button" onClick={() => void openResourceFile(resource.id)} style={{display: 'flex', alignItems: 'center', gap: 12, cursor: 'pointer', minWidth: 0, background: 'none', border: 0, padding: 0, textAlign: 'left'}}>
                                         <ResourceFileIcon name={resource.name} fileType={resource.file_type} />
@@ -1775,9 +1759,9 @@ export function StudyGroupDetail() {
                                             onClick={() => downloadResourceFile(resource.id)}
                                             disabled={pendingDownloadResourceId === resource.id}
                                             title="Tải xuống"
-                                            style={{width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', border: 'none', borderRadius: 4, cursor: pendingDownloadResourceId === resource.id ? 'not-allowed' : 'pointer', color: pendingDownloadResourceId === resource.id ? '#CBD5E1' : '#94A3B8'}}
-                                            onMouseOver={e => { if (pendingDownloadResourceId !== resource.id) { e.currentTarget.style.background = '#EFF6FF'; e.currentTarget.style.color = '#3B82F6'; } }}
-                                            onMouseOut={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = pendingDownloadResourceId === resource.id ? '#CBD5E1' : '#94A3B8'; }}
+                                            style={{width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', border: 'none', borderRadius: 4, cursor: pendingDownloadResourceId === resource.id ? 'not-allowed' : 'pointer', color: pendingDownloadResourceId === resource.id ? 'var(--ui-subtle)' : 'var(--ui-muted)'}}
+                                            onMouseOver={e => { if (pendingDownloadResourceId !== resource.id) { e.currentTarget.style.background = 'var(--ui-accent-soft)'; e.currentTarget.style.color = 'var(--ui-accent-ink)'; } }}
+                                            onMouseOut={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = pendingDownloadResourceId === resource.id ? 'var(--ui-subtle)' : 'var(--ui-muted)'; }}
                                         >
                                             <Download size={16} />
                                         </button>
@@ -1786,9 +1770,9 @@ export function StudyGroupDetail() {
                                                 onClick={() => setResourcePendingDelete({ id: resource.id, name: resource.name })}
                                                 disabled={pendingDeleteResourceId === resource.id}
                                                 title="Xóa tài liệu"
-                                                style={{width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', border: 'none', borderRadius: 4, cursor: pendingDeleteResourceId === resource.id ? 'not-allowed' : 'pointer', color: '#94A3B8'}}
-                                                onMouseOver={e => { e.currentTarget.style.background = '#FEF2F2'; e.currentTarget.style.color = '#DC2626'; }}
-                                                onMouseOut={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#94A3B8'; }}
+                                                style={{width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', border: 'none', borderRadius: 4, cursor: pendingDeleteResourceId === resource.id ? 'not-allowed' : 'pointer', color: 'light-dark(#94A3B8, var(--ui-subtle))'}}
+                                                onMouseOver={e => { e.currentTarget.style.background = 'var(--ui-danger-soft)'; e.currentTarget.style.color = 'var(--ui-danger)'; }}
+                                                onMouseOut={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--ui-muted)'; }}
                                             >
                                                 <Trash2 size={16} />
                                             </button>
@@ -1808,7 +1792,7 @@ export function StudyGroupDetail() {
                     {/* Private-channel chat shows only people with access; other visible
                         workspaces show the full active Group roster. */}
                     {isMembersLoading || (isPrivateChannelContext && isChannelMembersLoading) ? (
-                        <div style={{ width: 280, flexShrink: 0, padding: 24, display: 'flex', flexDirection: 'column', gap: 16, background: '#F8FAFC', borderLeft: '1px solid #E2E8F0' }}>
+                        <div style={{ width: 280, flexShrink: 0, padding: 24, display: 'flex', flexDirection: 'column', gap: 16, background: 'light-dark(#F8FAFC, var(--ui-canvas))', borderLeft: '1px solid light-dark(#E2E8F0, var(--ui-border))' }}>
                             <div className="skeleton-pulse" style={{ height: 20, width: 100, borderRadius: 4 }}></div>
                             <div className="skeleton-pulse" style={{ height: 48, borderRadius: 8 }}></div>
                             <div className="skeleton-pulse" style={{ height: 48, borderRadius: 8 }}></div>
@@ -1897,51 +1881,50 @@ export function StudyGroupDetail() {
 
         {/* Modal: Tạo phòng học mới */}
         {isCreateRoomModalOpen && (
-            <div className="group-workspace__modal-backdrop" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0, 0, 0, 0.4)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 100 }}>
-                <div style={{ background: 'white', borderRadius: 12, width: 440, padding: 32, display: 'flex', flexDirection: 'column', position: 'relative', boxShadow: '0px 10px 25px rgba(0, 0, 0, 0.1)' }}>
-                    <button
+            <DialogSurface labelledBy="group-create-room-title" dismissible={!isCreatingRoom} onClose={() => { if (!isCreatingRoom) { setIsCreateRoomModalOpen(false); setCreateRoomError(null); } }} style={{ width: 'min(100%, 27.5rem)', overflowY: 'auto', padding: 'clamp(1rem, 4vw, 2rem)', borderRadius: 12, position: 'relative' }}>
+                    <button type="button" aria-label="Đóng hộp thoại"
                         onClick={() => { if (!isCreatingRoom) { setIsCreateRoomModalOpen(false); setCreateRoomError(null); } }}
                         disabled={isCreatingRoom}
-                        style={{ position: 'absolute', top: 16, right: 16, background: 'none', border: 'none', cursor: isCreatingRoom ? 'not-allowed' : 'pointer', color: '#64748B', fontSize: 18 }}
+                        style={{ position: 'absolute', top: 16, right: 16, background: 'none', border: 'none', cursor: isCreatingRoom ? 'not-allowed' : 'pointer', color: 'light-dark(#64748B, var(--ui-subtle))', fontSize: 18 }}
                     >
                         <X size={18} />
                     </button>
 
-                    <h2 style={{ fontSize: 18, fontWeight: 600, color: '#0F172A', marginBottom: 20, fontFamily: 'var(--app-font)' }}>Tạo phòng học mới</h2>
+                    <h2 id="group-create-room-title" style={{ paddingInlineEnd: 28, fontSize: 18, fontWeight: 600, color: 'light-dark(#0F172A, var(--ui-text))', marginBottom: 20, fontFamily: 'var(--app-font)' }}>Tạo phòng học mới</h2>
 
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 16 }}>
-                        <label style={{ fontSize: 13, fontWeight: 600, color: '#334155', fontFamily: 'var(--app-font)' }}>Tên phòng học *</label>
+                        <label style={{ fontSize: 13, fontWeight: 600, color: 'light-dark(#334155, var(--ui-muted))', fontFamily: 'var(--app-font)' }}>Tên phòng học *</label>
                         <input
                             type="text"
                             value={createRoomName}
                             onChange={(e) => setCreateRoomName(e.target.value)}
                             placeholder="VD: Ôn tập Chương 3"
                             disabled={isCreatingRoom}
-                            style={{ width: '100%', padding: '10px 14px', borderRadius: 6, border: '1px solid #CBD5E1', fontSize: 14, outline: 'none', boxSizing: 'border-box', fontFamily: 'var(--app-font)' }}
+                            style={{ width: '100%', padding: '10px 14px', borderRadius: 6, border: '1px solid light-dark(#CBD5E1, var(--ui-border-strong))', fontSize: 14, outline: 'none', boxSizing: 'border-box', fontFamily: 'var(--app-font)' }}
                             autoFocus
                         />
                     </div>
 
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 24 }}>
-                        <label style={{ fontSize: 13, fontWeight: 600, color: '#334155', fontFamily: 'var(--app-font)' }}>Mô tả</label>
+                        <label style={{ fontSize: 13, fontWeight: 600, color: 'light-dark(#334155, var(--ui-muted))', fontFamily: 'var(--app-font)' }}>Mô tả</label>
                         <textarea
                             value={createRoomDescription}
                             onChange={(e) => setCreateRoomDescription(e.target.value)}
                             placeholder="Mô tả ngắn về nội dung buổi học (không bắt buộc)"
                             disabled={isCreatingRoom}
-                            style={{ width: '100%', padding: '10px 14px', borderRadius: 6, border: '1px solid #CBD5E1', fontSize: 14, outline: 'none', boxSizing: 'border-box', fontFamily: 'var(--app-font)', resize: 'vertical', minHeight: 72 }}
+                            style={{ width: '100%', padding: '10px 14px', borderRadius: 6, border: '1px solid light-dark(#CBD5E1, var(--ui-border-strong))', fontSize: 14, outline: 'none', boxSizing: 'border-box', fontFamily: 'var(--app-font)', resize: 'vertical', minHeight: 72 }}
                         />
                     </div>
 
                     <fieldset style={{ border: 'none', margin: '0 0 24px', padding: 0, display: 'grid', gap: 8 }}>
-                        <legend style={{ padding: 0, marginBottom: 6, fontSize: 13, fontWeight: 600, color: '#334155', fontFamily: 'var(--app-font)' }}>Quyền vào</legend>
+                        <legend style={{ padding: 0, marginBottom: 6, fontSize: 13, fontWeight: 600, color: 'light-dark(#334155, var(--ui-muted))', fontFamily: 'var(--app-font)' }}>Quyền vào</legend>
                         {[
                             { value: false, icon: <Globe size={18} />, title: 'Cả nhóm', hint: 'Mọi thành viên nhóm đều thấy và vào được.' },
                             { value: true, icon: <Lock size={18} />, title: 'Phòng ẩn', hint: 'Chỉ hiện với người có mã mời (và quản trị viên nhóm).' },
                         ].map((opt) => {
                             const selected = createRoomIsPrivate === opt.value;
                             return (
-                                <label key={opt.title} style={{ position: 'relative', display: 'flex', alignItems: 'flex-start', gap: 10, padding: '10px 12px', borderRadius: 8, border: `1.5px solid ${selected ? '#00236F' : '#E2E8F0'}`, background: selected ? '#EEF2FF' : 'white', cursor: isCreatingRoom ? 'not-allowed' : 'pointer', fontFamily: 'var(--app-font)' }}>
+                                <label key={opt.title} style={{ position: 'relative', display: 'flex', alignItems: 'flex-start', gap: 10, padding: '10px 12px', borderRadius: 8, border: `1.5px solid ${selected ? 'var(--ui-focus)' : 'var(--ui-border)'}`, background: selected ? 'var(--ui-accent-soft)' : 'var(--ui-surface)', cursor: isCreatingRoom ? 'not-allowed' : 'pointer', fontFamily: 'var(--app-font)' }}>
                                     <input
                                         type="radio"
                                         name="create-room-access"
@@ -1952,8 +1935,8 @@ export function StudyGroupDetail() {
                                     />
                                     <span style={{ marginTop: 1, color: selected ? '#00236F' : '#64748B', display: 'flex' }}>{opt.icon}</span>
                                     <span style={{ display: 'grid', gap: 2 }}>
-                                        <span style={{ fontSize: 14, fontWeight: 600, color: '#0F172A' }}>{opt.title}</span>
-                                        <span style={{ fontSize: 12, color: '#64748B' }}>{opt.hint}</span>
+                                        <span style={{ fontSize: 14, fontWeight: 600, color: 'light-dark(#0F172A, var(--ui-text))' }}>{opt.title}</span>
+                                        <span style={{ fontSize: 12, color: 'light-dark(#64748B, var(--ui-subtle))' }}>{opt.hint}</span>
                                     </span>
                                 </label>
                             );
@@ -1961,16 +1944,16 @@ export function StudyGroupDetail() {
                     </fieldset>
 
                     {createRoomError && (
-                        <div style={{ background: '#FEF2F2', border: '1px solid #FECACA', borderRadius: 8, padding: 12, color: '#B91C1C', fontSize: 13, marginBottom: 16 }}>
+                        <div role="alert" style={{ background: 'light-dark(#FEF2F2, var(--ui-danger-soft))', border: '1px solid light-dark(#FECACA, var(--ui-danger))', borderRadius: 8, padding: 12, color: 'light-dark(#B91C1C, var(--ui-danger))', fontSize: 13, marginBottom: 16 }}>
                             {createRoomError}
                         </div>
                     )}
 
-                    <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'flex-end' }}>
                         <button
                             onClick={() => { if (!isCreatingRoom) { setIsCreateRoomModalOpen(false); setCreateRoomError(null); } }}
                             disabled={isCreatingRoom}
-                            style={{ padding: '10px 16px', borderRadius: 6, backgroundColor: '#F1F5F9', color: '#475569', border: 'none', fontSize: 14, fontWeight: 600, cursor: isCreatingRoom ? 'not-allowed' : 'pointer', fontFamily: 'var(--app-font)' }}
+                            style={{ padding: '10px 16px', borderRadius: 6, backgroundColor: 'light-dark(#F1F5F9, var(--ui-raised))', color: 'light-dark(#475569, var(--ui-muted))', border: 'none', fontSize: 14, fontWeight: 600, cursor: isCreatingRoom ? 'not-allowed' : 'pointer', fontFamily: 'var(--app-font)' }}
                         >
                             Hủy
                         </button>
@@ -1982,26 +1965,24 @@ export function StudyGroupDetail() {
                             {isCreatingRoom ? 'Đang tạo...' : 'Tạo phòng học'}
                         </button>
                     </div>
-                </div>
-            </div>
+            </DialogSurface>
         )}
 
         {/* Modal: Tạo kênh chat mới */}
         {isCreateChannelModalOpen && (
-            <div className="group-workspace__modal-backdrop" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0, 0, 0, 0.4)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 100 }}>
-                <div style={{ background: 'white', borderRadius: 12, width: 440, padding: 32, display: 'flex', flexDirection: 'column', position: 'relative', boxShadow: '0px 10px 25px rgba(0, 0, 0, 0.1)' }}>
-                    <button
+            <DialogSurface labelledBy="group-create-channel-title" dismissible={!isCreatingChannel} onClose={() => { if (!isCreatingChannel) { setIsCreateChannelModalOpen(false); setCreateChannelError(null); } }} style={{ width: 'min(100%, 27.5rem)', overflowY: 'auto', padding: 'clamp(1rem, 4vw, 2rem)', borderRadius: 12, position: 'relative' }}>
+                    <button type="button" aria-label="Đóng hộp thoại"
                         onClick={() => { if (!isCreatingChannel) { setIsCreateChannelModalOpen(false); setCreateChannelError(null); } }}
                         disabled={isCreatingChannel}
-                        style={{ position: 'absolute', top: 16, right: 16, background: 'none', border: 'none', cursor: isCreatingChannel ? 'not-allowed' : 'pointer', color: '#64748B', fontSize: 18 }}
+                        style={{ position: 'absolute', top: 16, right: 16, background: 'none', border: 'none', cursor: isCreatingChannel ? 'not-allowed' : 'pointer', color: 'light-dark(#64748B, var(--ui-subtle))', fontSize: 18 }}
                     >
                         <X size={18} />
                     </button>
 
-                    <h2 style={{ fontSize: 18, fontWeight: 600, color: '#0F172A', marginBottom: 20, fontFamily: 'var(--app-font)' }}>Tạo kênh chat mới</h2>
+                    <h2 id="group-create-channel-title" style={{ paddingInlineEnd: 28, fontSize: 18, fontWeight: 600, color: 'light-dark(#0F172A, var(--ui-text))', marginBottom: 20, fontFamily: 'var(--app-font)' }}>Tạo kênh chat mới</h2>
 
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 16 }}>
-                        <label style={{ fontSize: 13, fontWeight: 600, color: '#334155', fontFamily: 'var(--app-font)' }}>Tên kênh *</label>
+                        <label style={{ fontSize: 13, fontWeight: 600, color: 'light-dark(#334155, var(--ui-muted))', fontFamily: 'var(--app-font)' }}>Tên kênh *</label>
                         <input
                             type="text"
                             value={createChannelName}
@@ -2009,19 +1990,19 @@ export function StudyGroupDetail() {
                             placeholder="VD: thao-luan-chung"
                             disabled={isCreatingChannel}
                             maxLength={80}
-                            style={{ width: '100%', padding: '10px 14px', borderRadius: 6, border: '1px solid #CBD5E1', fontSize: 14, outline: 'none', boxSizing: 'border-box', fontFamily: 'var(--app-font)' }}
+                            style={{ width: '100%', padding: '10px 14px', borderRadius: 6, border: '1px solid light-dark(#CBD5E1, var(--ui-border-strong))', fontSize: 14, outline: 'none', boxSizing: 'border-box', fontFamily: 'var(--app-font)' }}
                             autoFocus
                         />
                     </div>
 
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 16 }}>
-                        <label style={{ fontSize: 13, fontWeight: 600, color: '#334155', fontFamily: 'var(--app-font)' }}>Mô tả</label>
+                        <label style={{ fontSize: 13, fontWeight: 600, color: 'light-dark(#334155, var(--ui-muted))', fontFamily: 'var(--app-font)' }}>Mô tả</label>
                         <textarea
                             value={createChannelDescription}
                             onChange={(e) => setCreateChannelDescription(e.target.value)}
                             placeholder="Mô tả ngắn về mục đích của kênh (không bắt buộc)"
                             disabled={isCreatingChannel}
-                            style={{ width: '100%', padding: '10px 14px', borderRadius: 6, border: '1px solid #CBD5E1', fontSize: 14, outline: 'none', boxSizing: 'border-box', fontFamily: 'var(--app-font)', resize: 'vertical', minHeight: 72 }}
+                            style={{ width: '100%', padding: '10px 14px', borderRadius: 6, border: '1px solid light-dark(#CBD5E1, var(--ui-border-strong))', fontSize: 14, outline: 'none', boxSizing: 'border-box', fontFamily: 'var(--app-font)', resize: 'vertical', minHeight: 72 }}
                         />
                     </div>
 
@@ -2034,22 +2015,22 @@ export function StudyGroupDetail() {
                             disabled={isCreatingChannel}
                             style={{ width: 16, height: 16, cursor: isCreatingChannel ? 'not-allowed' : 'pointer' }}
                         />
-                        <label htmlFor="create-channel-private" style={{ fontSize: 13, color: '#334155', fontFamily: 'var(--app-font)', cursor: isCreatingChannel ? 'not-allowed' : 'pointer' }}>
+                        <label htmlFor="create-channel-private" style={{ fontSize: 13, color: 'light-dark(#334155, var(--ui-muted))', fontFamily: 'var(--app-font)', cursor: isCreatingChannel ? 'not-allowed' : 'pointer' }}>
                             Kênh riêng tư (chỉ thành viên được thêm mới xem được)
                         </label>
                     </div>
 
                     {createChannelError && (
-                        <div style={{ background: '#FEF2F2', border: '1px solid #FECACA', borderRadius: 8, padding: 12, color: '#B91C1C', fontSize: 13, marginBottom: 16 }}>
+                        <div role="alert" style={{ background: 'light-dark(#FEF2F2, var(--ui-danger-soft))', border: '1px solid light-dark(#FECACA, var(--ui-danger))', borderRadius: 8, padding: 12, color: 'light-dark(#B91C1C, var(--ui-danger))', fontSize: 13, marginBottom: 16 }}>
                             {createChannelError}
                         </div>
                     )}
 
-                    <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'flex-end' }}>
                         <button
                             onClick={() => { if (!isCreatingChannel) { setIsCreateChannelModalOpen(false); setCreateChannelError(null); } }}
                             disabled={isCreatingChannel}
-                            style={{ padding: '10px 16px', borderRadius: 6, backgroundColor: '#F1F5F9', color: '#475569', border: 'none', fontSize: 14, fontWeight: 600, cursor: isCreatingChannel ? 'not-allowed' : 'pointer', fontFamily: 'var(--app-font)' }}
+                            style={{ padding: '10px 16px', borderRadius: 6, backgroundColor: 'light-dark(#F1F5F9, var(--ui-raised))', color: 'light-dark(#475569, var(--ui-muted))', border: 'none', fontSize: 14, fontWeight: 600, cursor: isCreatingChannel ? 'not-allowed' : 'pointer', fontFamily: 'var(--app-font)' }}
                         >
                             Hủy
                         </button>
@@ -2061,44 +2042,42 @@ export function StudyGroupDetail() {
                             {isCreatingChannel ? 'Đang tạo...' : 'Tạo kênh'}
                         </button>
                     </div>
-                </div>
-            </div>
+            </DialogSurface>
         )}
 
         {/* Modal: Xác nhận xóa kênh chat */}
         {channelPendingDelete && (
-            <div className="group-workspace__modal-backdrop" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0, 0, 0, 0.4)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 100 }}>
-                <div style={{ background: 'white', borderRadius: 12, width: 420, padding: 32, display: 'flex', flexDirection: 'column', position: 'relative', boxShadow: '0px 10px 25px rgba(0, 0, 0, 0.1)' }}>
-                    <button
+            <DialogSurface labelledBy="group-delete-channel-title" dismissible={!isDeletingChannel} onClose={() => { if (!isDeletingChannel) { setChannelPendingDelete(null); setDeleteChannelError(null); } }} style={{ width: 'min(100%, 26.25rem)', overflowY: 'auto', padding: 'clamp(1rem, 4vw, 2rem)', borderRadius: 12, position: 'relative' }}>
+                    <button type="button" aria-label="Đóng hộp thoại"
                         onClick={() => { if (!isDeletingChannel) { setChannelPendingDelete(null); setDeleteChannelError(null); } }}
                         disabled={isDeletingChannel}
-                        style={{ position: 'absolute', top: 16, right: 16, background: 'none', border: 'none', cursor: isDeletingChannel ? 'not-allowed' : 'pointer', color: '#64748B', fontSize: 18 }}
+                        style={{ position: 'absolute', top: 16, right: 16, background: 'none', border: 'none', cursor: isDeletingChannel ? 'not-allowed' : 'pointer', color: 'light-dark(#64748B, var(--ui-subtle))', fontSize: 18 }}
                     >
                         <X size={18} />
                     </button>
 
-                    <h2 style={{ fontSize: 18, fontWeight: 600, color: '#0F172A', marginBottom: 12, fontFamily: 'var(--app-font)' }}>
+                    <h2 id="group-delete-channel-title" style={{ paddingInlineEnd: 28, fontSize: 18, fontWeight: 600, color: 'light-dark(#0F172A, var(--ui-text))', marginBottom: 12, fontFamily: 'var(--app-font)' }}>
                         Xóa "{channelPendingDelete.name}"?
                     </h2>
 
-                    <p style={{ fontSize: 14, color: '#475569', lineHeight: 1.5, marginBottom: 8, fontFamily: 'var(--app-font)' }}>
+                    <p style={{ fontSize: 14, color: 'light-dark(#475569, var(--ui-muted))', lineHeight: 1.5, marginBottom: 8, fontFamily: 'var(--app-font)' }}>
                         Kênh này sẽ không còn truy cập được nữa.
                     </p>
-                    <p style={{ fontSize: 13, color: '#94A3B8', lineHeight: 1.5, marginBottom: 24, fontFamily: 'var(--app-font)' }}>
+                    <p style={{ fontSize: 13, color: 'light-dark(#94A3B8, var(--ui-subtle))', lineHeight: 1.5, marginBottom: 24, fontFamily: 'var(--app-font)' }}>
                         Thao tác này hiện chưa thể hoàn tác.
                     </p>
 
                     {deleteChannelError && (
-                        <div style={{ background: '#FEF2F2', border: '1px solid #FECACA', borderRadius: 8, padding: 12, color: '#B91C1C', fontSize: 13, marginBottom: 16 }}>
+                        <div role="alert" style={{ background: 'light-dark(#FEF2F2, var(--ui-danger-soft))', border: '1px solid light-dark(#FECACA, var(--ui-danger))', borderRadius: 8, padding: 12, color: 'light-dark(#B91C1C, var(--ui-danger))', fontSize: 13, marginBottom: 16 }}>
                             {deleteChannelError}
                         </div>
                     )}
 
-                    <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'flex-end' }}>
                         <button
                             onClick={() => { if (!isDeletingChannel) { setChannelPendingDelete(null); setDeleteChannelError(null); } }}
                             disabled={isDeletingChannel}
-                            style={{ padding: '10px 16px', borderRadius: 6, backgroundColor: '#F1F5F9', color: '#475569', border: 'none', fontSize: 14, fontWeight: 600, cursor: isDeletingChannel ? 'not-allowed' : 'pointer', fontFamily: 'var(--app-font)' }}
+                            style={{ padding: '10px 16px', borderRadius: 6, backgroundColor: 'light-dark(#F1F5F9, var(--ui-raised))', color: 'light-dark(#475569, var(--ui-muted))', border: 'none', fontSize: 14, fontWeight: 600, cursor: isDeletingChannel ? 'not-allowed' : 'pointer', fontFamily: 'var(--app-font)' }}
                         >
                             Hủy
                         </button>
@@ -2110,8 +2089,7 @@ export function StudyGroupDetail() {
                             {isDeletingChannel ? 'Đang xóa...' : 'Xóa kênh'}
                         </button>
                     </div>
-                </div>
-            </div>
+            </DialogSurface>
         )}
 
         {/* Modal: Trưởng nhóm rời nhóm -- chọn người kế nhiệm */}
@@ -2129,38 +2107,37 @@ export function StudyGroupDetail() {
 
         {/* Modal: Xác nhận xóa phòng học */}
         {roomPendingDelete && (
-            <div className="group-workspace__modal-backdrop" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0, 0, 0, 0.4)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 100 }}>
-                <div style={{ background: 'white', borderRadius: 12, width: 420, padding: 32, display: 'flex', flexDirection: 'column', position: 'relative', boxShadow: '0px 10px 25px rgba(0, 0, 0, 0.1)' }}>
-                    <button
+            <DialogSurface labelledBy="group-delete-room-title" dismissible={!isDeletingRoom} onClose={() => { if (!isDeletingRoom) { setRoomPendingDelete(null); setDeleteRoomError(null); } }} style={{ width: 'min(100%, 26.25rem)', overflowY: 'auto', padding: 'clamp(1rem, 4vw, 2rem)', borderRadius: 12, position: 'relative' }}>
+                    <button type="button" aria-label="Đóng hộp thoại"
                         onClick={() => { if (!isDeletingRoom) { setRoomPendingDelete(null); setDeleteRoomError(null); } }}
                         disabled={isDeletingRoom}
-                        style={{ position: 'absolute', top: 16, right: 16, background: 'none', border: 'none', cursor: isDeletingRoom ? 'not-allowed' : 'pointer', color: '#64748B', fontSize: 18 }}
+                        style={{ position: 'absolute', top: 16, right: 16, background: 'none', border: 'none', cursor: isDeletingRoom ? 'not-allowed' : 'pointer', color: 'light-dark(#64748B, var(--ui-subtle))', fontSize: 18 }}
                     >
                         <X size={18} />
                     </button>
 
-                    <h2 style={{ fontSize: 18, fontWeight: 600, color: '#0F172A', marginBottom: 12, fontFamily: 'var(--app-font)' }}>
+                    <h2 id="group-delete-room-title" style={{ paddingInlineEnd: 28, fontSize: 18, fontWeight: 600, color: 'light-dark(#0F172A, var(--ui-text))', marginBottom: 12, fontFamily: 'var(--app-font)' }}>
                         Xóa "{roomPendingDelete.name}"?
                     </h2>
 
-                    <p style={{ fontSize: 14, color: '#475569', lineHeight: 1.5, marginBottom: 8, fontFamily: 'var(--app-font)' }}>
+                    <p style={{ fontSize: 14, color: 'light-dark(#475569, var(--ui-muted))', lineHeight: 1.5, marginBottom: 8, fontFamily: 'var(--app-font)' }}>
                         Phòng học này sẽ không còn truy cập được nữa.
                     </p>
-                    <p style={{ fontSize: 13, color: '#94A3B8', lineHeight: 1.5, marginBottom: 24, fontFamily: 'var(--app-font)' }}>
+                    <p style={{ fontSize: 13, color: 'light-dark(#94A3B8, var(--ui-subtle))', lineHeight: 1.5, marginBottom: 24, fontFamily: 'var(--app-font)' }}>
                         Dữ liệu lịch sử (tin nhắn, thành viên, lịch sử kiểm duyệt) vẫn được lưu giữ. Thao tác này hiện chưa thể hoàn tác.
                     </p>
 
                     {deleteRoomError && (
-                        <div style={{ background: '#FEF2F2', border: '1px solid #FECACA', borderRadius: 8, padding: 12, color: '#B91C1C', fontSize: 13, marginBottom: 16 }}>
+                        <div role="alert" style={{ background: 'light-dark(#FEF2F2, var(--ui-danger-soft))', border: '1px solid light-dark(#FECACA, var(--ui-danger))', borderRadius: 8, padding: 12, color: 'light-dark(#B91C1C, var(--ui-danger))', fontSize: 13, marginBottom: 16 }}>
                             {deleteRoomError}
                         </div>
                     )}
 
-                    <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'flex-end' }}>
                         <button
                             onClick={() => { if (!isDeletingRoom) { setRoomPendingDelete(null); setDeleteRoomError(null); } }}
                             disabled={isDeletingRoom}
-                            style={{ padding: '10px 16px', borderRadius: 6, backgroundColor: '#F1F5F9', color: '#475569', border: 'none', fontSize: 14, fontWeight: 600, cursor: isDeletingRoom ? 'not-allowed' : 'pointer', fontFamily: 'var(--app-font)' }}
+                            style={{ padding: '10px 16px', borderRadius: 6, backgroundColor: 'light-dark(#F1F5F9, var(--ui-raised))', color: 'light-dark(#475569, var(--ui-muted))', border: 'none', fontSize: 14, fontWeight: 600, cursor: isDeletingRoom ? 'not-allowed' : 'pointer', fontFamily: 'var(--app-font)' }}
                         >
                             Hủy
                         </button>
@@ -2172,41 +2149,39 @@ export function StudyGroupDetail() {
                             {isDeletingRoom ? 'Đang xóa...' : 'Xóa phòng học'}
                         </button>
                     </div>
-                </div>
-            </div>
+            </DialogSurface>
         )}
 
         {/* Modal: Xác nhận xóa tài liệu */}
         {resourcePendingDelete && (
-            <div className="group-workspace__modal-backdrop" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0, 0, 0, 0.4)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 100 }}>
-                <div style={{ background: 'white', borderRadius: 12, width: 420, padding: 32, display: 'flex', flexDirection: 'column', position: 'relative', boxShadow: '0px 10px 25px rgba(0, 0, 0, 0.1)' }}>
-                    <button
+            <DialogSurface labelledBy="group-delete-resource-title" dismissible={!pendingDeleteResourceId} onClose={() => { if (!pendingDeleteResourceId) setResourcePendingDelete(null); }} style={{ width: 'min(100%, 26.25rem)', overflowY: 'auto', padding: 'clamp(1rem, 4vw, 2rem)', borderRadius: 12, position: 'relative' }}>
+                    <button type="button" aria-label="Đóng hộp thoại"
                         onClick={() => { if (!pendingDeleteResourceId) setResourcePendingDelete(null); }}
                         disabled={!!pendingDeleteResourceId}
-                        style={{ position: 'absolute', top: 16, right: 16, background: 'none', border: 'none', cursor: pendingDeleteResourceId ? 'not-allowed' : 'pointer', color: '#64748B', fontSize: 18 }}
+                        style={{ position: 'absolute', top: 16, right: 16, background: 'none', border: 'none', cursor: pendingDeleteResourceId ? 'not-allowed' : 'pointer', color: 'light-dark(#64748B, var(--ui-subtle))', fontSize: 18 }}
                     >
                         <X size={18} />
                     </button>
 
-                    <h2 style={{ fontSize: 18, fontWeight: 600, color: '#0F172A', marginBottom: 12, fontFamily: 'var(--app-font)' }}>
+                    <h2 id="group-delete-resource-title" style={{ paddingInlineEnd: 28, fontSize: 18, fontWeight: 600, color: 'light-dark(#0F172A, var(--ui-text))', marginBottom: 12, fontFamily: 'var(--app-font)' }}>
                         Xóa "{resourcePendingDelete.name}"?
                     </h2>
 
-                    <p style={{ fontSize: 14, color: '#475569', lineHeight: 1.5, marginBottom: 24, fontFamily: 'var(--app-font)' }}>
+                    <p style={{ fontSize: 14, color: 'light-dark(#475569, var(--ui-muted))', lineHeight: 1.5, marginBottom: 24, fontFamily: 'var(--app-font)' }}>
                         Tài liệu này sẽ bị xóa vĩnh viễn khỏi nhóm. Thao tác này không thể hoàn tác.
                     </p>
 
                     {resourceDeleteError && (
-                        <div style={{ background: '#FEF2F2', border: '1px solid #FECACA', borderRadius: 8, padding: 12, color: '#B91C1C', fontSize: 13, marginBottom: 16 }}>
+                        <div role="alert" style={{ background: 'light-dark(#FEF2F2, var(--ui-danger-soft))', border: '1px solid light-dark(#FECACA, var(--ui-danger))', borderRadius: 8, padding: 12, color: 'light-dark(#B91C1C, var(--ui-danger))', fontSize: 13, marginBottom: 16 }}>
                             {resourceDeleteError.message}
                         </div>
                     )}
 
-                    <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'flex-end' }}>
                         <button
                             onClick={() => { if (!pendingDeleteResourceId) setResourcePendingDelete(null); }}
                             disabled={!!pendingDeleteResourceId}
-                            style={{ padding: '10px 16px', borderRadius: 6, backgroundColor: '#F1F5F9', color: '#475569', border: 'none', fontSize: 14, fontWeight: 600, cursor: pendingDeleteResourceId ? 'not-allowed' : 'pointer', fontFamily: 'var(--app-font)' }}
+                            style={{ padding: '10px 16px', borderRadius: 6, backgroundColor: 'light-dark(#F1F5F9, var(--ui-raised))', color: 'light-dark(#475569, var(--ui-muted))', border: 'none', fontSize: 14, fontWeight: 600, cursor: pendingDeleteResourceId ? 'not-allowed' : 'pointer', fontFamily: 'var(--app-font)' }}
                         >
                             Hủy
                         </button>
@@ -2218,8 +2193,7 @@ export function StudyGroupDetail() {
                             {pendingDeleteResourceId ? 'Đang xóa...' : 'Xóa tài liệu'}
                         </button>
                     </div>
-                </div>
-            </div>
+            </DialogSurface>
         )}
     </div>
   );

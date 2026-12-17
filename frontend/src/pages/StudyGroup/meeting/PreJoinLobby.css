@@ -2,6 +2,7 @@
   --lobby-bg: #0c1424;
   --lobby-surface: #142036;
   --lobby-line: #2f435d;
+  --lobby-control-line: #637b9a;
   --lobby-text: #edf4ff;
   --lobby-muted: #b3c3d9;
   --lobby-cool: #9ac7ff;
@@ -10,8 +11,8 @@
   min-height: 100dvh;
   background: radial-gradient(ellipse at 48% 0%, #152944 0%, var(--lobby-bg) 53%);
   color: var(--lobby-text);
-  color-scheme: dark;
-  font-family: Inter, system-ui, sans-serif;
+  color-scheme: inherit;
+  font-family: var(--app-font);
 }
 .prejoin-lobby__bar { border-bottom: 1px solid var(--lobby-line); background: #0e192b; }
 .prejoin-lobby__bar-inner {
@@ -31,7 +32,7 @@
 .prejoin-lobby__bar-copy { min-width: 0; display: grid; gap: .15rem; line-height: 1.2; }
 .prejoin-lobby__bar-copy span { color: var(--lobby-muted); font-size: .72rem; }
 .prejoin-lobby__bar-copy strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .84rem; }
-.prejoin-lobby__bar-action { justify-self: end; }
+.prejoin-lobby__bar-action { justify-self: end; display: flex; align-items: center; gap: .35rem; }
 .prejoin-lobby__main { max-width: 72rem; margin: 0 auto; padding: clamp(1.3rem, 4.6vh, 3.25rem) clamp(.75rem, 4vw, 2rem) max(1rem, env(safe-area-inset-bottom)); }
 .prejoin-lobby__heading { margin-bottom: clamp(1rem, 3vh, 1.8rem); }
 .prejoin-lobby__eyebrow { margin: 0 0 .45rem; color: var(--lobby-cool); font-size: .75rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
@@ -55,7 +56,7 @@
 .prejoin-lobby__avatar { width: clamp(3rem, 10vw, 5.1rem); aspect-ratio: 1; }
 .prejoin-lobby__preview-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .6rem 1rem; padding: .68rem; border-top: 1px solid var(--lobby-line); }
 .prejoin-lobby__toggles { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
-.prejoin-lobby__toggle { min-height: 42px; display: inline-flex; align-items: center; gap: .5rem; padding: .45rem .8rem; border: 1px solid #536887; border-radius: .7rem; background: #1d2b40; color: var(--lobby-text); cursor: pointer; font-size: .85rem; font-weight: 650; }
+.prejoin-lobby__toggle { min-height: 42px; display: inline-flex; align-items: center; gap: .5rem; padding: .45rem .8rem; border: 1px solid var(--lobby-control-line); border-radius: .7rem; background: #1d2b40; color: var(--lobby-text); cursor: pointer; font-size: .85rem; font-weight: 650; }
 .prejoin-lobby__toggle[aria-pressed="true"] { background: #23466f; border-color: #6f9ed9; color: #eaf4ff; }
 .prejoin-lobby__toggle:hover:not(:disabled) { background: #31527b; }
 .prejoin-lobby__meter { display: grid; gap: .22rem; font-size: .72rem; color: var(--lobby-muted); }
@@ -69,8 +70,6 @@
 .prejoin-lobby__device { gap: .3rem; }
 .prejoin-lobby__device > span { display: flex; align-items: center; gap: .4rem; font-size: .8rem; font-weight: 650; }
 .prejoin-lobby__device small { margin-left: auto; color: var(--lobby-muted); font-weight: 500; font-size: .72rem; }
-.prejoin-lobby__device select { width: 100%; min-width: 0; min-height: 39px; border: 1px solid var(--lobby-line); border-radius: .65rem; background: #0e1a2d; color: var(--lobby-text); padding: .35rem .6rem; font-size: .85rem; }
-.prejoin-lobby__device select:disabled { color: var(--lobby-muted); }
 .prejoin-lobby__alert { margin: 0; padding: .5rem .65rem; border-radius: .6rem; background: #472437; color: #fed6dd; font-size: .8rem; }
 .prejoin-lobby__actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
 .prejoin-lobby__join { display: inline-flex; align-items: center; justify-content: center; flex: 1 1 10rem; gap: .45rem; min-height: 44px; padding: .45rem .75rem; border: 1px solid #72aaff; border-radius: .72rem; background: #2b67d5; color: #fff; cursor: pointer; font-size: .85rem; font-weight: 720; }
@@ -103,4 +102,24 @@
   .prejoin-lobby__picture { min-height: 145px; max-height: 235px; }
   .prejoin-lobby__picture-top { top: .45rem; }
   .prejoin-lobby__picture-bottom { bottom: .45rem; }
+}
+/* Device controls follow the lobby's fixed dark palette, even when the workspace is light. */
+.prejoin-lobby .ui-select-trigger {
+  --ui-surface: #0e1a2d;
+  --ui-hover: #284366;
+  --ui-text: #edf4ff;
+  --ui-accent-ink: #dbeafe;
+  --ui-subtle: #b3c3d9;
+  --ui-border-strong: var(--lobby-control-line);
+  --ui-focus: #9ac7ff;
+}
+body:has(.prejoin-lobby .ui-select-trigger[aria-expanded="true"]) > .ui-select-menu {
+  color-scheme: dark;
+  --ui-surface: #142036;
+  --ui-text: #edf4ff;
+  --ui-hover: #284366;
+  --ui-accent-soft: #233c61;
+  --ui-accent-ink: #e1eeff;
+  --ui-border: #526d90;
+  --ui-border-strong: #7192bc;
 }

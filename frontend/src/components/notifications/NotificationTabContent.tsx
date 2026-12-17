@@ -15,33 +15,33 @@ function getEmptyStateInfo(category: NotificationCategory) {
   switch (category) {
     case 'unread':
       return {
-        icon: <BellOff size={36} color="#94A3B8" />,
+        icon: <BellOff size={28} aria-hidden="true" />,
         text: 'Bạn không có thông báo chưa đọc nào',
       };
     case 'forum':
       return {
-        icon: <MessageSquare size={36} color="#94A3B8" />,
+        icon: <MessageSquare size={28} aria-hidden="true" />,
         text: 'Chưa có thông báo diễn đàn nào',
       };
     case 'group':
       return {
-        icon: <Users size={36} color="#94A3B8" />,
+        icon: <Users size={28} aria-hidden="true" />,
         text: 'Chưa có thông báo nhóm học nào',
       };
     case 'goal':
       return {
-        icon: <Target size={36} color="#94A3B8" />,
+        icon: <Target size={28} aria-hidden="true" />,
         text: 'Chưa có nhắc nhở mục tiêu nào',
       };
     case 'message':
       return {
-        icon: <Mail size={36} color="#94A3B8" />,
+        icon: <Mail size={28} aria-hidden="true" />,
         text: 'Chưa có thông báo tin nhắn nào',
       };
     case 'all':
     default:
       return {
-        icon: <BellOff size={36} color="#94A3B8" />,
+        icon: <BellOff size={28} aria-hidden="true" />,
         text: 'Chưa có thông báo nào',
       };
   }
@@ -65,7 +65,7 @@ export const NotificationTabContent: React.FC<NotificationTabContentProps> = ({
 
   if (isLoading && filteredNotifications.length === 0) {
     return (
-      <div style={{ padding: '32px 16px', textAlign: 'center', color: '#64748B', fontSize: 14 }}>
+      <div className="notification-popover__empty" role="status">
         Đang tải thông báo...
       </div>
     );
@@ -73,17 +73,7 @@ export const NotificationTabContent: React.FC<NotificationTabContentProps> = ({
 
   if (filteredNotifications.length === 0) {
     return (
-      <div
-        style={{
-          padding: '48px 16px',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 12,
-          color: '#64748B',
-        }}
-      >
+      <div className="notification-popover__empty" role="status">
         {emptyState.icon}
         <div style={{ fontSize: 14, fontWeight: 500 }}>{emptyState.text}</div>
       </div>
@@ -91,17 +81,7 @@ export const NotificationTabContent: React.FC<NotificationTabContentProps> = ({
   }
 
   return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 4,
-        maxHeight: 380,
-        overflowY: 'auto',
-        padding: '4px 8px',
-        willChange: 'transform',
-      }}
-    >
+    <div className="notification-popover__list">
       {filteredNotifications.map((item) => (
         <NotificationItem
           key={item.id}

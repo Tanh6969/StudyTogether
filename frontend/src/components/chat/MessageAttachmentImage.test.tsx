@@ -1,3 +1,4 @@
+import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { getMessageAttachmentUrl } from '../../lib/attachment.api';
@@ -48,6 +49,20 @@ describe('MessageAttachmentImage', () => {
 
     fireEvent.click(screen.getByRole('dialog'));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('supports keyboard open, Escape dismissal, and thumbnail focus restoration', async () => {
+    const user = userEvent.setup();
+    render(<MessageAttachmentImage initialUrl="blob:preview" messageId="msg-1" />);
+    const trigger = screen.getByRole('button', { name: 'Mở hình ảnh đính kèm' });
+    await user.tab();
+    expect(trigger).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('dialog', { name: 'Hình ảnh đính kèm' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Đóng ảnh' })).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
   });
 
   it('re-fetches a fresh signed URL when the messageId changes', async () => {

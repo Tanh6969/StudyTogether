@@ -105,38 +105,38 @@ function MemberRow({
   }, [isMenuOpen, onCloseMenu]);
 
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px', borderRadius: 6 }} onMouseOver={(e) => (e.currentTarget.style.background = '#E2E8F0')} onMouseOut={(e) => (e.currentTarget.style.background = 'transparent')}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px', borderRadius: 6 }} onMouseOver={(e) => (e.currentTarget.style.background = 'var(--ui-hover)')} onMouseOut={(e) => (e.currentTarget.style.background = 'transparent')}>
       <div ref={rowRef} style={{ position: 'relative', flex: 1, minWidth: 0 }}>
         <div onClick={hasActions ? onToggleMenu : undefined} style={{ display: 'flex', alignItems: 'center', gap: 12, cursor: hasActions ? 'pointer' : 'default' }}>
           <FramedAvatar userId={display.userId} size={36} initials={display.initials} color={display.color} avatarUrl={display.avatarUrl} frame={display.frame} />
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ color: '#0F172A', fontSize: 14, fontWeight: '600', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{display.name}</div>
-            {roleLabel && <div style={{ color: '#64748B', fontSize: 12 }}>{roleLabel}</div>}
+            <div style={{ color: 'light-dark(#0F172A, var(--ui-text))', fontSize: 14, fontWeight: '600', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{display.name}</div>
+            {roleLabel && <div style={{ color: 'light-dark(#64748B, var(--ui-subtle))', fontSize: 12 }}>{roleLabel}</div>}
           </div>
         </div>
 
         {isMenuOpen && hasActions && (
           <div
-            style={{ position: 'absolute', top: '100%', left: 0, zIndex: 80, background: 'white', borderRadius: 8, boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1)', border: '1px solid #E2E8F0', padding: '6px', marginTop: 4, minWidth: 190 }}
+            style={{ position: 'absolute', top: '100%', left: 0, zIndex: 80, background: 'light-dark(white, var(--ui-surface))', borderRadius: 8, boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1)', border: '1px solid light-dark(#E2E8F0, var(--ui-border))', padding: '6px', marginTop: 4, minWidth: 190 }}
           >
             {canKickFromChannel && (
               <div
                 onClick={() => { onCloseMenu(); onKickFromChannel(); }}
-                style={{ padding: '8px 12px', borderRadius: 6, display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, fontWeight: '500', color: '#DC2626', cursor: 'pointer' }}
-                onMouseOver={(e) => (e.currentTarget.style.background = '#FEF2F2')}
+                style={{ padding: '8px 12px', borderRadius: 6, display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, fontWeight: '500', color: 'light-dark(#DC2626, var(--ui-danger))', cursor: 'pointer' }}
+                onMouseOver={(e) => (e.currentTarget.style.background = 'var(--ui-danger-soft)')}
                 onMouseOut={(e) => (e.currentTarget.style.background = 'transparent')}
               >
-                <UserMinus size={16} color="#DC2626" /> {isChannelKickPending ? 'Đang xóa...' : 'Xóa khỏi kênh'}
+                <UserMinus size={16} color="var(--ui-danger)" /> {isChannelKickPending ? 'Đang xóa...' : 'Xóa khỏi kênh'}
               </div>
             )}
             {canKickFromGroup && (
               <div
                 onClick={() => { onCloseMenu(); onKickFromGroup(); }}
-                style={{ padding: '8px 12px', borderRadius: 6, display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, fontWeight: '500', color: '#DC2626', cursor: 'pointer' }}
-                onMouseOver={(e) => (e.currentTarget.style.background = '#FEF2F2')}
+                style={{ padding: '8px 12px', borderRadius: 6, display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, fontWeight: '500', color: 'light-dark(#DC2626, var(--ui-danger))', cursor: 'pointer' }}
+                onMouseOver={(e) => (e.currentTarget.style.background = 'var(--ui-danger-soft)')}
                 onMouseOut={(e) => (e.currentTarget.style.background = 'transparent')}
               >
-                <Trash2 size={16} color="#DC2626" /> {isGroupKickPending ? 'Đang xóa...' : 'Xóa khỏi nhóm'}
+                <Trash2 size={16} color="var(--ui-danger)" /> {isGroupKickPending ? 'Đang xóa...' : 'Xóa khỏi nhóm'}
               </div>
             )}
           </div>
@@ -204,22 +204,22 @@ export function GroupMembersPanel({
   };
 
   return (
-    <div style={{ width: 280, flexShrink: 0, display: 'flex', flexDirection: 'column', background: '#F8FAFC', borderLeft: '1px solid #E2E8F0' }}>
-      <div style={{ padding: '16px 20px', borderBottom: '1px solid #E2E8F0', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'white' }}>
-        <div style={{ color: '#0F172A', fontWeight: '700', fontSize: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, width: '100%' }}>
-          <Users size={18} color="#00236F" /> Thành viên ({members.length})
+    <div style={{ width: 280, flexShrink: 0, display: 'flex', flexDirection: 'column', background: 'light-dark(#F8FAFC, var(--ui-canvas))', borderLeft: '1px solid light-dark(#E2E8F0, var(--ui-border))' }}>
+      <div style={{ padding: '16px 20px', borderBottom: '1px solid light-dark(#E2E8F0, var(--ui-border))', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'light-dark(white, var(--ui-surface))' }}>
+        <div style={{ color: 'light-dark(#0F172A, var(--ui-text))', fontWeight: '700', fontSize: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, width: '100%' }}>
+          <Users size={18} color="var(--ui-accent-ink)" /> Thành viên ({members.length})
         </div>
       </div>
 
       {error && (
-        <div style={{ margin: '12px 16px 0 16px', padding: '10px 12px', background: '#FEF2F2', border: '1px solid #FECACA', borderRadius: 8, color: '#B91C1C', fontSize: 12.5 }}>
+        <div style={{ margin: '12px 16px 0 16px', padding: '10px 12px', background: 'light-dark(#FEF2F2, var(--ui-danger-soft))', border: '1px solid light-dark(#FECACA, var(--ui-danger))', borderRadius: 8, color: 'light-dark(#B91C1C, var(--ui-danger))', fontSize: 12.5 }}>
           {error}
         </div>
       )}
 
       <div style={{ flex: 1, overflowY: 'auto', padding: '20px 16px', display: 'flex', flexDirection: 'column', gap: 24 }}>
         <div>
-          <div style={{ color: '#64748B', fontSize: 11, fontFamily: 'var(--app-font)', fontWeight: '700', textTransform: 'uppercase', marginBottom: 12 }}>Trưởng nhóm</div>
+          <div style={{ color: 'light-dark(#64748B, var(--ui-subtle))', fontSize: 11, fontFamily: 'var(--app-font)', fontWeight: '700', textTransform: 'uppercase', marginBottom: 12 }}>Trưởng nhóm</div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             {owners.map((member) => {
               const display = memberDisplay(member);
@@ -229,9 +229,9 @@ export function GroupMembersPanel({
         </div>
 
         <div>
-          <div style={{ color: '#64748B', fontSize: 11, fontFamily: 'var(--app-font)', fontWeight: '700', textTransform: 'uppercase', marginBottom: 12 }}>Thành viên</div>
+          <div style={{ color: 'light-dark(#64748B, var(--ui-subtle))', fontSize: 11, fontFamily: 'var(--app-font)', fontWeight: '700', textTransform: 'uppercase', marginBottom: 12 }}>Thành viên</div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            {others.length === 0 && <div style={{ color: '#94A3B8', fontSize: 13, padding: '8px' }}>Chưa có thành viên khác.</div>}
+            {others.length === 0 && <div style={{ color: 'light-dark(#94A3B8, var(--ui-subtle))', fontSize: 13, padding: '8px' }}>Chưa có thành viên khác.</div>}
             {others.map((member) => {
               const display = memberDisplay(member);
               const isPending = pendingMemberId === member.id;
@@ -253,7 +253,7 @@ export function GroupMembersPanel({
                             onClick={() => onPromote(member)}
                             disabled={isPending}
                             title="Thăng làm điều hành viên"
-                            style={{ width: 24, height: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', border: 'none', borderRadius: 4, cursor: isPending ? 'not-allowed' : 'pointer', color: isPending ? '#CBD5E1' : '#7C3AED' }}
+                            style={{ width: 24, height: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', border: 'none', borderRadius: 4, cursor: isPending ? 'not-allowed' : 'pointer', color: isPending ? 'var(--ui-subtle)' : 'var(--ui-violet)' }}
                           >
                             <Shield size={14} />
                           </button>
@@ -262,7 +262,7 @@ export function GroupMembersPanel({
                             onClick={() => onDemote(member)}
                             disabled={isPending}
                             title="Hạ xuống thành viên"
-                            style={{ width: 24, height: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', border: 'none', borderRadius: 4, cursor: isPending ? 'not-allowed' : 'pointer', color: isPending ? '#CBD5E1' : '#7C3AED' }}
+                            style={{ width: 24, height: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', border: 'none', borderRadius: 4, cursor: isPending ? 'not-allowed' : 'pointer', color: isPending ? 'var(--ui-subtle)' : 'var(--ui-violet)' }}
                           >
                             <ShieldOff size={14} />
                           </button>
@@ -281,10 +281,10 @@ export function GroupMembersPanel({
           (backend rule, is_group_manager on POST /invitations/); this is UX-only, the
           endpoint independently re-checks the same rule. */}
       {isGroupManager && (
-        <div style={{ padding: '16px', borderTop: '1px solid #E2E8F0', background: 'white' }}>
+        <div style={{ padding: '16px', borderTop: '1px solid light-dark(#E2E8F0, var(--ui-border))', background: 'light-dark(white, var(--ui-surface))' }}>
           <button
             onClick={onInviteClick}
-            style={{ width: '100%', padding: '10px', background: '#00236F', color: 'white', border: 'none', borderRadius: 6, fontWeight: '600', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 8, cursor: 'pointer' }}
+            style={{ width: '100%', padding: '10px', background: 'var(--ui-accent)', color: 'var(--ui-accent-text)', border: 'none', borderRadius: 6, fontWeight: '600', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 8, cursor: 'pointer' }}
           >
             <UserPlus size={18} /> Mời thêm người
           </button>

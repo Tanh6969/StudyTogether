@@ -7,11 +7,16 @@
   flex-direction: column;
   align-items: center;
   padding: max(.75rem, env(safe-area-inset-top)) clamp(.75rem, 4vw, 1.5rem) max(.75rem, env(safe-area-inset-bottom));
-  background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+  background: linear-gradient(135deg, light-dark(#f8fafc, var(--ui-canvas)) 0%, light-dark(#e2e8f0, var(--ui-raised)) 100%);
 }
 .auth-responsive-card { flex: 0 0 auto; min-width: 0; margin-block: auto; overflow-wrap: anywhere; }
 .auth-responsive-content { padding: clamp(1rem, 5vw, 2.5rem) clamp(.9rem, 5.5vw, 2.5rem) clamp(1rem, 4.5vw, 2rem); }
 .auth-responsive-page :is(input, select, textarea) { font-size: 1rem !important; min-height: 44px; }
-.auth-responsive-page :is(input, select, textarea, button, a):focus-visible { outline: 2px solid #1d4ed8 !important; outline-offset: 2px; }
+.auth-responsive-page :is(input, select, textarea, button, a):focus-visible { outline: 2px solid light-dark(#1d4ed8, var(--ui-focus)) !important; outline-offset: 2px; }
 .auth-responsive-page :is(button, a) { max-width: 100%; }
 .auth-responsive-page button { min-height: 44px; }
+
+.auth-responsive-page { color: var(--ui-text); }
+.auth-responsive-card { border: 1px solid var(--ui-border); }
+.auth-responsive-page :is(input, textarea)::placeholder { color: var(--ui-muted); opacity: 1; }
+.auth-responsive-primary:not(:disabled):hover { filter: brightness(1.12); }

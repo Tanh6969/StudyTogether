@@ -1,3 +1,4 @@
+import { ThemeToggle } from '../components/ui/ThemeToggle';
 import './AuthResponsive.css';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -70,11 +71,11 @@ export function UpdatePasswordPage() {
   // If they are not logged in, maybe the link is invalid or expired.
   if ((invalidLink || !isLoggedIn) && !success) {
     return (
-      <div style={{minHeight: '100vh', width: '100%', background: '#F8FAFC', display: 'flex', justifyContent: 'center', alignItems: 'center', padding: 24}}>
+      <div style={{minHeight: '100vh', width: '100%', background: 'light-dark(#F8FAFC, var(--ui-canvas))', display: 'flex', justifyContent: 'center', alignItems: 'center', padding: 24}}>
         <div style={{textAlign: 'center', maxWidth: 400}}>
-          <h2 style={{color: '#0F172A', fontSize: 24, marginBottom: 16}}>Liên kết không hợp lệ hoặc đã hết hạn</h2>
-          <p style={{color: '#64748B', marginBottom: 24}}>Vui lòng yêu cầu lại liên kết khôi phục mật khẩu mới.</p>
-          <button onClick={() => navigate('/forgot-password')} style={{padding: '12px 24px', background: '#00236F', color: 'white', border: 'none', borderRadius: 8, cursor: 'pointer'}}>
+          <h2 style={{color: 'light-dark(#0F172A, var(--ui-text))', fontSize: 24, marginBottom: 16}}>Liên kết không hợp lệ hoặc đã hết hạn</h2>
+          <p style={{color: 'light-dark(#64748B, var(--ui-subtle))', marginBottom: 24}}>Vui lòng yêu cầu lại liên kết khôi phục mật khẩu mới.</p>
+          <button onClick={() => navigate('/forgot-password')} style={{padding: '12px 24px', background: 'var(--ui-accent)', color: 'var(--ui-accent-text)', border: 'none', borderRadius: 8, cursor: 'pointer'}}>
             Quay lại trang Quên mật khẩu
           </button>
         </div>
@@ -84,26 +85,27 @@ export function UpdatePasswordPage() {
 
   return (
     <div role="main" className="auth-responsive-page">
-      <div className="auth-responsive-card" style={{width: '100%', maxWidth: 420, background: 'white', borderRadius: 24, boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)', overflow: 'hidden'}}>
+      <ThemeToggle className="ui-auth-appearance" />
+      <div className="auth-responsive-card" style={{width: '100%', maxWidth: 420, background: 'light-dark(white, var(--ui-surface))', borderRadius: 24, boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)', overflow: 'hidden'}}>
         
         <div className="auth-responsive-content">
           <div style={{textAlign: 'center', marginBottom: 32}}>
-            <h1 style={{fontSize: 28, fontWeight: '800', color: '#00236F', margin: '0 0 8px 0'}}>Tạo mật khẩu mới</h1>
-            <p style={{color: '#64748B', fontSize: 15, margin: 0}}>Vui lòng nhập mật khẩu mới cho tài khoản của bạn</p>
+            <h1 style={{fontSize: 28, fontWeight: '800', color: 'light-dark(#00236F, var(--ui-accent-ink))', margin: '0 0 8px 0'}}>Tạo mật khẩu mới</h1>
+            <p style={{color: 'light-dark(#64748B, var(--ui-subtle))', fontSize: 15, margin: 0}}>Vui lòng nhập mật khẩu mới cho tài khoản của bạn</p>
           </div>
 
           {success ? (
             <div style={{textAlign: 'center', padding: '24px 0'}}>
               <CheckCircle size={48} color="#059669" style={{marginBottom: 16}} />
-              <h2 style={{color: '#0F172A', fontSize: 20, marginBottom: 8}}>Cập nhật thành công!</h2>
-              <p style={{color: '#64748B'}}>Mật khẩu của bạn đã được thay đổi. Đang chuyển hướng...</p>
+              <h2 style={{color: 'light-dark(#0F172A, var(--ui-text))', fontSize: 20, marginBottom: 8}}>Cập nhật thành công!</h2>
+              <p style={{color: 'light-dark(#64748B, var(--ui-subtle))'}}>Mật khẩu của bạn đã được thay đổi. Đang chuyển hướng...</p>
             </div>
           ) : (
             <form onSubmit={handleUpdate} style={{display: 'flex', flexDirection: 'column', gap: 20}}>
               <div>
-                <label style={{display: 'block', fontSize: 14, fontWeight: '600', color: '#334155', marginBottom: 8}} htmlFor="update-password">Mật khẩu mới</label>
+                <label style={{display: 'block', fontSize: 14, fontWeight: '600', color: 'light-dark(#334155, var(--ui-muted))', marginBottom: 8}} htmlFor="update-password">Mật khẩu mới</label>
                 <div style={{position: 'relative'}}>
-                  <Lock size={18} color="#94A3B8" style={{position: 'absolute', left: 16, top: '50%', transform: 'translateY(-50%)'}} />
+                  <Lock size={18} color="var(--ui-subtle)" style={{position: 'absolute', left: 16, top: '50%', transform: 'translateY(-50%)'}} />
                   <input
                     id="update-password" type="password"
                     autoComplete="new-password"
@@ -111,17 +113,17 @@ export function UpdatePasswordPage() {
                     value={password}
                     onChange={e => setPassword(e.target.value)}
                     placeholder="••••••••"
-                    style={{width: '100%', padding: '12px 16px 12px 42px', background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 12, outline: 'none', fontSize: 15, color: '#0F172A', boxSizing: 'border-box', transition: 'border-color 0.2s'}}
-                    onFocus={e => e.currentTarget.style.borderColor = '#3B82F6'}
-                    onBlur={e => e.currentTarget.style.borderColor = '#E2E8F0'}
+                    style={{width: '100%', padding: '12px 16px 12px 42px', background: 'light-dark(#F8FAFC, var(--ui-canvas))', border: '1px solid light-dark(#E2E8F0, var(--ui-border))', borderRadius: 12, outline: 'none', fontSize: 15, color: 'light-dark(#0F172A, var(--ui-text))', boxSizing: 'border-box', transition: 'border-color 0.2s'}}
+                    onFocus={e => e.currentTarget.style.borderColor = 'var(--ui-focus)'}
+                    onBlur={e => e.currentTarget.style.borderColor = 'var(--ui-border-strong)'}
                   />
                 </div>
               </div>
 
               <div>
-                <label style={{display: 'block', fontSize: 14, fontWeight: '600', color: '#334155', marginBottom: 8}} htmlFor="update-confirm-password">Xác nhận mật khẩu</label>
+                <label style={{display: 'block', fontSize: 14, fontWeight: '600', color: 'light-dark(#334155, var(--ui-muted))', marginBottom: 8}} htmlFor="update-confirm-password">Xác nhận mật khẩu</label>
                 <div style={{position: 'relative'}}>
-                  <Lock size={18} color="#94A3B8" style={{position: 'absolute', left: 16, top: '50%', transform: 'translateY(-50%)'}} />
+                  <Lock size={18} color="var(--ui-subtle)" style={{position: 'absolute', left: 16, top: '50%', transform: 'translateY(-50%)'}} />
                   <input
                     id="update-confirm-password" type="password"
                     autoComplete="new-password"
@@ -129,18 +131,18 @@ export function UpdatePasswordPage() {
                     value={confirmPassword}
                     onChange={e => setConfirmPassword(e.target.value)}
                     placeholder="••••••••"
-                    style={{width: '100%', padding: '12px 16px 12px 42px', background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 12, outline: 'none', fontSize: 15, color: '#0F172A', boxSizing: 'border-box', transition: 'border-color 0.2s'}}
-                    onFocus={e => e.currentTarget.style.borderColor = '#3B82F6'}
-                    onBlur={e => e.currentTarget.style.borderColor = '#E2E8F0'}
+                    style={{width: '100%', padding: '12px 16px 12px 42px', background: 'light-dark(#F8FAFC, var(--ui-canvas))', border: '1px solid light-dark(#E2E8F0, var(--ui-border))', borderRadius: 12, outline: 'none', fontSize: 15, color: 'light-dark(#0F172A, var(--ui-text))', boxSizing: 'border-box', transition: 'border-color 0.2s'}}
+                    onFocus={e => e.currentTarget.style.borderColor = 'var(--ui-focus)'}
+                    onBlur={e => e.currentTarget.style.borderColor = 'var(--ui-border-strong)'}
                   />
                 </div>
               </div>
 
               {error && (
-                <p style={{color: '#EF4444', fontSize: 14, margin: 0}}>{error}</p>
+                <p style={{color: 'light-dark(#EF4444, var(--ui-danger))', fontSize: 14, margin: 0}}>{error}</p>
               )}
 
-              <button type="submit" disabled={isSubmitting} style={{width: '100%', marginTop: 8, padding: '14px', background: '#00236F', color: 'white', border: 'none', borderRadius: 12, fontSize: 16, fontWeight: '600', cursor: isSubmitting ? 'default' : 'pointer', opacity: isSubmitting ? 0.7 : 1, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 8, transition: 'background 0.2s'}} onMouseOver={e => e.currentTarget.style.background = '#1E3A8A'} onMouseOut={e => e.currentTarget.style.background = '#00236F'}>
+              <button type="submit" disabled={isSubmitting} style={{width: '100%', marginTop: 8, padding: '14px', background: 'var(--ui-accent)', color: 'var(--ui-accent-text)', border: 'none', borderRadius: 12, fontSize: 16, fontWeight: '600', cursor: isSubmitting ? 'default' : 'pointer', opacity: isSubmitting ? 0.7 : 1, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 8, transition: 'background 0.2s'}} className="auth-responsive-primary">
                 {isSubmitting ? 'Đang cập nhật...' : 'Cập nhật mật khẩu'}
                 <ArrowRight size={18} />
               </button>

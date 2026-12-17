@@ -1,5 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
 @import 'tailwindcss';
+@import './theme.css';
 
 @theme inline {
   --font-sans: var(--app-font);
@@ -11,9 +12,8 @@
   line-height: 1.5;
   font-weight: 400;
 
-  color-scheme: light;
-  color: rgba(255, 255, 255, 0.87);
-  background-color: #f8fafc;
+  color: var(--ui-text);
+  background-color: var(--ui-canvas);
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -29,8 +29,8 @@ html, body {
   width: 100%;
   min-width: 0;
   min-height: 100vh;
-  color: #0B1C30;
-  background-color: #f8fafc;
+  color: var(--ui-text);
+  background-color: var(--ui-canvas);
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
@@ -141,7 +141,7 @@ h1, h2, h3, h4, h5, h6, p {
   align-items: center;
   padding: 3px 10px;
   margin: 3px 2px;
-  background: #F1F5F9;
+  background: light-dark(#F1F5F9, var(--ui-raised));
   color: #3B82F6;
   border-radius: 6px;
   font-size: 13px;
@@ -153,24 +153,24 @@ h1, h2, h3, h4, h5, h6, p {
 }
 
 .forum-hashtag-pill:hover {
-  background: #DBEAFE;
-  color: #1D4ED8;
+  background: light-dark(#DBEAFE, var(--ui-hover));
+  color: light-dark(#1D4ED8, var(--ui-accent-ink));
 }
 
 /* Group workspace: sidebar nav + section tabs (StudyGroupDetail, WorkspaceTabs). */
 .workspace-tabs-strip::-webkit-scrollbar { display: none; }
 .workspace-tab { transition: color 0.15s ease, background-color 0.15s ease; }
-.workspace-tab:hover { color: #0F172A !important; background: #F8FAFC !important; }
+.workspace-tab:hover { color: light-dark(#0F172A, var(--ui-text)) !important; background: light-dark(#F8FAFC, var(--ui-canvas)) !important; }
 .workspace-tab:focus-visible,
 .workspace-icon-button:focus-visible,
 .workspace-nav-item:focus-visible {
-  outline: 2px solid #3B82F6;
+  outline: 2px solid light-dark(#3B82F6, var(--ui-focus));
   outline-offset: -2px;
 }
 .workspace-icon-button { transition: background-color 0.15s ease, color 0.15s ease; }
-.workspace-icon-button:not(:disabled):hover { background: #F1F5F9 !important; color: #0F172A !important; }
+.workspace-icon-button:not(:disabled):hover { background: light-dark(#F1F5F9, var(--ui-raised)) !important; color: light-dark(#0F172A, var(--ui-text)) !important; }
 .workspace-nav-item { transition: background-color 0.15s ease, color 0.15s ease; }
-.workspace-nav-item:not([aria-current="page"]):hover { background: #EEF2F7 !important; color: #0F172A !important; }
+.workspace-nav-item:not([aria-current="page"]):hover { background: light-dark(#EEF2F7, var(--ui-raised)) !important; color: light-dark(#0F172A, var(--ui-text)) !important; }
 @keyframes workspace-live-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 .workspace-live-dot { animation: workspace-live-pulse 1.6s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .workspace-live-dot { animation: none; } }

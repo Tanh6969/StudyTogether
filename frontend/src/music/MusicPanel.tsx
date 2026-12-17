@@ -21,7 +21,7 @@ interface MusicPanelProps {
   resolveName: (user: UserSummary | null | undefined, userId: string) => string;
 }
 
-const T = { bg: '#1E293B', line: '#334155', text: '#E2E8F0', muted: '#94A3B8', accent: '#38BDF8', faint: '#64748B' };
+const T = { bg: '#1E293B', line: '#334155', text: '#E2E8F0', muted: '#94A3B8', accent: '#38BDF8', faint: '#a9bad1' };
 
 const iconButton: CSSProperties = {
   width: 34,

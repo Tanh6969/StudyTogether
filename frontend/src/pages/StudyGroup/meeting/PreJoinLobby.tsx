@@ -1,3 +1,5 @@
+import { ThemeToggle } from '../../../components/ui/ThemeToggle';
+import { StudySelect } from '../../../components/ui/StudySelect';
 import { FramedAvatar } from '../../../components/ui/FramedAvatar';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Mic, MicOff, Video as VideoIcon, VideoOff, Loader2, ArrowLeft, ArrowRight, BookOpen, Info, SlidersHorizontal } from 'lucide-react';
@@ -143,7 +145,7 @@ export function PreJoinLobby({
               <strong>{roomName}</strong>
             </div>
           </div>
-          <div className="prejoin-lobby__bar-action">{workspaceSwitcher}</div>
+          <div className="prejoin-lobby__bar-action">{workspaceSwitcher}<ThemeToggle /></div>
         </div>
       </header>
 
@@ -208,22 +210,18 @@ export function PreJoinLobby({
             {joinError && <p className="prejoin-lobby__alert" role="alert">{joinError}</p>}
 
             <div className="prejoin-lobby__devices">
-              <label className="prejoin-lobby__device">
+              <div className="prejoin-lobby__device">
                 <span><Mic aria-hidden="true" size={16} /> Micro <small>{micStatus}</small></span>
-                <select aria-label="Chọn micro" value={selectedMicId} onChange={(e) => setSelectedMicId(e.target.value)}
-                  disabled={isJoining || microphones.length === 0}>
-                  <option value="">Mặc định hệ thống</option>
-                  {microphones.map((d) => <option key={d.deviceId} value={d.deviceId}>{d.label || `Micro ${d.deviceId.slice(0, 6)}`}</option>)}
-                </select>
-              </label>
-              <label className="prejoin-lobby__device">
+                <StudySelect label="Chọn micro" value={selectedMicId} onChange={setSelectedMicId}
+                  disabled={isJoining || microphones.length === 0}
+                  options={[{ value: '', label: 'Mặc định hệ thống' }, ...microphones.map((d) => ({ value: d.deviceId, label: d.label || ('Micro ' + d.deviceId.slice(0, 6)) }))]} />
+              </div>
+              <div className="prejoin-lobby__device">
                 <span><VideoIcon aria-hidden="true" size={16} /> Camera <small>{camStatus}</small></span>
-                <select aria-label="Chọn camera" value={selectedCameraId} onChange={(e) => setSelectedCameraId(e.target.value)}
-                  disabled={isJoining || cameras.length === 0}>
-                  <option value="">Mặc định hệ thống</option>
-                  {cameras.map((d) => <option key={d.deviceId} value={d.deviceId}>{d.label || `Camera ${d.deviceId.slice(0, 6)}`}</option>)}
-                </select>
-              </label>
+                <StudySelect label="Chọn camera" value={selectedCameraId} onChange={setSelectedCameraId}
+                  disabled={isJoining || cameras.length === 0}
+                  options={[{ value: '', label: 'Mặc định hệ thống' }, ...cameras.map((d) => ({ value: d.deviceId, label: d.label || ('Camera ' + d.deviceId.slice(0, 6)) }))]} />
+              </div>
             </div>
 
             <div className="prejoin-lobby__actions">

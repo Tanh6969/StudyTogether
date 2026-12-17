@@ -1,3 +1,4 @@
+import { DialogSurface } from '../ui/Modal';
 import '../ui/responsive-dialog.css';
 import { useMemo, useState } from 'react';
 import { Crown, Search, X } from 'lucide-react';
@@ -41,32 +42,21 @@ export function OwnerLeaveModal({ groupName, candidates, pending, error, onCance
   const isLastMember = candidates.length === 0;
 
   return (
-    <div
-      role="presentation" className="responsive-dialog-backdrop"
-      onMouseDown={(e) => { if (e.target === e.currentTarget && !pending) onCancel(); }}
-      style={{ position: 'fixed', inset: 0, background: 'rgba(0, 0, 0, 0.4)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 100, padding: 16 }}
-    >
-      <section
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="owner-leave-title" className="responsive-dialog owner-leave-dialog"
-        style={{ background: 'white', borderRadius: 12, width: 'min(460px, 100%)', maxHeight: 'min(640px, 92vh)', display: 'flex', flexDirection: 'column', position: 'relative', boxShadow: '0px 10px 25px rgba(0, 0, 0, 0.1)', fontFamily: 'var(--app-font)' }}
-      >
-        <button
+    <DialogSurface onClose={onCancel} dismissible={!pending} labelledBy="owner-leave-title" className="owner-leave-dialog" style={{ borderRadius: 12, width: 'min(460px, 100%)', display: 'flex', flexDirection: 'column', position: 'relative' }}>        <button
           type="button"
           aria-label="Đóng"
           onClick={() => { if (!pending) onCancel(); }}
           disabled={pending}
-          style={{ position: 'absolute', top: 16, right: 16, background: 'none', border: 'none', cursor: pending ? 'not-allowed' : 'pointer', color: '#64748B' }}
+          style={{ position: 'absolute', top: 16, right: 16, background: 'none', border: 'none', cursor: pending ? 'not-allowed' : 'pointer', color: 'light-dark(#64748B, var(--ui-subtle))' }}
         >
           <X size={18} />
         </button>
 
         <div style={{ padding: '28px 28px 0' }}>
-          <h2 id="owner-leave-title" style={{ fontSize: 18, fontWeight: 600, color: '#0F172A', margin: '0 0 8px', paddingRight: 24 }}>
+          <h2 id="owner-leave-title" style={{ fontSize: 18, fontWeight: 600, color: 'light-dark(#0F172A, var(--ui-text))', margin: '0 0 8px', paddingRight: 24 }}>
             Rời nhóm "{groupName}"
           </h2>
-          <p style={{ fontSize: 14, color: '#475569', lineHeight: 1.5, margin: 0 }}>
+          <p style={{ fontSize: 14, color: 'light-dark(#475569, var(--ui-muted))', lineHeight: 1.5, margin: 0 }}>
             {isLastMember
               ? 'Bạn là thành viên duy nhất của nhóm nên không có ai để nhận quyền trưởng nhóm. Rời nhóm đồng nghĩa với xóa nhóm.'
               : 'Bạn đang là trưởng nhóm. Hãy chọn người sẽ làm trưởng nhóm mới trước khi rời.'}
@@ -76,7 +66,7 @@ export function OwnerLeaveModal({ groupName, candidates, pending, error, onCance
         {!isLastMember && (
           <>
             {candidates.length > 6 && (
-              <label style={{ margin: '16px 28px 0', display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', border: '1px solid #CBD5E1', borderRadius: 8 }}>
+              <label style={{ margin: '16px 28px 0', display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', border: '1px solid light-dark(#CBD5E1, var(--ui-border-strong))', borderRadius: 8 }}>
                 <Search size={15} color="#94A3B8" />
                 <input
                   value={query}
@@ -89,7 +79,7 @@ export function OwnerLeaveModal({ groupName, candidates, pending, error, onCance
             )}
             <div role="radiogroup" aria-label="Trưởng nhóm mới" style={{ margin: '12px 20px 0', overflowY: 'auto', display: 'grid', gap: 4, minHeight: 0 }}>
               {sorted.length === 0 ? (
-                <div style={{ padding: 16, textAlign: 'center', color: '#94A3B8', fontSize: 13 }}>Không tìm thấy thành viên phù hợp.</div>
+                <div style={{ padding: 16, textAlign: 'center', color: 'light-dark(#94A3B8, var(--ui-subtle))', fontSize: 13 }}>Không tìm thấy thành viên phù hợp.</div>
               ) : sorted.map((m) => {
                 const name = getDisplayName(m.user);
                 const checked = m.user_id === selectedId;
@@ -101,11 +91,11 @@ export function OwnerLeaveModal({ groupName, candidates, pending, error, onCance
                     aria-checked={checked}
                     disabled={pending}
                     onClick={() => setSelectedId(m.user_id)}
-                    style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', padding: '10px 8px', border: `1px solid ${checked ? '#00236F' : 'transparent'}`, borderRadius: 10, background: checked ? '#EEF2FF' : 'transparent', cursor: pending ? 'not-allowed' : 'pointer', textAlign: 'left', fontFamily: 'inherit' }}
+                    style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', padding: '10px 8px', border: `1px solid ${checked ? '#00236F' : 'transparent'}`, borderRadius: 10, background: checked ?'light-dark(#EEF2FF, var(--ui-accent-soft))' : 'transparent', cursor: pending ? 'not-allowed' : 'pointer', textAlign: 'left', fontFamily: 'inherit' }}
                   >
                     <FramedAvatar userId={m.user_id} size={34} initials={getAvatarInitials(name)} color={getAvatarColor(name)} avatarUrl={m.user.avatar_url} frame={m.user.avatar_frame ?? null} />
                     <span style={{ flex: 1, minWidth: 0, display: 'grid' }}>
-                      <span style={{ fontSize: 14, fontWeight: 600, color: '#0F172A', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</span>
+                      <span style={{ fontSize: 14, fontWeight: 600, color: 'light-dark(#0F172A, var(--ui-text))', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</span>
                       <span style={{ fontSize: 12, color: m.role === 'moderator' ? '#6D28D9' : '#64748B' }}>{m.role === 'moderator' ? 'Điều hành viên' : 'Thành viên'}</span>
                     </span>
                     <span aria-hidden="true" style={{ width: 18, height: 18, flexShrink: 0, borderRadius: '50%', border: `2px solid ${checked ? '#00236F' : '#CBD5E1'}`, display: 'grid', placeItems: 'center' }}>
@@ -120,13 +110,13 @@ export function OwnerLeaveModal({ groupName, candidates, pending, error, onCance
 
         <div style={{ padding: '16px 28px 28px' }}>
           {selected && (
-            <p style={{ display: 'flex', alignItems: 'flex-start', gap: 8, margin: '0 0 14px', padding: '10px 12px', borderRadius: 8, background: '#FFFBEB', border: '1px solid #FDE68A', color: '#92400E', fontSize: 13, lineHeight: 1.45 }}>
+            <p style={{ display: 'flex', alignItems: 'flex-start', gap: 8, margin: '0 0 14px', padding: '10px 12px', borderRadius: 8, background: 'light-dark(#FFFBEB, var(--ui-warning-soft))', border: '1px solid light-dark(#FDE68A, var(--ui-warning))', color: 'light-dark(#92400E, var(--ui-warning))', fontSize: 13, lineHeight: 1.45 }}>
               <Crown size={15} style={{ flexShrink: 0, marginTop: 2 }} />
               <span><b>{getDisplayName(selected.user)}</b> sẽ trở thành trưởng nhóm. Nếu sau này quay lại, bạn sẽ là thành viên thường.</span>
             </p>
           )}
           {error && (
-            <div role="alert" style={{ background: '#FEF2F2', border: '1px solid #FECACA', borderRadius: 8, padding: 12, color: '#B91C1C', fontSize: 13, marginBottom: 14 }}>
+            <div role="alert" style={{ background: 'light-dark(#FEF2F2, var(--ui-danger-soft))', border: '1px solid light-dark(#FECACA, var(--ui-danger))', borderRadius: 8, padding: 12, color: 'light-dark(#B91C1C, var(--ui-danger))', fontSize: 13, marginBottom: 14 }}>
               {error}
             </div>
           )}
@@ -135,7 +125,7 @@ export function OwnerLeaveModal({ groupName, candidates, pending, error, onCance
               type="button"
               onClick={onCancel}
               disabled={pending}
-              style={{ padding: '10px 16px', borderRadius: 6, backgroundColor: '#F1F5F9', color: '#475569', border: 'none', fontSize: 14, fontWeight: 600, cursor: pending ? 'not-allowed' : 'pointer', fontFamily: 'inherit' }}
+              style={{ padding: '10px 16px', borderRadius: 6, backgroundColor: 'light-dark(#F1F5F9, var(--ui-raised))', color: 'light-dark(#475569, var(--ui-muted))', border: 'none', fontSize: 14, fontWeight: 600, cursor: pending ? 'not-allowed' : 'pointer', fontFamily: 'inherit' }}
             >
               Hủy
             </button>
@@ -153,7 +143,7 @@ export function OwnerLeaveModal({ groupName, candidates, pending, error, onCance
                 <button
                   type="button"
                   onClick={() => setConfirmDelete(true)}
-                  style={{ padding: '10px 16px', borderRadius: 6, backgroundColor: 'white', color: '#DC2626', border: '1px solid #FCA5A5', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}
+                  style={{ padding: '10px 16px', borderRadius: 6, backgroundColor: 'light-dark(white, var(--ui-surface))', color: 'light-dark(#DC2626, var(--ui-danger))', border: '1px solid light-dark(#FCA5A5, var(--ui-danger))', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}
                 >
                   Xóa nhóm
                 </button>
@@ -170,7 +160,6 @@ export function OwnerLeaveModal({ groupName, candidates, pending, error, onCance
             )}
           </div>
         </div>
-      </section>
-    </div>
+    </DialogSurface>
   );
 }

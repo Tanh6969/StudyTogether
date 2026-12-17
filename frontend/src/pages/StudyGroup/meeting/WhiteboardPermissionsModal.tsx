@@ -1,3 +1,4 @@
+import { DialogSurface } from '../../../components/ui/Modal';
 import { FramedAvatar } from '../../../components/ui/FramedAvatar';
 import { getAvatarColor, getAvatarInitials } from '../../../utils/avatarUtils';
 import { useState } from 'react';
@@ -62,27 +63,14 @@ export function WhiteboardPermissionsModal({
   };
 
   return (
-    <div
-      role="presentation"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) close();
-      }}
-      style={{ position: 'fixed', inset: 0, zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, background: 'rgba(2, 6, 23, 0.72)' }}
-    >
-      <section
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="whiteboard-permissions-title"
-        style={{ width: 'min(480px, 100%)', maxHeight: 'min(640px, 90vh)', display: 'flex', flexDirection: 'column', overflow: 'hidden', background: '#1E293B', border: '1px solid #475569', borderRadius: 14, boxShadow: '0 20px 50px rgba(0,0,0,0.35)' }}
-      >
-        <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '18px 20px', borderBottom: '1px solid #334155' }}>
+    <DialogSurface onClose={close} dismissible={!busy} labelledBy="whiteboard-permissions-title" tone="room" className="whiteboard-permissions-dialog" style={{ display: 'flex', flexDirection: 'column', border: '1px solid var(--dialog-border)', borderRadius: 14 }}>        <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '18px 20px', borderBottom: '1px solid #334155' }}>
           <div>
             <h2 id="whiteboard-permissions-title" style={{ margin: 0, color: 'white', fontSize: 16 }}>Quyền trong phòng</h2>
-            <p style={{ margin: '5px 0 0', color: '#94A3B8', fontSize: 12, lineHeight: 1.5 }}>
+            <p style={{ margin: '5px 0 0', color: 'var(--ui-room-muted, #bacbe0)', fontSize: 12, lineHeight: 1.5 }}>
               Cho phép thành viên vẽ bảng và điều khiển slide.{canTransferHost ? ' Bạn cũng có thể trao quyền chủ phòng.' : ''}
             </p>
           </div>
-          <button type="button" onClick={close} disabled={busy} aria-label="Đóng" style={{ display: 'flex', padding: 6, border: 0, borderRadius: 6, background: 'transparent', color: '#94A3B8', cursor: busy ? 'not-allowed' : 'pointer' }}>
+          <button type="button" onClick={close} disabled={busy} aria-label="Đóng" style={{ display: 'flex', padding: 6, border: 0, borderRadius: 6, background: 'transparent', color: 'var(--ui-room-muted, #bacbe0)', cursor: busy ? 'not-allowed' : 'pointer' }}>
             <X size={18} />
           </button>
         </header>
@@ -91,7 +79,7 @@ export function WhiteboardPermissionsModal({
 
         <div style={{ overflowY: 'auto', padding: 12 }}>
           {activeMembers.length === 0 ? (
-            <div style={{ padding: 20, color: '#94A3B8', textAlign: 'center', fontSize: 13 }}>Chưa có thành viên đang ở trong phòng.</div>
+            <div style={{ padding: 20, color: 'var(--ui-room-muted, #bacbe0)', textAlign: 'center', fontSize: 13 }}>Chưa có thành viên đang ở trong phòng.</div>
           ) : activeMembers.map(({ member, rank }) => {
             const isSelf = member.user_id === currentUserId;
             const isEditor = rank === RoomRank.EDITOR;
@@ -114,8 +102,8 @@ export function WhiteboardPermissionsModal({
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11 }}>
                         <span style={{ color: RANK_COLOR[rank], fontWeight: 700 }}>{ROOM_RANK_LABEL[rank]}</span>
-                        <span style={{ color: '#64748B' }}>·</span>
-                        <span style={{ color: alwaysDraws || isEditor ? '#93C5FD' : '#94A3B8' }}>{drawLabel}</span>
+                        <span style={{ color: 'var(--ui-room-muted, #bacbe0)' }}>·</span>
+                        <span style={{ color: alwaysDraws || isEditor ? 'var(--ui-room-accent, #93c5fd)' : 'var(--ui-room-muted, #bacbe0)' }}>{drawLabel}</span>
                       </div>
                     </div>
                   </div>
@@ -164,7 +152,7 @@ export function WhiteboardPermissionsModal({
                         onClick={() => {
                           void onTransferHost(member.user_id).then(() => setConfirmHostUserId(null)).catch(() => undefined);
                         }}
-                        style={{ padding: '6px 10px', border: 0, borderRadius: 6, background: '#CA8A04', color: 'white', fontSize: 11, fontWeight: 700, cursor: busy ? 'not-allowed' : 'pointer' }}
+                        style={{ padding: '6px 10px', border: 0, borderRadius: 6, background: '#f4c353', color: '#27200a', fontSize: 11, fontWeight: 700, cursor: busy ? 'not-allowed' : 'pointer' }}
                       >
                         {isPending ? 'Đang chuyển…' : 'Xác nhận'}
                       </button>
@@ -176,11 +164,10 @@ export function WhiteboardPermissionsModal({
           })}
         </div>
 
-        <footer style={{ display: 'flex', alignItems: 'flex-start', gap: 7, padding: '12px 18px', borderTop: '1px solid #334155', color: '#94A3B8', fontSize: 11, lineHeight: 1.5 }}>
+        <footer style={{ display: 'flex', alignItems: 'flex-start', gap: 7, padding: '12px 18px', borderTop: '1px solid #334155', color: 'var(--ui-room-muted, #bacbe0)', fontSize: 11, lineHeight: 1.5 }}>
           <Users size={14} style={{ flexShrink: 0, marginTop: 1 }} />
           <span>Trưởng nhóm › Chủ phòng › Điều hành viên › Thành viên. Bạn chỉ thay đổi được quyền của người có vai trò thấp hơn mình.</span>
         </footer>
-      </section>
-    </div>
+    </DialogSurface>
   );
 }

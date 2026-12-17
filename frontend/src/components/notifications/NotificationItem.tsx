@@ -34,28 +34,28 @@ function renderIcon(iconName: string, emoji?: string) {
   }
   switch (iconName) {
     case 'heart':
-      return <Heart size={14} fill="#EF4444" color="#EF4444" />;
+      return <Heart size={14} fill="var(--ui-danger)" color="var(--ui-danger)" />;
     case 'comment':
-      return <MessageSquare size={14} color="#3B82F6" />;
+      return <MessageSquare size={14} color="var(--ui-accent-ink)" />;
     case 'reply':
-      return <Reply size={14} color="#8B5CF6" />;
+      return <Reply size={14} color="var(--ui-violet)" />;
     case 'file':
-      return <FileText size={14} color="#10B981" />;
+      return <FileText size={14} color="var(--ui-success)" />;
     case 'flame':
-      return <Flame size={14} color="#F59E0B" />;
+      return <Flame size={14} color="var(--ui-warning)" />;
     case 'users':
-      return <Users size={14} color="#6366F1" />;
+      return <Users size={14} color="var(--ui-violet)" />;
     case 'sun':
-      return <Sun size={14} color="#F59E0B" />;
+      return <Sun size={14} color="var(--ui-warning)" />;
     case 'clock':
-      return <Clock size={14} color="#EC4899" />;
+      return <Clock size={14} color="var(--ui-violet)" />;
     case 'alert':
-      return <AlertTriangle size={14} color="#EF4444" />;
+      return <AlertTriangle size={14} color="var(--ui-danger)" />;
     case 'invite':
-      return <UserPlus size={14} color="#10B981" />;
+      return <UserPlus size={14} color="var(--ui-success)" />;
     case 'message':
     default:
-      return <Mail size={14} color="#3B82F6" />;
+      return <Mail size={14} color="var(--ui-accent-ink)" />;
   }
 }
 
@@ -126,7 +126,7 @@ export const NotificationItem: React.FC<NotificationItemProps> = memo(({ item, o
         minHeight: 60,
         borderRadius: 8,
         cursor: 'pointer',
-        backgroundColor: isHovered ? '#F2F3F5' : 'transparent',
+        backgroundColor: isHovered ? 'var(--ui-raised, #F2F3F5)' : 'transparent',
         transition: 'background-color 0.15s ease',
         position: 'relative',
         flexShrink: 0,
@@ -146,8 +146,8 @@ export const NotificationItem: React.FC<NotificationItemProps> = memo(({ item, o
             width: 22,
             height: 22,
             borderRadius: '50%',
-            backgroundColor: 'white',
-            border: '2px solid #ffffff',
+            backgroundColor: 'var(--ui-surface, #fff)',
+            border: '2px solid var(--ui-surface, #fff)',
             boxShadow: '0 1px 3px rgba(0,0,0,0.18)',
             display: 'flex',
             alignItems: 'center',
@@ -161,17 +161,16 @@ export const NotificationItem: React.FC<NotificationItemProps> = memo(({ item, o
 
       {/* Content */}
       <div style={{ flex: 1, minWidth: 0, paddingRight: item.is_read ? 0 : 8 }}>
-        <div
-          style={{
-            fontSize: 14,
-            lineHeight: '20px',
-            wordBreak: 'break-word',
+        <a href={formatted.targetLink} className="notification-entry__activate"
+          onClick={(event) => {
+            event.stopPropagation();
+            if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) handleClick(event);
           }}
-        >
+          style={{ fontSize: 14, lineHeight: '20px', overflowWrap: 'anywhere' }}>
           <span
             style={{
               fontWeight: item.is_read ? 600 : 700,
-              color: item.is_read ? '#65676B' : '#050505',
+              color: item.is_read ? 'var(--ui-muted, #65676B)' : 'var(--ui-text, #050505)',
             }}
           >
             {formatted.actorName}
@@ -179,20 +178,20 @@ export const NotificationItem: React.FC<NotificationItemProps> = memo(({ item, o
           <span
             style={{
               fontWeight: item.is_read ? 400 : 500,
-              color: item.is_read ? '#65676B' : '#050505',
+              color: item.is_read ? 'var(--ui-muted, #65676B)' : 'var(--ui-text, #050505)',
             }}
           >
             {formatted.previewText}
           </span>
-        </div>
+        </a>
 
         {/* Action Buttons for Invitations */}
         {item.invitation_id && (
-          <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
             {actionDone === 'accepted' ? (
-              <span style={{ fontSize: 12, fontWeight: 600, color: '#10B981' }}>✓ Đã tham gia</span>
+              <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--ui-success)' }}>✓ Đã tham gia</span>
             ) : actionDone === 'declined' ? (
-              <span style={{ fontSize: 12, fontWeight: 600, color: '#64748B' }}>Đã từ chối</span>
+              <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--ui-muted, #64748B)' }}>Đã từ chối</span>
             ) : (
               <>
                 <button
@@ -200,9 +199,9 @@ export const NotificationItem: React.FC<NotificationItemProps> = memo(({ item, o
                   disabled={isBusy}
                   style={{
                     padding: '4px 10px',
-                    background: 'white',
-                    color: '#64748B',
-                    border: '1px solid #CBD5E1',
+                    background: 'var(--ui-surface, #fff)',
+                    color: 'var(--ui-muted, #64748B)',
+                    border: '1px solid var(--ui-border, #CBD5E1)',
                     borderRadius: 6,
                     fontSize: 12,
                     fontWeight: 600,
@@ -219,8 +218,8 @@ export const NotificationItem: React.FC<NotificationItemProps> = memo(({ item, o
                   disabled={isBusy}
                   style={{
                     padding: '4px 10px',
-                    background: '#1877F2',
-                    color: 'white',
+                    background: 'var(--ui-accent, #00236f)',
+                    color: 'var(--ui-accent-text, #fff)',
                     border: 'none',
                     borderRadius: 6,
                     fontSize: 12,
@@ -241,7 +240,7 @@ export const NotificationItem: React.FC<NotificationItemProps> = memo(({ item, o
         <div
           style={{
             fontSize: 12,
-            color: item.is_read ? '#8A8D91' : '#1877F2',
+            color: item.is_read ? 'var(--ui-muted, #64748B)' : 'var(--ui-accent, #00236f)',
             fontWeight: item.is_read ? 400 : 600,
             marginTop: 4,
           }}
@@ -257,7 +256,7 @@ export const NotificationItem: React.FC<NotificationItemProps> = memo(({ item, o
             width: 12,
             height: 12,
             borderRadius: '50%',
-            backgroundColor: '#1877F2',
+            backgroundColor: 'var(--ui-accent)',
             flexShrink: 0,
             alignSelf: 'center',
           }}

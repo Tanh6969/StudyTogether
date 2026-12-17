@@ -8,18 +8,18 @@ import { playCheer } from '../../utils/cheerSounds';
 import { FramedAvatar } from '../ui/FramedAvatar';
 import { SettingsSection } from './SettingsSection';
 
-const GROUP_LABEL = 'm-0 mb-2.5 text-[13px] font-semibold uppercase tracking-wide text-slate-500';
+const GROUP_LABEL = 'm-0 mb-2.5 text-[13px] font-semibold uppercase tracking-wide text-[var(--ui-muted)]';
 
 /** Frame tile: dark "stage" on top (most frames are designed to glow), name + unlock rule under it. */
 function tileClasses(selected: boolean, locked: boolean) {
   return [
     'relative flex flex-col overflow-hidden rounded-xl border-[1.5px] p-0 text-left transition',
-    selected ? 'border-[#00236F] bg-[#EEF3FF]' : 'border-slate-200 bg-white',
-    locked ? 'cursor-not-allowed text-slate-400' : 'cursor-pointer text-[#0B1C30] hover:border-[#00236F]/50',
+    selected ? 'border-[var(--ui-accent)] bg-[var(--ui-accent-soft)]' : 'border-[var(--ui-border)] bg-[var(--ui-surface)]',
+    locked ? 'cursor-not-allowed text-[var(--ui-muted)]' : 'cursor-pointer text-[var(--ui-text)] hover:border-[var(--ui-focus)]',
   ].join(' ');
 }
 
-const CORNER_BADGE = 'absolute right-2 top-2 grid h-5.5 w-5.5 place-items-center rounded-md text-white';
+const CORNER_BADGE = 'absolute right-2 top-2 grid h-5.5 w-5.5 place-items-center rounded-md';
 
 export function RewardsSection() {
   const { currentUser } = useAuth();
@@ -64,9 +64,9 @@ export function RewardsSection() {
       description="Khung viền mở bằng thành tựu của bạn và chuỗi tuần của nhóm. Kiểu cổ vũ mở theo chuỗi nhóm."
       className="rewards-section"
     >
-      {error && <p role="alert" className="m-0 mb-4 rounded-lg bg-red-50 px-3 py-2.5 text-sm text-red-700">{error}</p>}
+      {error && <p role="alert" className="m-0 mb-4 rounded-lg bg-[var(--ui-danger-soft)] px-3 py-2.5 text-sm text-[var(--ui-danger)]">{error}</p>}
       {mine && mine.just_unlocked.length > 0 && (
-        <p role="status" className="m-0 mb-4 rounded-lg bg-emerald-50 px-3 py-2.5 text-sm text-emerald-700">
+        <p role="status" className="m-0 mb-4 rounded-lg bg-[var(--ui-success-soft)] px-3 py-2.5 text-sm text-[var(--ui-success)]">
           Bạn vừa mở khóa: <b>{mine.just_unlocked.map(rewardLabel).join(', ')}</b>.
         </p>
       )}
@@ -76,11 +76,11 @@ export function RewardsSection() {
         <button type="button" onClick={() => void save({ avatar_frame: null })} disabled={!mine || saving} aria-label="Không viền" aria-pressed={!!mine && !mine.avatar_frame} className={tileClasses(!mine?.avatar_frame, false)}>
           <span className="relative grid h-22 w-full place-items-center bg-slate-900 sm:h-24">
             <FramedAvatar size={52} {...avatar} frame={null} />
-            {mine && !mine.avatar_frame && <span className={`${CORNER_BADGE} bg-[#00236F]`}><Check size={13} /></span>}
+            {mine && !mine.avatar_frame && <span className={`${CORNER_BADGE} bg-[var(--ui-accent)] text-[var(--ui-accent-text)]`}><Check size={13} /></span>}
           </span>
           <span className="flex flex-col gap-0.5 px-2.5 py-2">
             <span className="text-[13px] font-semibold">Không viền</span>
-            <span className="text-xs text-slate-500">Mặc định</span>
+            <span className="text-xs text-[var(--ui-muted)]">Mặc định</span>
           </span>
         </button>
         {FRAMES.map((frame) => {
@@ -100,12 +100,12 @@ export function RewardsSection() {
             >
               <span className={`relative grid h-22 w-full place-items-center sm:h-24 ${locked ? 'bg-slate-800' : 'bg-slate-900'}`}>
                 <FramedAvatar size={52} {...avatar} frame={frame.id} />
-                {locked && <span className={`${CORNER_BADGE} bg-slate-900`}><Lock size={12} /></span>}
-                {selected && <span className={`${CORNER_BADGE} bg-[#00236F]`}><Check size={13} /></span>}
+                {locked && <span className={`${CORNER_BADGE} bg-slate-900 text-white`}><Lock size={12} /></span>}
+                {selected && <span className={`${CORNER_BADGE} bg-[var(--ui-accent)] text-[var(--ui-accent-text)]`}><Check size={13} /></span>}
               </span>
               <span className="flex flex-col gap-0.5 px-2.5 py-2">
-                <span className="text-[13px] font-semibold text-[#0B1C30]">{frame.label}</span>
-                <span className={`text-xs leading-4 ${locked ? 'text-slate-400' : 'text-slate-500'}`}>
+                <span className="text-[13px] font-semibold text-[var(--ui-text)]">{frame.label}</span>
+                <span className={`text-xs leading-4 ${locked ? 'text-[var(--ui-muted)]' : 'text-[var(--ui-muted)]'}`}>
                   {unlockText(frame.unlock)}
                   {progress && <span className="tabular-nums"> · {progress}</span>}
                 </span>
@@ -124,7 +124,7 @@ export function RewardsSection() {
           return (
             <li
               key={cheer.id}
-              className={`flex items-center gap-2.5 rounded-xl border-[1.5px] px-2.5 py-2 ${selected ? 'border-[#00236F] bg-[#EEF3FF]' : 'border-slate-200 bg-white'} ${locked ? 'text-slate-400' : 'text-[#0B1C30]'}`}
+              className={`flex items-center gap-2.5 rounded-xl border-[1.5px] px-2.5 py-2 ${selected ? 'border-[var(--ui-accent)] bg-[var(--ui-accent-soft)]' : 'border-[var(--ui-border)] bg-[var(--ui-surface)]'} ${locked ? 'text-[var(--ui-muted)]' : 'text-[var(--ui-text)]'}`}
             >
               <button
                 type="button"
@@ -133,12 +133,12 @@ export function RewardsSection() {
                 aria-disabled={locked || saving}
                 className={`flex min-w-0 flex-1 items-center gap-2.5 border-none bg-transparent p-0 text-left text-sm text-inherit ${locked ? 'cursor-not-allowed' : 'cursor-pointer'}`}
               >
-                <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${selected ? 'bg-[#00236F] text-white' : 'bg-slate-100'}`}>
+                <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${selected ? 'bg-[var(--ui-accent)] text-[var(--ui-accent-text)]' : 'bg-[var(--ui-raised)]'}`}>
                   <Icon size={16} />
                 </span>
                 <span className="flex min-w-0 flex-col">
                   <span className="font-semibold">{cheer.label}</span>
-                  <span className={`truncate text-xs ${locked ? 'text-slate-400' : 'text-slate-500'}`}>{locked ? unlockText(cheer.unlock) : cheer.hint}</span>
+                  <span className={`truncate text-xs ${locked ? 'text-[var(--ui-muted)]' : 'text-[var(--ui-muted)]'}`}>{locked ? unlockText(cheer.unlock) : cheer.hint}</span>
                 </span>
               </button>
               {locked && <Lock size={14} aria-hidden className="shrink-0" />}
@@ -147,7 +147,7 @@ export function RewardsSection() {
                 onClick={() => playCheer(cheer.id)}
                 aria-label={`Nghe thử ${cheer.label}`}
                 title="Nghe thử"
-                className="grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-lg border border-slate-200 bg-white text-[#00236F] hover:bg-slate-50"
+                className="grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-lg border border-[var(--ui-border)] bg-[var(--ui-surface)] text-[var(--ui-accent-ink)] hover:bg-[var(--ui-hover)]"
               >
                 <Volume2 size={15} />
               </button>

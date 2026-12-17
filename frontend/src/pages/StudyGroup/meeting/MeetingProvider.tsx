@@ -214,21 +214,7 @@ export function MeetingProvider({
         <RoomAudioRenderer />
         <StartAudio
           label="Bấm để bật âm thanh cuộc gọi"
-          style={{
-            position: 'fixed',
-            top: 76,
-            left: '50%',
-            transform: 'translateX(-50%)',
-            zIndex: 50,
-            background: '#2563EB',
-            color: 'white',
-            border: 'none',
-            padding: '8px 16px',
-            borderRadius: 8,
-            fontSize: 13,
-            fontWeight: 600,
-            cursor: 'pointer',
-          }}
+          className="ui-call-start-audio"
         />
         {children}
       </LiveKitRoom>

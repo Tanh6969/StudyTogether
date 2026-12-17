@@ -168,18 +168,18 @@ describe('InviteModal', () => {
     it('replaces the code after confirmation', async () => {
       mockedGetGroupJoinCode.mockResolvedValue({ code: 'N4ND8RJ' });
       mockedRotateGroupJoinCode.mockResolvedValue({ code: 'DVEPU7M' });
-      vi.spyOn(window, 'confirm').mockReturnValue(true);
       renderModal({ groupId: 'group-1' });
       fireEvent.click(await screen.findByText('Đổi mã'));
+      fireEvent.click(await screen.findByRole('button', { name: 'Xác nhận' }));
       expect(await screen.findByText('DVEPU7M')).toBeInTheDocument();
     });
 
     it('turns the code off after confirmation', async () => {
       mockedGetGroupJoinCode.mockResolvedValue({ code: 'N4ND8RJ' });
       mockedDisableGroupJoinCode.mockResolvedValue(undefined);
-      vi.spyOn(window, 'confirm').mockReturnValue(true);
       renderModal({ groupId: 'group-1' });
       fireEvent.click(await screen.findByText('Tắt mã'));
+      fireEvent.click(await screen.findByRole('button', { name: 'Xác nhận' }));
       expect(await screen.findByText('Tạo mã nhóm')).toBeInTheDocument();
       expect(mockedDisableGroupJoinCode).toHaveBeenCalledWith('group-1');
     });
