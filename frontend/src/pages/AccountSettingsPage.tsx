@@ -235,7 +235,7 @@ export function AccountSettingsPage() {
           <p className="m-0 mt-0.5 text-[13px] text-[#444651] sm:text-sm">Quản lý hồ sơ, thông báo, phần thưởng và bảo mật.</p>
         </div>
 
-        <div className="grid grid-cols-1 items-start gap-4 sm:gap-5 lg:grid-cols-[264px_minmax(0,1fr)] lg:gap-8">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-4 sm:gap-5 lg:grid-cols-[264px_minmax(0,1fr)] lg:gap-8">
           {/* Left column (desktop): profile summary + section nav, sticky while scrolling.
               Below 1024px `contents` lets the summary and the chip nav sit directly in the
               single-column grid, so the chip nav can stick to the top of the page. */}
@@ -288,9 +288,9 @@ export function AccountSettingsPage() {
             {/* Section nav */}
             <nav
               aria-label="Mục cài đặt"
-              className="sticky top-14 z-30 -mx-4 bg-slate-50/95 px-4 py-2 backdrop-blur sm:top-16 sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:rounded-xl lg:border lg:border-slate-200 lg:bg-white lg:p-2 lg:backdrop-blur-none"
+              className="min-w-0 py-2 lg:rounded-xl lg:border lg:border-slate-200 lg:bg-white lg:p-2"
             >
-              <ul className="m-0 flex list-none gap-2 overflow-x-auto p-0 [scrollbar-width:none] lg:flex-col lg:gap-0.5 [&::-webkit-scrollbar]:hidden">
+              <ul className="m-0 flex min-w-0 list-none flex-wrap gap-2 p-0 lg:flex-col lg:gap-0.5">
                 {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
                   const active = activeSection === id;
                   return (
@@ -325,7 +325,7 @@ export function AccountSettingsPage() {
             <SettingsSection id="profile" icon={UserRound} title="Thông tin cá nhân" description="Tên và thông tin hiển thị với các thành viên khác.">
               <form
                 onSubmit={(e) => { e.preventDefault(); void save(); }}
-                className="grid grid-cols-1 gap-4 sm:grid-cols-2"
+                className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2"
               >
                 <label className={SETTINGS_LABEL}>
                   Họ và tên
@@ -343,11 +343,11 @@ export function AccountSettingsPage() {
                     <Lock size={15} aria-hidden className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" />
                   </div>
                 </label>
-                <label className={`${SETTINGS_LABEL} sm:col-span-2`}>
+                <label className={`${SETTINGS_LABEL} md:col-span-2`}>
                   Trường đại học / Tổ chức
                   <input value={organization} onChange={(e) => { setOrganization(e.target.value); markEdited(); }} placeholder="VD: Đại học Bách khoa Hà Nội" className={`${SETTINGS_INPUT} font-normal`} />
                 </label>
-                <label className={`${SETTINGS_LABEL} sm:col-span-2`}>
+                <label className={`${SETTINGS_LABEL} md:col-span-2`}>
                   <span className="flex items-baseline justify-between">
                     Mô tả
                     <span className="text-xs font-normal tabular-nums text-slate-400">{bio.length}/{BIO_MAX}</span>
@@ -363,7 +363,7 @@ export function AccountSettingsPage() {
                 </label>
 
                 {/* Actions: full-width stacked on phones, right-aligned row from 640px. */}
-                <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:col-span-2 sm:flex-row sm:items-center sm:justify-end sm:gap-3">
+                <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 md:col-span-2 sm:flex-row sm:items-center sm:justify-end sm:gap-3">
                   <span
                     role="status"
                     className={`text-center text-[13px] sm:mr-auto sm:text-left ${saveState === 'error' ? 'text-red-600' : 'text-green-700'}`}
@@ -408,8 +408,8 @@ export function AccountSettingsPage() {
                   <p className="m-0 text-sm text-[#444651]">Vui lòng dùng mật khẩu mới trong lần đăng nhập tiếp theo.</p>
                 </div>
               ) : (
-                <form onSubmit={(e) => void handleChangePassword(e)} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div className="sm:col-span-2 sm:max-w-[calc(50%-0.5rem)]">
+                <form onSubmit={(e) => void handleChangePassword(e)} className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2">
+                  <div className="md:col-span-2 sm:max-w-[calc(50%-0.5rem)]">
                     <PasswordField
                       label="Mật khẩu hiện tại"
                       value={currentPassword}
@@ -452,12 +452,12 @@ export function AccountSettingsPage() {
                   </PasswordField>
 
                   {pwError && (
-                    <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700 sm:col-span-2">
+                    <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700 md:col-span-2">
                       {pwError}
                     </div>
                   )}
 
-                  <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:col-span-2 sm:flex-row sm:justify-end sm:gap-3">
+                  <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 md:col-span-2 sm:flex-row sm:justify-end sm:gap-3">
                     <button type="button" onClick={togglePwSection} className={SETTINGS_BTN_SECONDARY}>Hủy</button>
                     <button type="submit" disabled={pwSubmitting} className={SETTINGS_BTN_PRIMARY}>
                       {pwSubmitting ? 'Đang xác thực...' : 'Lưu mật khẩu mới'}

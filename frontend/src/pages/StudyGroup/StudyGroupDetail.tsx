@@ -40,8 +40,11 @@ import { useGroupResources } from '../../hooks/useGroupResources';
 import { useLiveCollectionRefresh } from '../../hooks/useLiveCollectionRefresh';
 import { useGroupNotes } from '../../hooks/useGroupNotes';
 import { NotesStackPanel } from './NotesStackPanel';
+import './groupWorkspace.css';
 import { TaskFlowBoard } from './TaskFlowBoard';
 import { WorkspaceTabs, HeaderIconButton } from '../../components/groups/WorkspaceTabs';
+import { rememberWorkspace } from '../../lib/workspaceNavigation';
+import { ResourceFileIcon } from '../../components/groups/ResourceFileIcon';
 import { ApiError } from '../../lib/apiClient';
 import { deleteGroup, getGroup, getMyMemberships, listGroupMembers, leaveGroup, leaveGroupAsOwner, removeMember, updateMemberRole } from '../../lib/group.api';
 import { InviteModal } from '../../components/invitations/InviteModal';
@@ -122,10 +125,11 @@ export function StudyGroupDetail() {
   // Dynamic States
   const [activeChannel, setActiveChannel] = useState('');
   const [chatInput, setChatInput] = useState('');
-  const [mainView, setMainView] = useState<'chat' | 'rooms' | 'documents' | 'tasks'>('tasks');
+  const [mainView, setMainView] = useState<'chat' | 'rooms' | 'documents' | 'tasks'>('rooms');
 
   // Group Settings & Dropdown Menu States
   const [showGroupMenu, setShowGroupMenu] = useState(false);
+  const [groupNavExpanded, setGroupNavExpanded] = useState(false);
 
   // Group Notes: shared content maintained by the Group Owner/Moderator (real, group-scoped,
   // persisted via backend -- see note_router.py). Displayed as a paper stack (see
@@ -418,6 +422,12 @@ export function StudyGroupDetail() {
 
   const activeMembers = groupMembers.filter((m) => m.status === 'active');
   const isActiveMember = !!currentUserId && activeMembers.some((m) => m.user_id === currentUserId);
+  const loadedGroupId = group?.id;
+  useEffect(() => {
+    if (loadedGroupId && loadedGroupId === groupId && isActiveMember && !isMembersLoading && !listErrors.members) {
+      rememberWorkspace(currentUserId, loadedGroupId);
+    }
+  }, [currentUserId, loadedGroupId, groupId, isActiveMember, isMembersLoading, listErrors.members]);
   const ownMembership = groupMembers.find((m) => m.user_id === currentUserId);
   const isOwner = !!group && isActiveMember && group.owner_id === currentUserId;
   // Backend rule (POST /channels/ and POST /study-rooms/, both via is_group_manager): only
@@ -931,7 +941,7 @@ export function StudyGroupDetail() {
     { key: 'documents' as const, label: 'Tài liệu', icon: FileText, meta: resourcesLoading ? null : countBadge(resources.length) },
   ];
 
-  const headerMenuStyle: React.CSSProperties = {position: 'absolute', top: 'calc(100% + 6px)', right: 0, zIndex: 60, minWidth: 180, padding: 6, background: 'white', borderRadius: 10, border: '1px solid #E2E8F0', boxShadow: '0 10px 25px -5px rgba(15,23,42,0.15), 0 8px 10px -6px rgba(15,23,42,0.1)'};
+  const headerMenuStyle: React.CSSProperties = {position: 'absolute', top: 'calc(100% + 6px)', right: 0, zIndex: 60, inlineSize: 'min(14rem, calc(100vw - 2rem))', maxHeight: 'min(55dvh, 18rem)', overflowY: 'auto', padding: 6, background: 'white', borderRadius: 10, border: '1px solid #E2E8F0', boxShadow: '0 10px 25px -5px rgba(15,23,42,0.15), 0 8px 10px -6px rgba(15,23,42,0.1)'};
   const headerMenuItemStyle = (danger = false): React.CSSProperties => ({width: '100%', padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 10, border: 'none', borderRadius: 6, background: 'transparent', color: danger ? '#DC2626' : '#0F172A', fontSize: 13, fontWeight: 500, cursor: 'pointer', textAlign: 'left'});
 
   const handleJoinRoom = (roomId: string) => {
@@ -1174,16 +1184,15 @@ export function StudyGroupDetail() {
   }
 
   return (
-    <div style={{display: 'flex', flexDirection: 'column', height: 'calc(100vh - 64px)', width: '100%', overflow: 'hidden'}}>
+    <div className="group-workspace">
         {/* Main Content - Discord-like 3-pane layout */}
-        <div style={{display: 'flex', flex: 1, overflow: 'hidden', background: 'white', width: '100%'}}>
+        <div className="group-workspace-grid" data-member-panel={isMemberPanelVisible}>
 
             {/* Left Sidebar - Channels & Rooms */}
-            <div style={{width: 280, flexShrink: 0, display: 'flex', flexDirection: 'column', background: '#F8FAFC', borderRight: '1px solid #E2E8F0'}}>
+            <div className="group-workspace__sidebar">
                 {/* Group Info Header with Discord-style Menu */}
                 <div style={{position: 'relative', borderBottom: '1px solid #E2E8F0'}}>
-                    <div
-                        onClick={() => setShowGroupMenu(!showGroupMenu)}
+                    <button type="button" className="group-workspace__group-toggle" aria-expanded={showGroupMenu} onClick={() => setShowGroupMenu(!showGroupMenu)}
                         style={{
                             padding: '16px',
                             cursor: 'pointer',
@@ -1200,7 +1209,7 @@ export function StudyGroupDetail() {
                     >
                         <div style={{flex: 1, minWidth: 0, paddingRight: 8}}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                                <div style={{color: group.background_url ? '#FFFFFF' : '#0B1C30', fontSize: 16, fontFamily: 'Inter', fontWeight: '700', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'}}>
+                                <div style={{color: group.background_url ? '#FFFFFF' : '#0B1C30', fontSize: 16, fontFamily: 'Inter', fontWeight: '700', overflowWrap: 'anywhere', minWidth: 0}}>
                                     {group.name}
                                 </div>
                                 {(() => {
@@ -1227,7 +1236,7 @@ export function StudyGroupDetail() {
                             </div>
                         </div>
                         <ChevronDown size={18} color={group.background_url ? '#FFFFFF' : '#64748B'} style={{transform: showGroupMenu ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s'}} />
-                    </div>
+                    </button>
 
                     {/* Discord-style Dropdown Menu */}
                     {showGroupMenu && (
@@ -1303,7 +1312,14 @@ export function StudyGroupDetail() {
                 )}
 
                 {/* Workspace navigation with channels and rooms nested underneath. */}
-                <nav aria-label="Không gian nhóm" style={{flex: 1, overflowY: 'auto', padding: '12px 8px', display: 'flex', flexDirection: 'column', gap: 2}}>
+                <button type="button" className="group-workspace__nav-toggle" aria-expanded={groupNavExpanded} aria-controls="group-workspace-navigation"
+                    onClick={() => setGroupNavExpanded(value => !value)}>
+                    <span>Không gian nhóm · {workspaceNav.find(item => item.key === mainView)?.label}</span>
+                    <ChevronDown size={18} aria-hidden="true" />
+                </button>
+                <nav id="group-workspace-navigation" className="group-workspace__nav" data-expanded={groupNavExpanded} onClick={event => {
+                    if (event.target instanceof Element && event.target.closest('button')) setGroupNavExpanded(false);
+                }} aria-label="Không gian nhóm" style={{flex: 1, overflowY: 'auto', padding: '12px 8px', display: 'flex', flexDirection: 'column', gap: 2}}>
                     <div style={{padding: '4px 12px 8px', color: '#94A3B8', fontSize: 11, fontWeight: 700, letterSpacing: 0.4, textTransform: 'uppercase'}}>Không gian nhóm</div>
                     {workspaceNav.map(item => {
                         const isActive = mainView === item.key;
@@ -1322,8 +1338,8 @@ export function StudyGroupDetail() {
                                 <span style={{flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}}>{item.label}</span>
                                 {item.meta}
                             </button>
-                            {item.key === 'chat' && channels.map(channel => <button key={channel.id} type="button" title={channel.description || channel.name} onClick={() => { setMainView('chat'); setActiveChannel(channel.id); setOpenHeaderMenu(null); }} style={{width:'100%',minHeight:34,padding:'0 10px 0 38px',display:'flex',alignItems:'center',gap:8,border:0,borderRadius:7,background:mainView==='chat'&&activeChannel===channel.id?'#E2E8F0':'transparent',color:mainView==='chat'&&activeChannel===channel.id?'#0F172A':'#64748B',fontSize:13,cursor:'pointer',textAlign:'left'}}>{channel.is_private ? <Lock size={14}/> : <Hash size={14}/>}<span style={{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{channel.name}</span></button>)}
-                            {item.key === 'rooms' && openRooms.map(room => <button key={room.id} type="button" title={room.name} onClick={() => { setMainView('rooms'); setActiveRoomId(room.id); setOpenHeaderMenu(null); }} style={{width:'100%',minHeight:34,padding:'0 10px 0 38px',display:'flex',alignItems:'center',gap:8,border:0,borderRadius:7,background:mainView==='rooms'&&activeRoom?.id===room.id?'#E2E8F0':'transparent',color:mainView==='rooms'&&activeRoom?.id===room.id?'#0F172A':'#64748B',fontSize:13,cursor:'pointer',textAlign:'left'}}><Video size={14}/><span style={{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',flex:1}}>{room.name}</span>{(peopleInRoom(room) ?? 0)>0&&<span title={`${peopleInRoom(room)} người đang học`} style={{width:7,height:7,borderRadius:'50%',background:'#10B981'}}/>}</button>)}
+                            {item.key === 'chat' && channels.map(channel => <button key={channel.id} type="button" title={channel.description || channel.name} onClick={() => { setMainView('chat'); setActiveChannel(channel.id); setOpenHeaderMenu(null); }} style={{width:'100%',minHeight:34,padding:'0 10px 0 38px',display:'flex',alignItems:'center',gap:8,border:0,borderRadius:7,background:mainView==='chat'&&activeChannel===channel.id?'#E2E8F0':'transparent',color:mainView==='chat'&&activeChannel===channel.id?'#0F172A':'#64748B',fontSize:13,cursor:'pointer',textAlign:'left'}}>{channel.is_private ? <Lock size={14}/> : <Hash size={14}/>}<span style={{overflowWrap:'anywhere',minWidth:0}}>{channel.name}</span></button>)}
+                            {item.key === 'rooms' && openRooms.map(room => <button key={room.id} type="button" title={room.name} onClick={() => { setMainView('rooms'); setActiveRoomId(room.id); setOpenHeaderMenu(null); }} style={{width:'100%',minHeight:34,padding:'0 10px 0 38px',display:'flex',alignItems:'center',gap:8,border:0,borderRadius:7,background:mainView==='rooms'&&activeRoom?.id===room.id?'#E2E8F0':'transparent',color:mainView==='rooms'&&activeRoom?.id===room.id?'#0F172A':'#64748B',fontSize:13,cursor:'pointer',textAlign:'left'}}><Video size={14}/><span style={{overflowWrap:'anywhere',minWidth:0,flex:1}}>{room.name}</span>{(peopleInRoom(room) ?? 0)>0&&<span title={`${peopleInRoom(room)} người đang học`} style={{width:7,height:7,borderRadius:'50%',background:'#10B981'}}/>}</button>)}
                           </div>
                         );
                     })}
@@ -1337,8 +1353,10 @@ export function StudyGroupDetail() {
                 />
             </div>
 
+            {/* Center - Main Area */}
+            <div className="group-workspace__body">
             {failedLists.length > 0 && (
-                <div role="alert" style={{position: 'fixed', top: 84, left: '50%', transform: 'translateX(-50%)', zIndex: 60, display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', background: '#FEF2F2', border: '1px solid #FECACA', borderRadius: 10, color: '#B91C1C', fontSize: 13, boxShadow: '0 6px 20px rgba(0,0,0,0.08)'}}>
+                <div role="alert" className="group-workspace__alert">
                     <span>
                         Không tải được {failedLists.map((k) => ({ channels: 'danh sách kênh', rooms: 'danh sách phòng học', members: 'danh sách thành viên' })[k]).join(', ')}.
                     </span>
@@ -1347,8 +1365,6 @@ export function StudyGroupDetail() {
                     </button>
                 </div>
             )}
-
-            {/* Center - Main Area */}
             {mainView === 'chat' ? (
                 <div style={{flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', background: 'white'}}>
 
@@ -1386,7 +1402,7 @@ export function StudyGroupDetail() {
                     />
 
                     {/* Messages List */}
-                    <div style={{flex: 1, overflowY: 'auto', padding: '24px', display: 'flex', flexDirection: 'column', gap: 20}}>
+                    <div className="group-workspace__chat-log">
 
                         {!activeChannelObj ? (
                             <div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', margin: '32px 0', color: '#94A3B8'}}>
@@ -1489,7 +1505,7 @@ export function StudyGroupDetail() {
                     </div>
 
                     {/* Chat Input */}
-                    <div style={{padding: '0 24px 24px 24px'}}>
+                    <div className="group-workspace__composer">
                         {messageBan && (
                             <div style={{marginBottom: 8}}>
                                 <RestrictionBanner ban={messageBan} actionLabel="nhắn tin" />
@@ -1531,7 +1547,7 @@ export function StudyGroupDetail() {
                                 onKeyDown={handleKeyPress}
                                 disabled={!activeChannelObj?.conversation_id || isSendingMessage || !!messageBan}
                                 placeholder={messageBan ? 'Bạn đang bị hạn chế nhắn tin...' : activeChannelObj ? `Nhắn tin cho #${activeChannelObj.name}...` : 'Chọn một kênh để bắt đầu'}
-                                style={{border: 'none', background: 'transparent', flex: 1, outline: 'none', fontSize: 15, color: '#0F172A'}}
+                                style={{border: 'none', background: 'transparent', flex: 1, minWidth: 0, outline: 'none', fontSize: 15, color: '#0F172A'}}
                             />
                             <button
                                 onClick={handleSendMessage}
@@ -1545,6 +1561,20 @@ export function StudyGroupDetail() {
                 </div>
             ) : mainView === 'rooms' ? (
                 <div style={{flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', background: '#F8FAFC'}}>
+                    {activeRoom && !isRoomsLoading && (
+                        <header className="group-workspace__room-bar" aria-label="Phòng học đang chọn">
+                            <div className="group-workspace__room-heading">
+                                <span><Video size={16} aria-hidden="true" /> {isActiveRoomLive ? 'Đang có người học' : 'Phòng học'}{activeRoom.is_private ? ' · Phòng ẩn' : ''}</span>
+                                <h2>{activeRoom.name}</h2>
+                            </div>
+                            <button type="button" className="group-workspace__join-room"
+                                onPointerEnter={preloadStudyRoomPage} onFocus={preloadStudyRoomPage}
+                                onClick={() => handleJoinRoom(activeRoom.id)}>
+                                <Video size={18} aria-hidden="true" /> {isActiveRoomLive ? 'Vào học cùng mọi người' : 'Vào phòng'}
+                            </button>
+                        </header>
+                    )}
+                    <div className="group-workspace__room-scroll">
                     <WorkspaceTabs
                         title={notesHeader}
                         ariaLabel="Phòng học của nhóm"
@@ -1580,8 +1610,8 @@ export function StudyGroupDetail() {
                         </>}
                     />
 
-                    <div style={{flex: 1, overflowY: 'auto', padding: 32, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16}}>
-                        {group && <GroupStreakStrip groupId={group.id} isManager={isGroupManager} />}
+                    <div className="group-workspace__room-content">
+
                         {isRoomsLoading ? (
                             <div className="skeleton-pulse" style={{width: '100%', maxWidth: 680, height: 360, borderRadius: 16}} />
                         ) : listErrors.rooms && !activeRoom ? (
@@ -1613,36 +1643,13 @@ export function StudyGroupDetail() {
                                 </div>
                             </div>
                         ) : (
-                            <article key={activeRoom.id} style={{width: '100%', maxWidth: 680, background: 'white', border: '1px solid #E2E8F0', borderRadius: 16, overflow: 'hidden', boxShadow: '0 1px 3px rgba(15,23,42,0.06)'}}>
-                                <div style={{padding: '28px 28px 24px', display: 'flex', alignItems: 'center', gap: 16, background: isActiveRoomLive ? 'linear-gradient(135deg, #ECFDF5, #D1FAE5)' : 'linear-gradient(135deg, #EFF6FF, #E0E7FF)'}}>
-                                    <div style={{width: 56, height: 56, flexShrink: 0, borderRadius: 14, background: 'white', display: 'grid', placeItems: 'center', boxShadow: '0 1px 3px rgba(15,23,42,0.08)'}}>
-                                        <Video size={26} color={isActiveRoomLive ? '#059669' : '#4338CA'} />
-                                    </div>
-                                    <div style={{minWidth: 0}}>
-                                        {isActiveRoomLive ? (
-                                            <span style={{display: 'inline-flex', alignItems: 'center', gap: 6, padding: '2px 10px', borderRadius: 999, background: '#10B981', color: 'white', fontSize: 11, fontWeight: 700, letterSpacing: 0.4}}>
-                                                <span className="workspace-live-dot" style={{width: 6, height: 6, borderRadius: '50%', background: 'white'}} /> {peopleInRoom(activeRoom)} NGƯỜI ĐANG HỌC
-                                            </span>
-                                        ) : (
-                                            <span style={{display: 'inline-flex', padding: '2px 10px', borderRadius: 999, background: '#E0E7FF', color: '#3730A3', fontSize: 11, fontWeight: 700, letterSpacing: 0.4}}>
-                                                {peopleInRoom(activeRoom) === null ? 'ĐANG XÁC MINH HIỆN DIỆN' : 'ĐANG MỞ · CHƯA CÓ AI'}
-                                            </span>
-                                        )}
-                                        {activeRoom.is_private && (
-                                            <span style={{display: 'inline-flex', alignItems: 'center', gap: 4, marginLeft: 6, padding: '2px 10px', borderRadius: 999, background: '#1E293B', color: 'white', fontSize: 11, fontWeight: 700, letterSpacing: 0.4, verticalAlign: 'top'}}>
-                                                <Lock size={11} /> PHÒNG ẨN
-                                            </span>
-                                        )}
-                                        <h2 style={{margin: '8px 0 0', fontSize: 22, fontWeight: 700, color: '#0F172A', lineHeight: 1.3, overflowWrap: 'anywhere'}}>{activeRoom.name}</h2>
-                                    </div>
-                                </div>
-
-                                <div style={{padding: 28, display: 'grid', gap: 24}}>
+                            <article key={activeRoom.id} className="group-workspace__room-card" style={{ background: 'white', border: '1px solid #E2E8F0', borderRadius: 16, overflow: 'hidden', boxShadow: '0 1px 3px rgba(15,23,42,0.06)'}}>
+                                <div className="group-workspace__room-section" style={{display: 'grid', gap: 'clamp(.8rem, 2.5vw, 1.5rem)'}}>
                                     <p style={{margin: 0, fontSize: 15, lineHeight: 1.6, color: activeRoom.description ? '#334155' : '#94A3B8'}}>
                                         {activeRoom.description || 'Chưa có mô tả cho phòng học này.'}
                                     </p>
 
-                                    <dl style={{margin: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 12}}>
+                                    <dl style={{margin: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 10rem), 1fr))', gap: 12}}>
                                         {[
                                             { icon: <UserPlus size={16} color="#64748B" />, label: 'Chủ phòng', value: getDisplayName(activeRoomHost) },
                                             activeRoom.is_private
@@ -1679,7 +1686,7 @@ export function StudyGroupDetail() {
                                                 Chưa có ai trong phòng. Hãy là người đầu tiên vào học!
                                             </div>
                                         ) : (
-                                            <ul style={{margin: 0, padding: 0, listStyle: 'none', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 8}}>
+                                            <ul style={{margin: 0, padding: 0, listStyle: 'none', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 11.25rem), 1fr))', gap: 8}}>
                                                 {activeRoomPresence.map((member) => {
                                                     const isSelf = member.user_id === currentUserId;
                                                     const name = getDisplayName(member.user);
@@ -1698,27 +1705,19 @@ export function StudyGroupDetail() {
                                     </section>
 
                                     {isActiveMember && <MeetingArchiveButton key={activeRoom.id} roomId={activeRoom.id} />}
-
-                                    <button
-                                        type="button"
-                                        onPointerEnter={preloadStudyRoomPage}
-                                        onFocus={preloadStudyRoomPage}
-                                        onClick={() => handleJoinRoom(activeRoom.id)}
-                                        style={{width: '100%', padding: '13px 0', border: 'none', borderRadius: 10, background: isActiveRoomLive ? '#059669' : '#00236F', color: 'white', fontSize: 15, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8}}
-                                    >
-                                        <Video size={18} /> {isActiveRoomLive ? 'Vào học cùng mọi người' : 'Vào phòng'}
-                                    </button>
                                 </div>
                             </article>
                         )}
+                        {group && <GroupStreakStrip groupId={group.id} isManager={isGroupManager} />}
+                    </div>
                     </div>
                 </div>
             ) : mainView === 'tasks' ? (
                 <TaskFlowBoard key={groupId} groupId={groupId ?? ""} notesHeader={notesHeader} />
             ) : (
                 <div style={{flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', background: 'white'}}>
-                    <div style={{minHeight: 56, flexShrink: 0, padding: '0 16px 0 4px', borderBottom: '1px solid #E2E8F0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: '#0F172A', fontSize: 15, fontWeight: '700', background: 'white'}}>
-                        {notesHeader}
+                    <div className="workspace-section-bar"><div className="workspace-section-bar__title">
+                        {notesHeader}</div>
                         <button
                             onClick={() => resourceFileInputRef.current?.click()}
                             disabled={isUploadingResource}
@@ -1745,7 +1744,7 @@ export function StudyGroupDetail() {
                     )}
 
                     {/* Bảng danh sách tài liệu (Zalo Style) */}
-                    <div style={{display: 'grid', gridTemplateColumns: '1fr 140px 140px 120px 76px', padding: '16px 24px', borderBottom: '1px solid #E2E8F0', fontSize: 13, color: '#64748B', fontWeight: '500', background: '#F8FAFC'}}>
+                    <div className="group-workspace__resource-shell"><div className="group-resource__heading" aria-hidden="true">
                         <div>Tên</div>
                         <div>Người tải lên</div>
                         <div>Kích thước</div>
@@ -1764,20 +1763,18 @@ export function StudyGroupDetail() {
                             resources.map((resource) => (
                                 <div
                                     key={resource.id}
-                                    style={{display: 'grid', gridTemplateColumns: '1fr 140px 140px 120px 76px', padding: '16px 24px', borderBottom: '1px solid #F1F5F9', alignItems: 'center', transition: 'background 0.2s'}}
+                                    className="group-resource__row"
                                     onMouseOver={e => e.currentTarget.style.background = '#F8FAFC'}
                                     onMouseOut={e => e.currentTarget.style.background = 'white'}
                                 >
-                                    <div onClick={() => openResourceFile(resource.id)} style={{display: 'flex', alignItems: 'center', gap: 12, cursor: 'pointer', minWidth: 0}}>
-                                        <div style={{width: 36, height: 36, borderRadius: 8, background: '#EFF6FF', display: 'flex', justifyContent: 'center', alignItems: 'center', flexShrink: 0}}>
-                                            <FileText size={20} color="#3B82F6" />
-                                        </div>
-                                        <div style={{color: '#0F172A', fontSize: 14, fontWeight: '500', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}}>{resource.name}</div>
-                                    </div>
-                                    <div style={{color: '#64748B', fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}}>{getDisplayName(resource.uploader)}</div>
-                                    <div style={{color: '#64748B', fontSize: 13}}>{formatFileSize(resource.file_size)}</div>
-                                    <div style={{color: '#64748B', fontSize: 13}}>{new Date(resource.created_at).toLocaleDateString('vi-VN')}</div>
-                                    <div style={{display: 'flex', gap: 4}}>
+                                    <button className="group-resource__name" type="button" onClick={() => void openResourceFile(resource.id)} style={{display: 'flex', alignItems: 'center', gap: 12, cursor: 'pointer', minWidth: 0, background: 'none', border: 0, padding: 0, textAlign: 'left'}}>
+                                        <ResourceFileIcon name={resource.name} fileType={resource.file_type} />
+                                        <div>{resource.name}</div>
+                                    </button>
+                                    <div className="group-resource__field"><span>Người tải lên</span>{getDisplayName(resource.uploader)}</div>
+                                    <div className="group-resource__field"><span>Kích thước</span>{formatFileSize(resource.file_size)}</div>
+                                    <div className="group-resource__field"><span>Ngày gửi</span>{new Date(resource.created_at).toLocaleDateString('vi-VN')}</div>
+                                    <div className="group-resource__actions">
                                         <button
                                             onClick={() => downloadResourceFile(resource.id)}
                                             disabled={pendingDownloadResourceId === resource.id}
@@ -1805,11 +1802,13 @@ export function StudyGroupDetail() {
                             ))
                         )}
                     </div>
+                    </div>
                 </div>
             )}
 
+            </div>
             {isMemberPanelVisible && (
-                <>
+                <div className="group-workspace__people">
                     {/* Private-channel chat shows only people with access; other visible
                         workspaces show the full active Group roster. */}
                     {isMembersLoading || (isPrivateChannelContext && isChannelMembersLoading) ? (
@@ -1838,7 +1837,7 @@ export function StudyGroupDetail() {
                             onInviteClick={() => setIsInviteModalOpen(true)}
                         />
                     )}
-                </>
+                </div>
             )}
 
         </div>
@@ -1902,7 +1901,7 @@ export function StudyGroupDetail() {
 
         {/* Modal: Tạo phòng học mới */}
         {isCreateRoomModalOpen && (
-            <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0, 0, 0, 0.4)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 100 }}>
+            <div className="group-workspace__modal-backdrop" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0, 0, 0, 0.4)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 100 }}>
                 <div style={{ background: 'white', borderRadius: 12, width: 440, padding: 32, display: 'flex', flexDirection: 'column', position: 'relative', boxShadow: '0px 10px 25px rgba(0, 0, 0, 0.1)' }}>
                     <button
                         onClick={() => { if (!isCreatingRoom) { setIsCreateRoomModalOpen(false); setCreateRoomError(null); } }}
@@ -1993,7 +1992,7 @@ export function StudyGroupDetail() {
 
         {/* Modal: Tạo kênh chat mới */}
         {isCreateChannelModalOpen && (
-            <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0, 0, 0, 0.4)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 100 }}>
+            <div className="group-workspace__modal-backdrop" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0, 0, 0, 0.4)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 100 }}>
                 <div style={{ background: 'white', borderRadius: 12, width: 440, padding: 32, display: 'flex', flexDirection: 'column', position: 'relative', boxShadow: '0px 10px 25px rgba(0, 0, 0, 0.1)' }}>
                     <button
                         onClick={() => { if (!isCreatingChannel) { setIsCreateChannelModalOpen(false); setCreateChannelError(null); } }}
@@ -2072,7 +2071,7 @@ export function StudyGroupDetail() {
 
         {/* Modal: Xác nhận xóa kênh chat */}
         {channelPendingDelete && (
-            <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0, 0, 0, 0.4)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 100 }}>
+            <div className="group-workspace__modal-backdrop" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0, 0, 0, 0.4)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 100 }}>
                 <div style={{ background: 'white', borderRadius: 12, width: 420, padding: 32, display: 'flex', flexDirection: 'column', position: 'relative', boxShadow: '0px 10px 25px rgba(0, 0, 0, 0.1)' }}>
                     <button
                         onClick={() => { if (!isDeletingChannel) { setChannelPendingDelete(null); setDeleteChannelError(null); } }}
@@ -2134,7 +2133,7 @@ export function StudyGroupDetail() {
 
         {/* Modal: Xác nhận xóa phòng học */}
         {roomPendingDelete && (
-            <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0, 0, 0, 0.4)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 100 }}>
+            <div className="group-workspace__modal-backdrop" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0, 0, 0, 0.4)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 100 }}>
                 <div style={{ background: 'white', borderRadius: 12, width: 420, padding: 32, display: 'flex', flexDirection: 'column', position: 'relative', boxShadow: '0px 10px 25px rgba(0, 0, 0, 0.1)' }}>
                     <button
                         onClick={() => { if (!isDeletingRoom) { setRoomPendingDelete(null); setDeleteRoomError(null); } }}
@@ -2183,7 +2182,7 @@ export function StudyGroupDetail() {
 
         {/* Modal: Xác nhận xóa tài liệu */}
         {resourcePendingDelete && (
-            <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0, 0, 0, 0.4)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 100 }}>
+            <div className="group-workspace__modal-backdrop" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0, 0, 0, 0.4)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 100 }}>
                 <div style={{ background: 'white', borderRadius: 12, width: 420, padding: 32, display: 'flex', flexDirection: 'column', position: 'relative', boxShadow: '0px 10px 25px rgba(0, 0, 0, 0.1)' }}>
                     <button
                         onClick={() => { if (!pendingDeleteResourceId) setResourcePendingDelete(null); }}

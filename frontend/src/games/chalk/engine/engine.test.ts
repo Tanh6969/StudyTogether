@@ -6,6 +6,8 @@ import {
   levenshtein,
   maskWord,
   normalize,
+  parseManualWords,
+  MANUAL_PACK,
   reduce,
   toPublic,
 } from './engine';
@@ -143,6 +145,32 @@ describe('game flow', () => {
     }
     expect(state.phase).toBe('ended');
     expect(state.podium).toHaveLength(2);
+  });
+
+  it('normalizes and deduplicates manual entries, plays only those words, and keeps them out of public state', () => {
+    const words = parseManualWords('Trà sữa\ntra sua; Nhóm học, !!!\n' + 'x'.repeat(41));
+    expect(words.map((w) => w.word)).toEqual(['Trà sữa', 'Nhóm học']);
+    const { state: choosing } = run(createInitialState(),
+      { type: 'join', userId: 'a', at: 0 }, { type: 'join', userId: 'b', at: 1 },
+      { type: 'settings', userId: 'a', hostId: 'a', settings: { packs: [MANUAL_PACK], manualWords: words } },
+      { type: 'start', userId: 'a', hostId: 'a', at: 2, random: r0 });
+    expect(choosing.wordOptions?.map((w) => w.word).sort()).toEqual(words.map((w) => w.word).sort());
+    const { state: drawing } = run(choosing, { type: 'pick_word', userId: choosing.drawerId!, index: 0, at: 3 });
+    expect(toPublic(drawing).settings.manualWords).toEqual([]);
+    expect(toPublic(drawing).usedWords).toEqual(['']);
+    expect(JSON.stringify(toPublic(drawing))).not.toContain(drawing.currentWord);
+  });
+
+  it('rejects selections and guesses that arrive on or after the host deadline', () => {
+    const { state: choosing } = startedGame();
+    const at = choosing.phaseEndsAt;
+    const { state: ignored } = run(choosing, { type: 'pick_word', userId: choosing.drawerId!, index: 0, at });
+    expect(ignored).toBe(choosing);
+    const { state: drawing } = run(choosing, { type: 'tick', at, random: r0 });
+    const guesser = drawing.players.find((p) => p.userId !== drawing.drawerId)!;
+    const { state: late } = run(drawing, { type: 'guess', userId: guesser.userId, text: drawing.currentWord!, at: drawing.phaseEndsAt });
+    expect(late.players.find((p) => p.userId === guesser.userId)!.score).toBe(0);
+    expect(run(late, { type: 'tick', at: drawing.phaseEndsAt, random: r0 }).state.phase).toBe('turn_end');
   });
 
   it('returns to the lobby when only one player is left', () => {

@@ -6,16 +6,8 @@ import {
   PhoneOff,
   MessageSquare,
   Send,
-  ArrowLeft,
-  Share2,
-  ChevronLeft,
-  ChevronRight,
   Sparkles,
-  Download,
-  UserPlus,
-  UsersRound,
   Pencil,
-  Trash2,
   Image as ImageIcon,
   WifiOff,
   X,
@@ -23,6 +15,8 @@ import {
 import type { ReactNode } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import { useStudyRoom } from '../../hooks/useStudyRoom';
+import { WorkspaceSwitcher } from '../../components/groups/WorkspaceSwitcher';
+import { groupPath } from '../../lib/workspaceNavigation';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { useRoomConnectionWatch } from '../../hooks/useRoomConnectionWatch';
 import { claimMeetingSession, connectMeeting } from '../../lib/meeting.api';
@@ -45,6 +39,8 @@ import type { ConnectedCallParticipant } from './meeting/MeetingProvider';
 import { MeetingVideoGrid } from './meeting/MeetingVideoGrid';
 import { MeetingControls } from './meeting/MeetingControls';
 import './meeting/MeetingToolbar.css';
+import './meeting/RoomWorkspace.css';
+import { RoomWorkspaceHeader } from './meeting/RoomWorkspaceHeader';
 import { MeetingCaptions } from './meeting/MeetingCaptions';
 import { InCallArchiveButton, MeetingRecordingIndicator } from './meeting/MeetingRecording';
 import { WhiteboardPermissionsModal } from './meeting/WhiteboardPermissionsModal';
@@ -149,16 +145,13 @@ export function StudyRoom() {
   const [activeSidebarTab, setActiveSidebarTab] = useState<'tasks' | 'chat' | 'music'>('tasks');
   const [activeBoardTab, setActiveBoardTab] = useState<'whiteboard' | 'presentation'>('whiteboard');
 
-  const isMobile = useIsMobile();
+  const isMobile = useIsMobile('(max-width: 900px)');
   // On a phone the sidebar is a full-screen sheet over the call, so it starts closed.
   const [isSidebarOpen, setIsSidebarOpen] = useState(() => !isMobile);
   useEffect(() => {
     setIsSidebarOpen(!isMobile);
   }, [isMobile]);
-  const openSidebarTab = useCallback((tab: 'tasks' | 'chat' | 'music') => {
-    setActiveSidebarTab(tab);
-    setIsSidebarOpen(true);
-  }, []);
+
   const showGame = useCallback(() => setActiveMode('game'), []);
   const showMusic = useCallback(() => {
     setIsSidebarOpen(true);
@@ -238,7 +231,14 @@ export function StudyRoom() {
     setCallParticipants([]);
   };
 
-  const handleLeaveRoom = async () => {
+  const roomMountedRef = useRef(true);
+  useEffect(() => {
+    roomMountedRef.current = true;
+    return () => { roomMountedRef.current = false; };
+  }, []);
+
+  const leaveRoomFor = async (destination: string) => {
+    if (leavingRef.current) return;
     leavingRef.current = true;
     if (document.fullscreenElement && document.exitFullscreen) {
       document.exitFullscreen().catch(() => {});
@@ -248,8 +248,10 @@ export function StudyRoom() {
     } catch {
       // Best-effort: still navigate away even if the leave call failed (e.g. already left).
     }
-    navigate(room ? `/groups/${room.group_id}` : '/groups');
+    if (roomMountedRef.current) navigate(destination);
   };
+
+  const handleLeaveRoom = () => void leaveRoomFor(room ? groupPath(room.group_id) : '/groups');
 
   const handleWhiteboardRoleChange = async (userId: string, role: 'editor' | 'participant') => {
     if (pendingRoomRoleUserId || !permissions.canModerate) return;
@@ -506,6 +508,7 @@ export function StudyRoom() {
         roomId={roomId}
         roomName={room.name}
         roomSubtitle={room.description || undefined}
+        workspaceSwitcher={<WorkspaceSwitcher groupId={room.group_id} roomId={room.id} dark disabled={isJoining} />}
         userName={currentUser.name}
         userInitial={currentUser.initials}
         userColor={currentUser.color}
@@ -569,154 +572,32 @@ export function StudyRoom() {
       onShowMusic={showMusic}
     >
     <RoomRecordingScene mode={activeMode === "whiteboard" ? activeBoardTab : activeMode} />
-    <div style={{width: '100%', height: FULL_HEIGHT, minHeight: 0, background: '#0F172A', display: 'flex', flexDirection: 'column', overflow: 'hidden', fontFamily: 'Inter, sans-serif'}}>
-
-      {/* Top Header Bar -- one row on desktop; on phones the mode tabs drop to a second row. */}
-      <header style={isMobile
-        ? {background: '#1E293B', borderBottom: '1px solid #334155', padding: '8px 12px', paddingTop: 'max(8px, env(safe-area-inset-top))', flexShrink: 0, display: 'flex', flexWrap: 'wrap', alignItems: 'center', rowGap: 8, columnGap: 8, zIndex: 20, position: 'relative'}
-        : {height: 64, flexShrink: 0, background: '#1E293B', borderBottom: '1px solid #334155', padding: '0 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', zIndex: 20, position: 'relative'}}>
-
-        {/* Left Info & Back button */}
-        <div style={{display: 'flex', alignItems: 'center', gap: isMobile ? 8 : 16, minWidth: 0, flex: isMobile ? 1 : undefined}}>
-          <button
-            onClick={handleLeaveRoom}
-            aria-label="Rời phòng"
-            style={{background: '#334155', border: 'none', color: 'white', padding: isMobile ? 8 : '8px 12px', borderRadius: 8, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: '500', flexShrink: 0}}
-          >
-            <ArrowLeft size={16} /> {!isMobile && 'Rời phòng'}
+    <div className="room-workspace">
+      <RoomWorkspaceHeader
+        name={room.name}
+        roomStatus={inRoomCount > 0 ? inRoomCount + ' người đang học' : 'Đang mở'}
+        role={ROOM_RANK_LABEL[myRank]}
+        elapsed={<StudyElapsedTime joinedAt={joinedAt} />}
+        switcher={<WorkspaceSwitcher groupId={room.group_id} roomId={room.id} dark onNavigate={(path) => void leaveRoomFor(path)} />}
+        sidebarOpen={isSidebarOpen}
+        onToggleSidebar={() => setIsSidebarOpen(open => !open)}
+        onInvite={permissions.canModerate ? () => setIsInviteModalOpen(true) : undefined}
+        onPermissions={permissions.canModerate ? () => { clearActionError(); setIsWhiteboardPermissionsOpen(true); } : undefined}
+        onDelete={permissions.canManageRoom ? () => setIsDeleteRoomModalOpen(true) : undefined}
+      />
+      <nav className="room-workspace-modebar" aria-label="Chế độ phòng học">
+        <div className="room-workspace-modes">
+          <button type="button" className="room-workspace-tab" aria-pressed={activeMode === 'video'}
+            onClick={() => setActiveMode('video')}>
+            <VideoIcon size={16} aria-hidden="true" /> Video ({participants.length})
           </button>
-
-          {!isMobile && <div style={{height: 24, width: 1, background: '#475569'}} />}
-
-          <div style={{display: 'flex', alignItems: 'center', gap: isMobile ? 8 : 10, minWidth: 0}}>
-            <div style={{width: 10, height: 10, borderRadius: '50%', background: '#10B981', boxShadow: '0 0 10px #10B981', flexShrink: 0}} />
-            {isMobile ? (
-              <div style={{minWidth: 0, lineHeight: 1.25}}>
-                <h1 style={{fontSize: 14, fontWeight: 600, color: 'white', margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'}}>{room.name}</h1>
-                <div style={{fontSize: 11, color: '#94A3B8', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'}}>
-                  {inRoomCount > 0 ? `${inRoomCount} người đang học` : 'Đang mở'} · {ROOM_RANK_LABEL[myRank]}
-                </div>
-              </div>
-            ) : (
-              <>
-                <h1 style={{fontSize: 16, fontWeight: '600', color: 'white', margin: 0, whiteSpace: 'nowrap'}}>
-                  {room.name} • <span style={{color: '#94A3B8', fontWeight: '400'}}>{inRoomCount > 0 ? `${inRoomCount} người đang học` : 'Đang mở'}</span>
-                </h1>
-                <span title="Vai trò của bạn trong phòng" style={{padding: '2px 8px', borderRadius: 999, background: '#334155', color: '#CBD5E1', fontSize: 11, fontWeight: 600, whiteSpace: 'nowrap'}}>
-                  {ROOM_RANK_LABEL[myRank]}
-                </span>
-              </>
-            )}
-          </div>
-        </div>
-
-        {/* Center Mode Switcher Tabs */}
-        <div style={isMobile
-          ? {order: 3, flexBasis: '100%', background: '#0F172A', padding: 3, borderRadius: 10, border: '1px solid #334155', display: 'flex', gap: 3}
-          : {position: 'absolute', left: '50%', transform: 'translateX(-50%)', background: '#0F172A', padding: 4, borderRadius: 10, border: '1px solid #334155', display: 'flex', gap: 4}}>
-          <button
-            onClick={() => setActiveMode('video')}
-            style={{
-              flex: isMobile ? 1 : undefined,
-              justifyContent: 'center',
-              whiteSpace: 'nowrap',
-              padding: isMobile ? '7px 6px' : '6px 16px',
-              borderRadius: 8, 
-              border: 'none', 
-              background: activeMode === 'video' ? '#2563EB' : 'transparent', 
-              color: activeMode === 'video' ? 'white' : '#94A3B8', 
-              fontSize: 13, 
-              fontWeight: '600', 
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-              transition: 'all 0.2s'
-            }}
-          >
-            <VideoIcon size={16} /> {isMobile ? `Video (${participants.length})` : `Gọi Video (${participants.length})`}
+          <button type="button" className="room-workspace-tab" aria-pressed={activeMode === 'whiteboard'}
+            onClick={() => setActiveMode('whiteboard')}>
+            <Pencil size={16} aria-hidden="true" /> Bảng trắng
           </button>
-          <button
-            onClick={() => setActiveMode('whiteboard')}
-            style={{
-              flex: isMobile ? 1 : undefined,
-              justifyContent: 'center',
-              whiteSpace: 'nowrap',
-              padding: isMobile ? '7px 6px' : '6px 16px',
-              borderRadius: 8, 
-              border: 'none', 
-              background: activeMode === 'whiteboard' ? '#2563EB' : 'transparent', 
-              color: activeMode === 'whiteboard' ? 'white' : '#94A3B8', 
-              fontSize: 13, 
-              fontWeight: '600', 
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-              transition: 'all 0.2s'
-            }}
-          >
-            <Pencil size={16} /> {isMobile ? 'Bảng' : 'Bảng Trắng'}
-          </button>
-          <GameModeTab
-            active={activeMode === 'game'}
-            onClick={() => setActiveMode('game')}
-            style={(active) => ({flex: isMobile ? 1 : undefined, justifyContent: 'center', whiteSpace: 'nowrap', padding: isMobile ? '7px 6px' : '6px 16px', borderRadius: 8, border: 'none', background: active ? '#2563EB' : 'transparent', color: active ? 'white' : '#94A3B8', fontSize: 13, fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8, transition: 'all 0.2s'})}
-          />
+          <GameModeTab active={activeMode === 'game'} onClick={() => setActiveMode('game')} className="room-workspace-tab" />
         </div>
-
-        {/* Right Timer & Status */}
-        <div style={{display: 'flex', alignItems: 'center', gap: isMobile ? 6 : 12, flexShrink: 0}}>
-          {actionError && !isMobile && (
-            <div
-              onClick={clearActionError}
-              title="Bấm để ẩn thông báo"
-              style={{color: '#F87171', fontSize: 12, maxWidth: 220, cursor: 'pointer'}}
-            >
-              {actionError.message}
-            </div>
-          )}
-          {permissions.canModerate && (
-            <button
-              onClick={() => setIsInviteModalOpen(true)}
-              title="Mời thêm người"
-              style={{background: 'transparent', border: '1px solid #475569', color: '#94A3B8', padding: '8px 10px', borderRadius: 8, cursor: 'pointer', fontSize: 13, fontWeight: '600', display: 'flex', alignItems: 'center'}}
-              onMouseOver={e => { e.currentTarget.style.borderColor = '#00236F'; e.currentTarget.style.color = '#00236F'; }}
-              onMouseOut={e => { e.currentTarget.style.borderColor = '#475569'; e.currentTarget.style.color = '#94A3B8'; }}
-            >
-              <UserPlus size={16} />
-            </button>
-          )}
-          {permissions.canModerate && (
-            <button
-              onClick={() => {
-                clearActionError();
-                setIsWhiteboardPermissionsOpen(true);
-              }}
-              title="Quyền vẽ bảng và chủ phòng"
-              style={{background: 'transparent', border: '1px solid #475569', color: '#94A3B8', padding: '8px 10px', borderRadius: 8, cursor: 'pointer', fontSize: 13, fontWeight: '600', display: 'flex', alignItems: 'center', gap: 6}}
-              onMouseOver={e => { e.currentTarget.style.borderColor = '#2563EB'; e.currentTarget.style.color = '#93C5FD'; }}
-              onMouseOut={e => { e.currentTarget.style.borderColor = '#475569'; e.currentTarget.style.color = '#94A3B8'; }}
-            >
-              <UsersRound size={16} /> {!isMobile && 'Quyền trong phòng'}
-            </button>
-          )}
-          {permissions.canManageRoom && (
-            <button
-              onClick={() => setIsDeleteRoomModalOpen(true)}
-              title="Xóa phòng học"
-              style={{background: 'transparent', border: '1px solid #475569', color: '#94A3B8', padding: '8px 10px', borderRadius: 8, cursor: 'pointer', fontSize: 13, fontWeight: '600', display: 'flex', alignItems: 'center'}}
-              onMouseOver={e => { e.currentTarget.style.borderColor = '#DC2626'; e.currentTarget.style.color = '#F87171'; }}
-              onMouseOut={e => { e.currentTarget.style.borderColor = '#475569'; e.currentTarget.style.color = '#94A3B8'; }}
-            >
-              <Trash2 size={16} />
-            </button>
-          )}
-          <div title="Thời gian bạn đã học trong phòng lần này" style={{background: '#334155', padding: isMobile ? '5px 8px' : '6px 14px', borderRadius: 8, color: '#38BDF8', fontSize: isMobile ? 12 : 14, fontFamily: 'monospace', fontWeight: '600'}}>
-            <StudyElapsedTime joinedAt={joinedAt} />
-          </div>
-        </div>
-      </header>
+      </nav>
       <MeetingRecordingIndicator />
 
       {/* Connection / error banners: visible on every screen size, never squeezed into the header. */}
@@ -726,15 +607,12 @@ export function StudyRoom() {
           <span>Mất kết nối mạng. Cuộc gọi sẽ tự kết nối lại khi có mạng — đừng tắt màn hình hoặc chuyển ứng dụng quá lâu.</span>
         </div>
       )}
-      {actionError && isMobile && (
-        <div role="alert" style={{display: 'flex', alignItems: 'center', gap: 8, padding: '8px 14px', background: '#450A0A', color: '#FCA5A5', fontSize: 13, zIndex: 19}}>
-          <span style={{flex: 1}}>{actionError.message}</span>
-          <button onClick={clearActionError} aria-label="Ẩn thông báo" style={{background: 'none', border: 'none', color: '#FCA5A5', padding: 4, cursor: 'pointer', display: 'flex'}}>
-            <X size={16} />
-          </button>
+      {actionError && !isDeleteRoomModalOpen && !isWhiteboardPermissionsOpen && (
+        <div role="alert" className="room-workspace-alert">
+          <span>{actionError.message}</span>
+          <button type="button" onClick={clearActionError} aria-label="Ẩn thông báo"><X size={17} aria-hidden="true" /></button>
         </div>
       )}
-
       <InviteModal
         isOpen={isInviteModalOpen}
         onClose={() => setIsInviteModalOpen(false)}
@@ -761,17 +639,18 @@ export function StudyRoom() {
 
       {/* Modal: Xác nhận xóa phòng học */}
       {isDeleteRoomModalOpen && (
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0, 0, 0, 0.5)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 200 }}>
-          <div style={{ background: '#1E293B', borderRadius: 12, width: 'min(420px, calc(100% - 32px))', boxSizing: 'border-box', padding: isMobile ? 20 : 32, display: 'flex', flexDirection: 'column', position: 'relative', boxShadow: '0px 10px 25px rgba(0, 0, 0, 0.3)', border: '1px solid #334155' }}>
+        <div className="room-workspace-delete-scrim">
+          <div role="dialog" aria-modal="true" aria-labelledby="room-workspace-delete-title" className="room-workspace-delete-dialog" style={{ background: '#1E293B', borderRadius: 12, boxSizing: 'border-box', padding: isMobile ? 20 : 32, display: 'flex', flexDirection: 'column', position: 'relative', boxShadow: '0px 10px 25px rgba(0, 0, 0, 0.3)', border: '1px solid #334155' }}>
             <button
               onClick={() => { if (!isDeletingRoom) { setIsDeleteRoomModalOpen(false); clearActionError(); } }}
               disabled={isDeletingRoom}
+              aria-label="Đóng xác nhận"
               style={{ position: 'absolute', top: 16, right: 16, background: 'none', border: 'none', cursor: isDeletingRoom ? 'not-allowed' : 'pointer', color: '#94A3B8', fontSize: 18 }}
             >
               ✕
             </button>
 
-            <h2 style={{ fontSize: 18, fontWeight: 600, color: 'white', marginBottom: 12 }}>
+            <h2 id="room-workspace-delete-title" style={{ fontSize: 18, fontWeight: 600, color: 'white', marginBottom: 12, paddingRight: 20 }}>
               Xóa "{room.name}"?
             </h2>
 
@@ -788,7 +667,7 @@ export function StudyRoom() {
               </div>
             )}
 
-            <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
+            <div className="room-workspace-delete-actions" style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
               <button
                 onClick={() => { if (!isDeletingRoom) { setIsDeleteRoomModalOpen(false); clearActionError(); } }}
                 disabled={isDeletingRoom}
@@ -809,11 +688,11 @@ export function StudyRoom() {
       )}
 
       {/* Main Workspace Body */}
-      <div style={{flex: 1, minHeight: 0, minWidth: 0, display: 'flex', overflow: 'hidden', position: 'relative'}}>
+      <main aria-label="Không gian học" className="room-workspace-body">
         
         {/* MODE A: LIVEKIT VIDEO CALL VIEW */}
         {activeMode === 'video' && (
-          <div style={{flex: 1, minHeight: 0, minWidth: 0, padding: isMobile ? 8 : 20, display: 'flex', flexDirection: 'column', gap: isMobile ? 8 : 16, overflowY: 'auto', background: '#0F172A'}}>
+          <div className="room-workspace-video">
             <ErrorBoundary key={room.id} fallback={<div role="alert">Không thể hiển thị video. Các điều khiển cuộc gọi vẫn khả dụng.</div>}>
             <MeetingVideoGrid
               members={members}
@@ -833,36 +712,17 @@ export function StudyRoom() {
 
         {/* MODE B: WHITEBOARD & PRESENTATION VIEW */}
         {(activeMode === 'whiteboard' || whiteboardOpened) && (
-          <div style={{flex: 1, display: activeMode === 'whiteboard' ? 'flex' : 'none', flexDirection: 'column', background: '#F8FAFC', minWidth: 0}}>
+          <div className="room-workspace-board" style={{display: activeMode === 'whiteboard' ? 'flex' : 'none'}}>
             
-            {/* Board Sub-header */}
-            <div style={{height: 48, flexShrink: 0, background: 'white', borderBottom: '1px solid #E2E8F0', padding: isMobile ? '0 8px' : '0 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, overflowX: 'auto'}}>
-              <div style={{display: 'flex', gap: isMobile ? 4 : 8, whiteSpace: 'nowrap'}}>
-                <button 
-                  onClick={() => setActiveBoardTab('whiteboard')}
-                  style={{padding: '6px 14px', borderRadius: 6, border: 'none', background: activeBoardTab === 'whiteboard' ? '#EFF6FF' : 'transparent', color: activeBoardTab === 'whiteboard' ? '#1D4ED8' : '#64748B', fontWeight: '600', fontSize: 13, cursor: 'pointer'}}
-                >
-                  🎨 Bảng trắng chung
-                </button>
-                <button 
-                  onClick={() => setActiveBoardTab('presentation')}
-                  style={{padding: '6px 14px', borderRadius: 6, border: 'none', background: activeBoardTab === 'presentation' ? '#EFF6FF' : 'transparent', color: activeBoardTab === 'presentation' ? '#1D4ED8' : '#64748B', fontWeight: '600', fontSize: 13, cursor: 'pointer'}}
-                >
-                  📄 {isMobile ? 'Slide' : `Slide Bài giảng${room.presentation_state ? ` (${room.presentation_state.file_name})` : ''}`}
-                </button>
-              </div>
-
-              {/* Action buttons */}
-              <div style={{display: isMobile ? 'none' : 'flex', gap: 12}}>
-                <button style={{display: 'flex', alignItems: 'center', gap: 6, padding: '4px 12px', background: '#F1F5F9', border: '1px solid #CBD5E1', borderRadius: 6, fontSize: 12, fontWeight: '500', color: '#334155', cursor: 'pointer'}}>
-                  <Download size={14} /> Tải bảng (PNG)
-                </button>
-                <button style={{display: 'flex', alignItems: 'center', gap: 6, padding: '4px 12px', background: '#F1F5F9', border: '1px solid #CBD5E1', borderRadius: 6, fontSize: 12, fontWeight: '500', color: '#334155', cursor: 'pointer'}}>
-                  <Share2 size={14} /> Chia sẻ link
-                </button>
-              </div>
+            <div className="room-workspace-boardbar" role="group" aria-label="Công cụ học tập">
+              <button type="button" aria-pressed={activeBoardTab === 'whiteboard'} onClick={() => setActiveBoardTab('whiteboard')}>
+                <Pencil size={16} aria-hidden="true" /><span>Bảng trắng chung</span>
+              </button>
+              <button type="button" aria-pressed={activeBoardTab === 'presentation'} onClick={() => setActiveBoardTab('presentation')}
+                title={room.presentation_state?.file_name}>
+                <span>{room.presentation_state?.file_name ? 'Trình chiếu · ' + room.presentation_state.file_name : 'Trình chiếu'}</span>
+              </button>
             </div>
-
             {/* Canvas Area */}
             <div style={{flex: 1, minHeight: 0, position: 'relative', overflow: 'hidden'}}>
               
@@ -894,91 +754,25 @@ export function StudyRoom() {
           </div>
         )}
 
-        {/* RIGHT COLLAPSIBLE SIDEBAR WITH SLEEK EDGE TOGGLE */}
-        {isSidebarOpen ? (
-          <aside style={isMobile
-            ? {position: 'absolute', inset: 0, background: '#1E293B', display: 'flex', flexDirection: 'column', zIndex: 40}
-            : {width: 'min(40vw, 420px)', minWidth: 340, minHeight: 0, flexShrink: 0, background: '#1E293B', borderLeft: '1px solid #334155', display: 'flex', flexDirection: 'column', zIndex: 10, position: 'relative'}}>
-
-            {/* Phone: the sheet covers the call, so it needs its own visible close bar. */}
-            {isMobile && (
-              <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 8px 6px 14px', background: '#0F172A', borderBottom: '1px solid #334155'}}>
-                <span style={{color: '#E2E8F0', fontSize: 14, fontWeight: 600}}>Tiện ích phòng học</span>
-                <button
-                  onClick={() => setIsSidebarOpen(false)}
-                  aria-label="Đóng thanh tiện ích"
-                  style={{background: '#334155', border: 'none', color: 'white', borderRadius: 8, padding: 8, display: 'flex', cursor: 'pointer'}}
-                >
-                  <X size={18} />
-                </button>
-              </div>
-            )}
-
-            {/* Collapse Edge Handle */}
-            <button
-              onClick={() => setIsSidebarOpen(false)}
-              style={{
-                display: isMobile ? 'none' : 'flex',
-                position: 'absolute',
-                top: '50%',
-                left: -14,
-                transform: 'translateY(-50%)',
-                background: '#1E293B',
-                border: '1px solid #334155',
-                borderRight: 'none',
-                color: '#94A3B8',
-                width: 26,
-                height: 48,
-                borderRadius: '8px 0 0 8px',
-                alignItems: 'center',
-                justifyContent: 'center',
-                cursor: 'pointer',
-                zIndex: 25,
-                boxShadow: '-2px 0 8px rgba(0,0,0,0.2)'
-              }}
-              title="Thu gọn thanh bên"
-            >
-              <ChevronRight size={18} />
-            </button>
-
-            {/* Shared music: always-visible mini player above the tabs. */}
-            <MusicMiniBar onOpen={showMusic} />
-
-            {/* Sidebar navigation: room tasks are the first tab. */}
-            <div style={{display: 'flex', borderBottom: '1px solid #334155', background: '#0F172A'}}>
-              <button
-                onClick={() => setActiveSidebarTab('tasks')}
-                style={{flex: 1, padding: '14px 0', border: 'none', background: 'transparent', color: activeSidebarTab === 'tasks' ? '#38BDF8' : '#94A3B8', borderBottom: activeSidebarTab === 'tasks' ? '2px solid #38BDF8' : '2px solid transparent', fontWeight: 600, fontSize: 13, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6}}
-              >
-                <Sparkles size={16} /> Nhiệm vụ
+        {isSidebarOpen && (
+          <aside id="room-workspace-sidepanel" className="room-workspace-sidepanel" aria-label="Tiện ích phòng học"
+            onKeyDown={event => { if (event.key === 'Escape' && isMobile && !event.defaultPrevented) setIsSidebarOpen(false); }}>
+            <div className="room-workspace-sidehead">
+              <span>Tiện ích phòng học</span>
+              <button type="button" className="room-workspace-icon" onClick={() => setIsSidebarOpen(false)} aria-label="Đóng thanh tiện ích">
+                <X size={17} aria-hidden="true" />
               </button>
-              <button 
-                onClick={() => setActiveSidebarTab('chat')}
-                style={{
-                  flex: 1, 
-                  padding: '14px 0', 
-                  border: 'none', 
-                  background: 'transparent', 
-                  color: activeSidebarTab === 'chat' ? '#38BDF8' : '#94A3B8', 
-                  borderBottom: activeSidebarTab === 'chat' ? '2px solid #38BDF8' : '2px solid transparent',
-                  fontWeight: '600', 
-                  fontSize: 13, 
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 6
-                }}
-              >
-                <MessageSquare size={16} /> Trò chuyện
-              </button>
-              <MusicTabButton
-                active={activeSidebarTab === 'music'}
-                onClick={() => setActiveSidebarTab('music')}
-                style={(active) => ({flex: 1, padding: '14px 0', border: 'none', background: 'transparent', color: active ? '#38BDF8' : '#94A3B8', borderBottom: active ? '2px solid #38BDF8' : '2px solid transparent', fontWeight: 600, fontSize: 13, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6})}
-              />
             </div>
-
+            <MusicMiniBar onOpen={showMusic} />
+            <nav className="room-workspace-sidetabs" aria-label="Mục tiện ích">
+              <button type="button" className="room-workspace-tab" aria-pressed={activeSidebarTab === 'tasks'} onClick={() => setActiveSidebarTab('tasks')}>
+                <Sparkles size={15} aria-hidden="true" /> Nhiệm vụ
+              </button>
+              <button type="button" className="room-workspace-tab" aria-pressed={activeSidebarTab === 'chat'} onClick={() => setActiveSidebarTab('chat')}>
+                <MessageSquare size={15} aria-hidden="true" /> Trò chuyện
+              </button>
+              <MusicTabButton active={activeSidebarTab === 'music'} onClick={() => setActiveSidebarTab('music')} className="room-workspace-tab" />
+            </nav>
             {activeSidebarTab === 'music' && <MusicSidebarPanel onClosed={closeMusicTab} />}
 
             {activeSidebarTab === 'tasks' && (
@@ -992,10 +786,10 @@ export function StudyRoom() {
 
             {/* TAB CONTENT: CHAT */}
             {activeSidebarTab === 'chat' && (
-              <div style={{flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', overflow: 'hidden'}}>
+              <div className="room-workspace-chat">
                 
                 {/* Messages List */}
-                <div style={{flex: 1, overflowY: 'auto', padding: 16, display: 'flex', flexDirection: 'column', gap: 16}}>
+                <div className="room-workspace-chat-log">
                   {isMessagesLoading ? (
                     <div style={{display: 'flex', justifyContent: 'center', margin: '32px 0', color: '#94A3B8', fontSize: 13}}>
                       Đang tải tin nhắn...
@@ -1068,7 +862,7 @@ export function StudyRoom() {
                 </div>
 
                 {/* Chat Input */}
-                <div style={{padding: 16, background: '#0F172A', borderTop: '1px solid #334155', display: 'flex', flexDirection: 'column', gap: 8}}>
+                <div className="room-workspace-chat-compose">
                   {messageBan && <RestrictionBanner ban={messageBan} actionLabel="nhắn tin" variant="dark" />}
                   {(sendMessageError || imageAttachment.uploadError || imageAttachment.pickError) && (
                     <div style={{padding: '8px 12px', background: '#450A0A', border: '1px solid #7F1D1D', borderRadius: 8, color: '#FCA5A5', fontSize: 12}}>
@@ -1122,35 +916,8 @@ export function StudyRoom() {
             )}
 
           </aside>
-        ) : isMobile ? null : (
-          /* Sleek Right-Edge Chevron Handle when closed (phones use the footer buttons) */
-          <button
-            onClick={() => setIsSidebarOpen(true)}
-            style={{
-              position: 'absolute',
-              right: 0,
-              top: '50%',
-              transform: 'translateY(-50%)',
-              background: '#2563EB',
-              color: 'white',
-              border: 'none',
-              borderRadius: '10px 0 0 10px',
-              padding: '16px 8px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              boxShadow: '-4px 0 16px rgba(37, 99, 235, 0.4)',
-              cursor: 'pointer',
-              zIndex: 30,
-              transition: 'all 0.2s'
-            }}
-            title="Mở thanh tiện ích (Trò chuyện & Thành viên)"
-          >
-            <ChevronLeft size={22} />
-          </button>
         )}
-
-      </div>
+      </main>
 
       <footer aria-label="Thanh công cụ phòng học" className="meeting-dock" style={{ flexShrink: 0 }}>
         <div className="meeting-toolbar">
@@ -1170,16 +937,6 @@ export function StudyRoom() {
               <span>{currentUserHandRaised ? 'Hạ tay' : 'Giơ tay'}</span>
             </button>
             <ActivitiesButton disabled={!isCurrentUserMember} />
-            {isMobile && (
-              <>
-                <button type="button" onClick={() => openSidebarTab('tasks')} className="meeting-tool" aria-label="Nhiệm vụ" title="Nhiệm vụ">
-                  <Sparkles size={21} aria-hidden="true" /><span>Nhiệm vụ</span>
-                </button>
-                <button type="button" onClick={() => openSidebarTab('chat')} className="meeting-tool" aria-label="Trò chuyện" title="Trò chuyện">
-                  <MessageSquare size={21} aria-hidden="true" /><span>Chat</span>
-                </button>
-              </>
-            )}
           </div>
           <button type="button" onClick={handleLeaveRoom} className="meeting-tool meeting-tool-leave"
             data-tone="leave" aria-label="Thoát phòng học" title="Thoát phòng học">

@@ -1,3 +1,4 @@
+import { fireEvent } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -98,6 +99,21 @@ describe('Header on phones: icon-only search + rearranged bottom island', () => 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('keeps keyboard focus within the search dialog until dismissal', () => {
+    renderHeader();
+    const tab = within(island()).getByRole('button', { name: 'Tìm kiếm' });
+    fireEvent.click(tab);
+    const dialog = screen.getByRole('dialog');
+    const input = within(dialog).getByRole('searchbox');
+    const last = within(dialog).getByRole('button', { name: 'Xem tất cả' });
+    expect(input).toHaveFocus();
+    fireEvent.keyDown(input, { key: 'Tab', shiftKey: true });
+    expect(last).toHaveFocus();
+    fireEvent.keyDown(last, { key: 'Tab' });
+    expect(input).toHaveFocus();
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(tab).toHaveFocus();
+  });
   it('signed out: Nhóm · Tìm kiếm · Đăng nhập · Đăng ký', () => {
     auth.isLoggedIn = false;
     renderHeader();

@@ -1,3 +1,4 @@
+import '../ui/responsive-dialog.css';
 import { useMemo, useState } from 'react';
 import { Crown, Search, X } from 'lucide-react';
 import type { GroupMember } from '../../lib/group.types';
@@ -41,14 +42,14 @@ export function OwnerLeaveModal({ groupName, candidates, pending, error, onCance
 
   return (
     <div
-      role="presentation"
+      role="presentation" className="responsive-dialog-backdrop"
       onMouseDown={(e) => { if (e.target === e.currentTarget && !pending) onCancel(); }}
       style={{ position: 'fixed', inset: 0, background: 'rgba(0, 0, 0, 0.4)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 100, padding: 16 }}
     >
       <section
         role="dialog"
         aria-modal="true"
-        aria-labelledby="owner-leave-title"
+        aria-labelledby="owner-leave-title" className="responsive-dialog owner-leave-dialog"
         style={{ background: 'white', borderRadius: 12, width: 'min(460px, 100%)', maxHeight: 'min(640px, 92vh)', display: 'flex', flexDirection: 'column', position: 'relative', boxShadow: '0px 10px 25px rgba(0, 0, 0, 0.1)', fontFamily: 'Inter' }}
       >
         <button

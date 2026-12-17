@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { LayoutGrid, LogIn, LogOut, Search, Settings, UserPlus, X } from 'lucide-react';
-import { NavLink, Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { NavLink, Link, useMatch, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { useAuthContext } from '../../contexts/auth-context';
 import { supabase } from '../../lib/supabase';
@@ -9,6 +9,7 @@ import { Avatar } from '../ui/Avatar';
 import { NotificationBell } from '../notifications/NotificationBell';
 import { USE_MOCK } from '../../mocks/config';
 import { useIsMobile } from '../../hooks/useIsMobile';
+import { WorkspaceSwitcher } from '../groups/WorkspaceSwitcher';
 
 /** Phones: below Tailwind's `sm` breakpoint. Layout.tsx pads the page by the same rule. */
 export const PHONE_MEDIA_QUERY = '(max-width: 639.98px)';
@@ -40,10 +41,22 @@ function MobileSearchPanel({ value, onChange, onSubmit, onClose }: {
   onClose: () => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     inputRef.current?.focus();
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') { event.preventDefault(); onClose(); return; }
+      if (event.key !== 'Tab') return;
+      const controls = Array.from(dialogRef.current?.querySelectorAll<HTMLElement>('input:not(:disabled), button:not(:disabled), a[href]') ?? []);
+      const first = controls[0];
+      const last = controls.at(-1);
+      const focused = document.activeElement;
+      if (!dialogRef.current?.contains(focused) || (!event.shiftKey && focused === last) || (event.shiftKey && focused === first)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first)?.focus();
+      }
+    };
     document.addEventListener('keydown', onKey);
     // Keep the page behind still while the panel is open.
     const previousOverflow = document.body.style.overflow;
@@ -68,10 +81,11 @@ function MobileSearchPanel({ value, onChange, onSubmit, onClose }: {
         className="fixed inset-0 z-60 bg-slate-900/40 backdrop-blur-sm animate-[search-backdrop-in_150ms_ease-out] motion-reduce:animate-none"
       />
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label="Tìm nhóm học"
-        className="fixed inset-x-0 top-0 z-61 rounded-b-3xl bg-white px-4 pb-4 pt-[calc(12px+env(safe-area-inset-top))] shadow-2xl animate-[search-sheet-in_200ms_ease-out] motion-reduce:animate-none"
+        className="fixed inset-x-0 top-0 z-61 max-h-dvh overflow-y-auto overscroll-contain rounded-b-3xl bg-white px-4 pb-4 pt-[calc(12px+env(safe-area-inset-top))] shadow-2xl animate-[search-sheet-in_200ms_ease-out] motion-reduce:animate-none"
       >
         <form role="search" onSubmit={submit} className="flex items-center gap-2">
           <div className="relative flex h-12 min-w-0 flex-1 items-center rounded-2xl border border-slate-200 bg-slate-100 transition focus-within:border-[#00236F]/40 focus-within:bg-white focus-within:ring-4 focus-within:ring-[#00236F]/10">
@@ -144,6 +158,7 @@ export function Header() {
   const { isLoggedIn, currentUser } = useAuth();
   const { setDevSession, profile } = useAuthContext();
   const navigate = useNavigate();
+  const workspaceGroupId = useMatch('/groups/:id')?.params.id;
   const [searchParams] = useSearchParams();
   const [headerSearch, setHeaderSearch] = useState(searchParams.get('q') || '');
   const [isSigningOut, setIsSigningOut] = useState(false);
@@ -162,10 +177,14 @@ export function Header() {
     if (e.key === 'Escape') setHeaderSearch('');
   }
 
-  function closeMobileSearch() {
+  const closeMobileSearch = useCallback(() => {
     setIsMobileSearchOpen(false);
     searchTabRef.current?.focus();
-  }
+  }, []);
+
+  useEffect(() => {
+    if (!isPhone) setIsMobileSearchOpen(false);
+  }, [isPhone]);
 
   const handleLogout = async () => {
     if (isSigningOut) return;
@@ -194,17 +213,19 @@ export function Header() {
   );
 
   const logo = (
-    <Link to="/" className="shrink-0 text-lg font-bold tracking-tight text-[#00236F] no-underline sm:text-xl">
+    <Link to="/" className="min-w-0 truncate text-lg font-bold tracking-tight text-[#00236F] no-underline sm:text-xl">
       StudyTogether
     </Link>
   );
+
+  const workspaceSwitcher = isLoggedIn && workspaceGroupId ? <WorkspaceSwitcher key={workspaceGroupId} groupId={workspaceGroupId} /> : null;
 
   // ── Phone (< 640px): logo-only top bar + floating bottom "island" ──────────
   if (isPhone) {
     return (
       <>
         <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
-          <div className="flex h-14 items-center justify-center px-4">{logo}</div>
+          <div className="flex min-h-14 min-w-0 items-center justify-center gap-2 px-3 sm:gap-4 sm:px-4">{logo}{workspaceSwitcher}</div>
           {signOutAlert}
         </header>
 
@@ -217,10 +238,11 @@ export function Header() {
         >
           <NavLink
             to="/groups"
+            end
             aria-label="Nhóm học"
             className={({ isActive }) => `${TAB_CLASSES} ${isActive ? TAB_ACTIVE : TAB_IDLE}`}
           >
-            <BottomTab icon={<LayoutGrid size={21} strokeWidth={2.2} />} label="Nhóm" />
+            <BottomTab icon={<LayoutGrid size={21} strokeWidth={2.2} />} label="Khám phá" />
           </NavLink>
 
           <button
@@ -292,11 +314,11 @@ export function Header() {
   // ── Tablet / desktop (≥ 640px): everything in the top header ──────────────
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
-      <div className="mx-auto flex h-16 w-full items-center justify-between gap-3 px-4 md:px-8">
-        {logo}
-        <div className="flex min-w-0 items-center gap-2 sm:gap-4">
+      <div className="mx-auto flex min-h-16 w-full min-w-0 items-center justify-between gap-3 px-3 py-2 lg:px-8">
+        <div className="flex min-w-[min(23%,9rem)] items-center gap-2 lg:gap-3">{logo}{workspaceSwitcher}</div>
+        <div className="flex min-w-0 flex-[0_1_44rem] items-center justify-end gap-1.5 lg:gap-3">
           {/* Inline pill search, always visible; Enter searches, Esc / ✕ clears. */}
-          <div role="search" className="relative">
+          <div role="search" className="relative min-w-0 flex-1 lg:max-w-[22rem]">
             <Search size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               type="search"
@@ -307,7 +329,7 @@ export function Header() {
               value={headerSearch}
               onChange={(e) => setHeaderSearch(e.target.value)}
               onKeyDown={handleKeyDown}
-              className="h-10 w-52 rounded-full border border-slate-200 bg-slate-50 pl-10 pr-9 text-sm text-slate-700 outline-none transition-all placeholder:text-slate-400 focus:w-64 focus:border-[#00236F]/40 focus:bg-white focus:ring-4 focus:ring-[#00236F]/10 lg:w-72 lg:focus:w-80 [&::-webkit-search-cancel-button]:hidden"
+              className="h-10 w-full min-w-0 rounded-full border border-slate-200 bg-slate-50 pl-10 pr-9 text-sm text-slate-700 outline-none transition-all placeholder:text-slate-400 focus:border-[#00236F]/40 focus:bg-white focus:ring-4 focus:ring-[#00236F]/10 [&::-webkit-search-cancel-button]:hidden"
             />
             {headerSearch && (
               <button
@@ -323,11 +345,12 @@ export function Header() {
 
           {isLoggedIn ? (
             <>
+              <Link to="/groups" className="hidden shrink-0 rounded-lg px-2 py-2 text-sm font-semibold text-[#00236F] hover:bg-slate-100 md:inline-block">Khám phá</Link>
               <NotificationBell />
               <Link
                 to="/settings"
                 aria-label="Cài đặt tài khoản"
-                className="flex h-10 w-10 items-center justify-center rounded-lg text-[#00236F] hover:bg-slate-100"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-[#00236F] hover:bg-slate-100"
               >
                 <Settings size={21} strokeWidth={2.4} />
               </Link>
@@ -340,10 +363,10 @@ export function Header() {
                 disabled={isSigningOut}
                 aria-label="Đăng xuất"
                 title="Đăng xuất"
-                className="flex h-10 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-red-500 hover:bg-red-50 disabled:cursor-wait disabled:opacity-60"
+                className="flex h-10 shrink-0 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-red-500 hover:bg-red-50 disabled:cursor-wait disabled:opacity-60"
               >
                 <LogOut size={18} />
-                <span className="hidden md:inline">{isSigningOut ? 'Đang đăng xuất...' : 'Đăng xuất'}</span>
+                <span className="hidden lg:inline">{isSigningOut ? 'Đang đăng xuất...' : 'Đăng xuất'}</span>
               </button>
             </>
           ) : (

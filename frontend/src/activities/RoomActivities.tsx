@@ -1,4 +1,4 @@
-import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { Gamepad2, Music2, Sparkles } from 'lucide-react';
 import { ApiError } from '../lib/apiClient';
@@ -6,6 +6,8 @@ import type { RoomActivity } from '../lib/activity.types';
 import type { UserSummary } from '../lib/profile.types';
 import { getDisplayName } from '../utils/userDisplay';
 import { useActivityBus } from './net/useActivityBus';
+import { useMockActivityBus } from './net/useMockActivityBus';
+import { USE_MOCK } from '../mocks/config';
 import type { ActivityBus } from './net/useActivityBus';
 import { useRoomActivities } from './useRoomActivities';
 import type { RoomActivitiesApi } from './useRoomActivities';
@@ -71,7 +73,9 @@ interface RoomActivitiesProviderProps {
 }
 
 export function RoomActivitiesProvider({ roomId, currentUserId, enabled, isManager, people, onShowGame, onShowMusic, children }: RoomActivitiesProviderProps) {
-  const bus = useActivityBus();
+  const liveBus = useActivityBus();
+  const mockBus = useMockActivityBus(USE_MOCK && enabled ? roomId : null, currentUserId);
+  const bus = USE_MOCK ? mockBus : liveBus;
   const activities = useRoomActivities(roomId, currentUserId, bus, enabled);
   const musicQueue = useMusicQueue(enabled ? roomId : null, activities.music?.id ?? null);
   const music = useMusicSync({ roomId, activity: activities.music, queue: musicQueue, bus, currentUserId, onActivityUpdated: activities.applyLocal });
@@ -196,15 +200,19 @@ export function RoomActivitiesProvider({ roomId, currentUserId, enabled, isManag
 /** Footer button + the tray that opens above it. */
 export function ActivitiesButton({ disabled }: { disabled: boolean }) {
   const ctx = useActivities();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const trayId = useId();
+  const setTrayOpen = ctx?.setTrayOpen;
+  const dismissTray = useCallback(() => { setTrayOpen?.(false); trigger.current?.focus(); }, [setTrayOpen]);
   if (!ctx) return null;
-  const { activities, trayOpen, setTrayOpen } = ctx;
+  const { activities, trayOpen } = ctx;
   const liveCount = (activities.game ? 1 : 0) + (activities.music ? 1 : 0);
   const people = new Set([...(activities.game?.participants ?? []), ...(activities.music?.participants ?? [])]).size;
   return (
-    <div style={{ position: 'relative' }}>
+    <div>
       <button
         type="button"
-        onClick={() => setTrayOpen(!trayOpen)}
+        ref={trigger} aria-controls={trayOpen ? trayId : undefined} onClick={() => ctx.setTrayOpen(!trayOpen)}
         disabled={disabled}
         title="Hoạt động: game giải lao, nghe nhạc chung"
         aria-label="Hoạt động"
@@ -226,7 +234,7 @@ export function ActivitiesButton({ disabled }: { disabled: boolean }) {
       </button>
       <ActivityTray
         open={trayOpen}
-        onClose={() => setTrayOpen(false)}
+        id={trayId} triggerRef={trigger} onClose={dismissTray}
         game={activities.game}
         music={activities.music}
         currentUserId={ctx.currentUserId}
@@ -242,7 +250,7 @@ export function ActivitiesButton({ disabled }: { disabled: boolean }) {
 }
 
 /** Always expose the game entry, even before a game has been created. */
-export function GameModeTab({ active, onClick, style }: { active: boolean; onClick: () => void; style: (active: boolean) => CSSProperties }) {
+export function GameModeTab({ active, onClick, style, className }: { active: boolean; onClick: () => void; style?: (active: boolean) => CSSProperties; className?: string }) {
   const ctx = useActivities();
   if (!ctx) return null;
   return (
@@ -252,7 +260,7 @@ export function GameModeTab({ active, onClick, style }: { active: boolean; onCli
         onClick();
         if (ctx.activities.game) void ctx.joinGame();
       }}
-      style={style(active)}
+      style={style?.(active)} className={className} aria-pressed={active}
     >
       <Gamepad2 size={16} /> Giải lao
       {ctx.activities.game && <span className="activity-live-dot" style={{ width: 6, height: 6, borderRadius: '50%', background: '#10B981' }} />}
@@ -265,6 +273,16 @@ export function GameStage({ onExit }: { onExit: () => void }) {
   const ctx = useActivities();
   const game = ctx?.activities.game ?? null;
   const loading = ctx?.activities.isLoading ?? true;
+  const error = ctx?.activities.error;
+  const roomId = ctx?.roomId;
+  const openedGame = useRef<{ roomId: string; gameId: string } | null>(null);
+  useEffect(() => {
+    if (roomId && game) openedGame.current = { roomId, gameId: game.id };
+    else if (roomId && !loading && !error && openedGame.current?.roomId === roomId) {
+      openedGame.current = null;
+      onExit();
+    }
+  }, [roomId, game, loading, error, onExit]);
   if (!ctx) return null;
   if (!game) return (
     <section className="flex flex-1 flex-col items-center justify-center gap-4 bg-slate-950 p-6 text-slate-100">
@@ -318,11 +336,11 @@ export function MusicMiniBar({ onOpen }: { onOpen: () => void }) {
   );
 }
 
-export function MusicTabButton({ active, onClick, style }: { active: boolean; onClick: () => void; style: (active: boolean) => CSSProperties }) {
+export function MusicTabButton({ active, onClick, style, className }: { active: boolean; onClick: () => void; style?: (active: boolean) => CSSProperties; className?: string }) {
   const ctx = useActivities();
   if (!ctx?.activities.music) return null;
   return (
-    <button type="button" onClick={onClick} style={style(active)}>
+    <button type="button" onClick={onClick} style={style?.(active)} className={className} aria-pressed={active}>
       <Music2 size={16} /> Nhạc
     </button>
   );

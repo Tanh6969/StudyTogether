@@ -1,3 +1,4 @@
+import { getDemoSessionStorage } from '../mocks/config';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
@@ -112,7 +113,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // refresh once and let apiClient re-send. The TOKEN_REFRESHED event below also updates
     // sessionRef, this just makes the new token available to the waiting request right away.
     setSessionRefresher(async () => {
-      if (USE_MOCK || (import.meta.env.DEV && localStorage.getItem('dev_session'))) return null;
+      if (USE_MOCK || (import.meta.env.DEV && getDemoSessionStorage().getItem('dev_session'))) return null;
       const { data, error } = await supabase.auth.refreshSession();
       if (error || !data.session) return null;
       sessionRef.current = data.session;
@@ -137,7 +138,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
     const getDevSession = (): Session | null => {
       if (!USE_MOCK && !import.meta.env.DEV) return null;
-      const stored = localStorage.getItem('dev_session');
+      const stored = getDemoSessionStorage().getItem('dev_session');
       if (!stored) return null;
       try { return JSON.parse(stored) as Session; } catch { return null; }
     };
@@ -147,7 +148,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       void applySession(getDevSession()).finally(() => setLoading(false));
     });
     const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      if (nextSession) localStorage.removeItem('dev_session');
+      if (nextSession) getDemoSessionStorage().removeItem('dev_session');
       void applySession(nextSession ?? getDevSession());
     });
     const handleDevAuthChange = () => { void applySession(getDevSession()); };
@@ -161,8 +162,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const setDevSession = (nextSession: Session | null) => {
     if (nextSession && !USE_MOCK && !import.meta.env.DEV) return;
-    if (nextSession) localStorage.setItem('dev_session', JSON.stringify(nextSession));
-    else localStorage.removeItem('dev_session');
+    if (nextSession) getDemoSessionStorage().setItem('dev_session', JSON.stringify(nextSession));
+    else getDemoSessionStorage().removeItem('dev_session');
     sessionRef.current = nextSession;
     setSession(nextSession);
     if (USE_MOCK && nextSession) {

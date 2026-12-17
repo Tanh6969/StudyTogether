@@ -1,4 +1,5 @@
-import { Check, ChevronLeft, ChevronRight, Pencil, Plus, Trash2, X } from 'lucide-react';
+import './groupWorkspace.css';
+import { StickyNote, Check, ChevronLeft, ChevronRight, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { getDisplayName } from '../../utils/userDisplay';
 import { NOTE_CONTENT_MAX_LENGTH, NOTE_TITLE_MAX_LENGTH } from '../../lib/note.types';
 import type { GroupNotesController } from '../../hooks/useGroupNotes';
@@ -6,19 +7,6 @@ import type { GroupNotesController } from '../../hooks/useGroupNotes';
 export interface NotesStackPanelProps extends GroupNotesController {
   isGroupManager: boolean;
 }
-
-const iconButton: React.CSSProperties = {
-  width: 28,
-  height: 28,
-  flexShrink: 0,
-  display: 'grid',
-  placeItems: 'center',
-  border: '1px solid #E2E8F0',
-  borderRadius: 6,
-  background: 'white',
-  color: '#475569',
-  cursor: 'pointer',
-};
 
 export function NotesStackPanel({
   notes, loading, listError, focusedIndex, focusedNote, goToPrev, goToNext,
@@ -34,52 +22,44 @@ export function NotesStackPanel({
     ? [focusedNote.title, focusedNote.content].filter(Boolean).join(' · ')
     : loading ? 'Đang tải ghi chú…' : 'Chưa có ghi chú';
 
+  const buttonClass = 'group-notes__button';
   return (
-    <div style={{height: 42, minWidth: 0, flex: 1, display: 'flex', alignItems: 'center', gap: 7, overflow: 'hidden'}}>
-      <span style={{flexShrink: 0, color: '#0369A1', fontSize: 11, fontWeight: 700, letterSpacing: '.03em'}}>GHI CHÚ</span>
-      <span aria-hidden="true" style={{height: 20, width: 1, flexShrink: 0, background: '#E2E8F0'}} />
-
+    <section className="group-notes" aria-label="Ghi chú của nhóm">
+      <h2 className="group-notes__heading"><StickyNote size={16} aria-hidden="true" /> Ghi chú</h2>
       {editing ? (
-        <>
-          <input
-            aria-label="Tiêu đề ghi chú"
-            value={isAdding ? newTitle : editingTitle}
+        <form className="group-notes__editor" onSubmit={event => { event.preventDefault(); isAdding ? submitCreate() : submitEdit(); }}>
+          <input aria-label="Tiêu đề ghi chú" value={isAdding ? newTitle : editingTitle}
             onChange={event => isAdding ? setNewTitle(event.target.value) : setEditingTitle(event.target.value)}
-            maxLength={NOTE_TITLE_MAX_LENGTH}
-            placeholder="Tiêu đề"
-            style={{width: 130, minWidth: 70, height: 30, padding: '0 8px', border: '1px solid #CBD5E1', borderRadius: 6, fontSize: 12, outlineColor: '#0284C7'}}
-          />
-          <input
-            aria-label="Nội dung ghi chú"
-            value={isAdding ? newContent : editingContent}
+            maxLength={NOTE_TITLE_MAX_LENGTH} placeholder="Tiêu đề (không bắt buộc)" />
+          <textarea aria-label="Nội dung ghi chú" value={isAdding ? newContent : editingContent}
             onChange={event => isAdding ? setNewContent(event.target.value) : setEditingContent(event.target.value)}
-            maxLength={NOTE_CONTENT_MAX_LENGTH}
-            placeholder="Nội dung ghi chú"
-            style={{flex: 1, minWidth: 80, height: 30, padding: '0 8px', border: '1px solid #CBD5E1', borderRadius: 6, fontSize: 12, outlineColor: '#0284C7'}}
-          />
-          <button type="button" onClick={isAdding ? submitCreate : submitEdit} disabled={isAdding ? isCreating || !newContent.trim() : isSavingFocused || !editingContent.trim()} title="Lưu ghi chú" style={{...iconButton, color: '#0284C7'}}><Check size={15}/></button>
-          <button type="button" onClick={isAdding ? cancelAdd : cancelEdit} title="Hủy" style={iconButton}><X size={15}/></button>
-        </>
+            maxLength={NOTE_CONTENT_MAX_LENGTH} placeholder="Nội dung ghi chú" rows={2} />
+          <div className="group-notes__actions">
+            <button type="submit" disabled={isAdding ? isCreating || !newContent.trim() : isSavingFocused || !editingContent.trim()}
+              className={buttonClass} title="Lưu ghi chú"><Check size={16} aria-hidden="true" /> Lưu ghi chú</button>
+            <button type="button" onClick={isAdding ? cancelAdd : cancelEdit} className={buttonClass} title="Hủy"><X size={16} aria-hidden="true" /> Hủy</button>
+          </div>
+        </form>
       ) : (
         <>
-          <span
-            title={focusedNote ? `${getDisplayName(focusedNote.author)} · ${focusedNote.content}` : error?.message ?? content}
-            style={{flex: 1, minWidth: 0, overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis', color: focusedNote ? '#334155' : error ? '#B91C1C' : '#94A3B8', fontSize: 12.5}}
-          >{content}</span>
-          {notes.length > 1 && <>
-            <button type="button" onClick={goToPrev} disabled={focusedIndex === 0} title="Ghi chú trước" style={{...iconButton, opacity: focusedIndex === 0 ? .45 : 1}}><ChevronLeft size={15}/></button>
-            <span style={{flexShrink:0,color:'#64748B',fontSize:10,fontVariantNumeric:'tabular-nums'}}>{focusedIndex + 1}/{notes.length}</span>
-            <button type="button" onClick={goToNext} disabled={focusedIndex >= notes.length - 1} title="Ghi chú tiếp" style={{...iconButton, opacity: focusedIndex >= notes.length - 1 ? .45 : 1}}><ChevronRight size={15}/></button>
-          </>}
-          {isGroupManager && <>
-            {focusedNote && <>
-              <button type="button" onClick={startEdit} title="Sửa ghi chú" style={iconButton}><Pencil size={14}/></button>
-              <button type="button" onClick={submitDelete} disabled={isDeletingFocused} title="Xóa ghi chú" style={{...iconButton,color:'#DC2626',opacity:isDeletingFocused ? .5 : 1}}><Trash2 size={14}/></button>
+          <p className="group-notes__content" title={focusedNote ? getDisplayName(focusedNote.author) + ' · ' + focusedNote.content : undefined}>{content}</p>
+          {(notes.length > 1 || isGroupManager) && <div className="group-notes__actions">
+            {notes.length > 1 && <div className="group-notes__actions" role="group" aria-label="Duyệt ghi chú">
+              <button type="button" onClick={goToPrev} disabled={focusedIndex === 0} title="Ghi chú trước" aria-label="Ghi chú trước" className={buttonClass}><ChevronLeft size={16} /></button>
+              <span className="group-notes__count">{focusedIndex + 1}/{notes.length}</span>
+              <button type="button" onClick={goToNext} disabled={focusedIndex >= notes.length - 1} title="Ghi chú tiếp" aria-label="Ghi chú tiếp" className={buttonClass}><ChevronRight size={16} /></button>
+            </div>}
+            {isGroupManager && <>
+              {focusedNote && <>
+                <button type="button" onClick={startEdit} title="Sửa ghi chú" aria-label="Sửa ghi chú" className={buttonClass}><Pencil size={15} /></button>
+                <button type="button" onClick={submitDelete} disabled={isDeletingFocused} title="Xóa ghi chú" aria-label="Xóa ghi chú" className={buttonClass}><Trash2 size={15} /></button>
+              </>}
+              <button type="button" onClick={startAdd} title="Thêm ghi chú" aria-label="Thêm ghi chú" className={buttonClass}><Plus size={17} /></button>
             </>}
-            <button type="button" onClick={startAdd} title="Thêm ghi chú" style={{...iconButton,color:'#0284C7'}}><Plus size={15}/></button>
-          </>}
+          </div>}
         </>
       )}
-    </div>
+      {error && <p className="group-notes__error" role="alert">{error.message}</p>}
+    </section>
   );
 }

@@ -7,6 +7,7 @@
  * video area shows that error while the rest of the room stays usable.
  */
 import { getDb, newId, nowIso, saveDb } from './db';
+import { handleMockActivities } from './activities';
 import type { MockDb, MockRoomMember } from './seed';
 import type { RoomModerationAction, StudyRoom, StudyRoomMember, StudyRoomSession } from '../lib/studyRoom.types';
 import type { RoomTask, RoomTaskStatus } from '../lib/roomTask.api';
@@ -23,7 +24,7 @@ function userSummary(db: MockDb, userId: string) {
   const user = db.users.find((item) => item.id === userId);
   return user
     ? { id: user.id, username: user.username, display_name: user.display_name, avatar_url: user.avatar_url, role: user.role }
-    : { id: userId, username: 'unknown', display_name: 'Người dùng', avatar_url: null, role: 'user' };
+    : { id: userId, username: 'unknown', display_name: 'Người dùng', avatar_url: null, role: 'user' as const };
 }
 
 function withUser(db: MockDb, member: MockRoomMember): StudyRoomMember {
@@ -111,7 +112,21 @@ export function handleStudyRoomSubroute(
   if (rest === 'meeting/token' && method === 'POST') {
     throw new Error('Chế độ demo không có máy chủ video (LiveKit). Các phần khác của phòng vẫn dùng được.');
   }
-  if (rest === 'activities' && method === 'GET') return [];
+  if (rest === 'activities/word-pack' && method === 'POST') {
+    const member = mine();
+    if (!member || member.left_at) throw new Error('Hãy vào phòng trước khi mở hoạt động.');
+    const topic = (body as { topic?: string } | null)?.topic?.trim() || room.name;
+    const text = topic.toLowerCase();
+    const words = /ielts|speaking|writing|reading/.test(text) ? ['Bài luận', 'Từ vựng', 'Bản nháp', 'Mở bài', 'Biểu đồ', 'Cuộc phỏng vấn']
+      : /react|hooks/.test(text) ? ['Thành phần', 'Nút bấm', 'Trang web', 'Sơ đồ', 'Giao diện', 'Màn hình']
+      : /giải tích|toán/.test(text) ? ['Hàm số', 'Đạo hàm', 'Tiếp tuyến', 'Tích phân', 'Trục tọa độ', 'Đồ thị']
+      : ['Sách giáo khoa', 'Sơ đồ tư duy', 'Bảng trắng', 'Bản ghi chép', 'Tài liệu', 'Câu hỏi'];
+    return { topic, words: words.map((word, index) => ({ word, difficulty: index < 2 ? 1 : index < 4 ? 2 : 3 })) };
+  }
+  if (rest === 'activities' || rest.startsWith('activities/')) {
+    const member = mine();
+    return handleMockActivities(roomId, rest, method, body, userSummary(db, viewerId), !!member && !member.left_at, id => userSummary(db, id));
+  }
 
   if (rest === 'tasks' || rest.startsWith('tasks/')) {
     const all = db.roomTasks ?? [];

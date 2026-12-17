@@ -1,8 +1,45 @@
-import { useEffect, useRef, useState } from 'react';
-import { Mic, MicOff, Video as VideoIcon, VideoOff, Loader2 } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Mic, MicOff, Video as VideoIcon, VideoOff, Loader2, ArrowLeft, ArrowRight, BookOpen, Info, SlidersHorizontal } from 'lucide-react';
 import { RestrictionBanner } from '../../../components/ui/RestrictionBanner';
 import type { BanResponse } from '../../../lib/moderation.types';
 import { MeetingArchiveButton } from './MeetingArchive';
+import { usePreviewDevice } from './usePreviewDevice';
+import './PreJoinLobby.css';
+
+function PreviewAudioMeter({ stream }: { stream: MediaStream | null }) {
+  const [level, setLevel] = useState(0);
+  useEffect(() => {
+    setLevel(0);
+    if (!stream?.getAudioTracks().length || typeof AudioContext === 'undefined') return;
+    let context: AudioContext | undefined;
+    let frame: number | undefined;
+    try {
+      context = new AudioContext();
+      const analyser = context.createAnalyser();
+      analyser.fftSize = 512;
+      context.createMediaStreamSource(stream).connect(analyser);
+      const samples = new Uint8Array(analyser.frequencyBinCount);
+      const tick = () => {
+        analyser.getByteFrequencyData(samples);
+        setLevel(Math.min(1, samples.reduce((sum, value) => sum + value, 0) / samples.length / 100));
+        frame = requestAnimationFrame(tick);
+      };
+      tick();
+    } catch {
+      // An unavailable meter does not mean the microphone failed.
+    }
+    return () => {
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      if (context) void context.close().catch(() => {});
+    };
+  }, [stream]);
+  return (
+    <label className="prejoin-lobby__meter" data-active={!!stream}>
+      Âm lượng micro
+      <progress value={stream ? level : 0} max={1} aria-label="Mức âm lượng micro" />
+    </label>
+  );
+}
 
 export interface MediaJoinChoice {
   audioEnabled: boolean;
@@ -15,6 +52,7 @@ interface PreJoinLobbyProps {
   roomId: string;
   roomName: string;
   roomSubtitle?: string;
+  workspaceSwitcher?: ReactNode;
   userName: string;
   userInitial: string;
   userColor: string;
@@ -28,30 +66,6 @@ interface PreJoinLobbyProps {
   onBack: () => void;
 }
 
-const controlButtonStyle = {
-  width: 48,
-  height: 48,
-  borderRadius: '50%',
-  border: 'none',
-  color: 'white',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  cursor: 'pointer',
-  transition: 'all 0.2s',
-} as const;
-
-const selectStyle = {
-  width: '100%',
-  background: '#0F172A',
-  border: '1px solid #334155',
-  color: 'white',
-  borderRadius: 8,
-  padding: '10px 12px',
-  fontSize: 13,
-  outline: 'none',
-} as const;
-
 /**
  * Pre-join lobby shown after the user has room membership but before they enter the live
  * LiveKit call -- lets them preview and toggle camera/mic (and pick a device) first, similar to
@@ -62,6 +76,7 @@ export function PreJoinLobby({
   roomId,
   roomName,
   roomSubtitle,
+  workspaceSwitcher,
   userName,
   userInitial,
   userColor,
@@ -74,87 +89,29 @@ export function PreJoinLobby({
 }: PreJoinLobbyProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
-  const [camEnabled, setCamEnabled] = useState(true);
-  const [micEnabled, setMicEnabled] = useState(true);
+  // Landing directly here must not open the mic/camera or prompt for permission.
+  const [camEnabled, setCamEnabled] = useState(false);
+  const [micEnabled, setMicEnabled] = useState(false);
   const [cameras, setCameras] = useState<MediaDeviceInfo[]>([]);
   const [microphones, setMicrophones] = useState<MediaDeviceInfo[]>([]);
   const [selectedCameraId, setSelectedCameraId] = useState('');
   const [selectedMicId, setSelectedMicId] = useState('');
-  const [audioLevel, setAudioLevel] = useState(0);
-  const [isLoadingPreview, setIsLoadingPreview] = useState(true);
-  const [permissionError, setPermissionError] = useState<string | null>(null);
-
-  // (Re)acquires the preview stream whenever a toggle or selected device changes, and tears it
-  // down on cleanup -- so the camera/mic hardware is only held while actually needed here, and
-  // is fully released before the real LiveKit connection acquires its own tracks.
+  const updateDevices = useCallback((devices: MediaDeviceInfo[]) => {
+    setCameras(devices.filter((device) => device.kind === 'videoinput'));
+    setMicrophones(devices.filter((device) => device.kind === 'audioinput'));
+  }, []);
+  // Each capture owns only its own device. Changing microphone settings must never
+  // replace or detach the video stream (and vice versa).
+  const camera = usePreviewDevice('video', camEnabled, selectedCameraId, updateDevices);
+  const microphone = usePreviewDevice('audio', micEnabled, selectedMicId, updateDevices);
+  const cameraStream = camera.stream;
   useEffect(() => {
-    let cancelled = false;
-    let localStream: MediaStream | null = null;
-    let audioContext: AudioContext | null = null;
-    let rafId: number | null = null;
-
-    setIsLoadingPreview(true);
-    setPermissionError(null);
-
-    (async () => {
-      if (!camEnabled && !micEnabled) {
-        setIsLoadingPreview(false);
-        setAudioLevel(0);
-        return;
-      }
-      try {
-        localStream = await navigator.mediaDevices.getUserMedia({
-          video: camEnabled ? (selectedCameraId ? { deviceId: { exact: selectedCameraId } } : true) : false,
-          audio: micEnabled ? (selectedMicId ? { deviceId: { exact: selectedMicId } } : true) : false,
-        });
-        if (cancelled) {
-          localStream.getTracks().forEach((t) => t.stop());
-          return;
-        }
-
-        if (videoRef.current) {
-          videoRef.current.srcObject = camEnabled ? localStream : null;
-        }
-
-        // Device labels are only populated once permission has been granted, so enumerate here.
-        const allDevices = await navigator.mediaDevices.enumerateDevices();
-        if (!cancelled) {
-          setCameras(allDevices.filter((d) => d.kind === 'videoinput'));
-          setMicrophones(allDevices.filter((d) => d.kind === 'audioinput'));
-        }
-
-        if (micEnabled && localStream.getAudioTracks().length > 0) {
-          audioContext = new AudioContext();
-          const source = audioContext.createMediaStreamSource(localStream);
-          const analyser = audioContext.createAnalyser();
-          analyser.fftSize = 512;
-          source.connect(analyser);
-          const data = new Uint8Array(analyser.frequencyBinCount);
-          const tick = () => {
-            analyser.getByteFrequencyData(data);
-            const avg = data.reduce((sum, v) => sum + v, 0) / data.length;
-            setAudioLevel(Math.min(1, avg / 100));
-            rafId = requestAnimationFrame(tick);
-          };
-          tick();
-        }
-      } catch {
-        if (!cancelled) {
-          setPermissionError('Không thể truy cập camera/micro. Vui lòng kiểm tra quyền truy cập thiết bị của trình duyệt.');
-        }
-      } finally {
-        if (!cancelled) setIsLoadingPreview(false);
-      }
-    })();
-
+    const preview = videoRef.current;
+    if (preview) preview.srcObject = cameraStream;
     return () => {
-      cancelled = true;
-      if (rafId !== null) cancelAnimationFrame(rafId);
-      audioContext?.close();
-      localStream?.getTracks().forEach((t) => t.stop());
-      if (videoRef.current) videoRef.current.srcObject = null;
+      if (preview) preview.srcObject = null;
     };
-  }, [camEnabled, micEnabled, selectedCameraId, selectedMicId]);
+  }, [cameraStream]);
 
   const handleJoin = () => {
     if (restrictionBan) return;
@@ -166,156 +123,119 @@ export function PreJoinLobby({
     });
   };
 
+  const micStatus = !micEnabled ? 'Đang tắt' : microphone.failed ? 'Chưa truy cập được' : microphone.pending ? 'Đang kết nối' : 'Đang bật';
+  const camStatus = !camEnabled ? 'Đang tắt' : camera.failed ? 'Chưa truy cập được' : camera.pending ? 'Đang kết nối' : 'Đang bật';
   return (
-    // minHeight + scroll (not a fixed 100vh): on a phone the preview, device pickers and
-    // join button are taller than the screen and must stay reachable.
-    <div style={{width: '100%', minHeight: '100dvh', boxSizing: 'border-box', overflowY: 'auto', background: '#0F172A', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 'clamp(12px, 4vw, 24px)', fontFamily: 'Inter, sans-serif'}}>
-      <div style={{display: 'flex', gap: 'clamp(16px, 4vw, 32px)', maxWidth: 880, width: '100%', alignItems: 'stretch', flexWrap: 'wrap', justifyContent: 'center'}}>
-
-        {/* Video preview panel */}
-        <div style={{flex: '1 1 300px', maxWidth: 480, minWidth: 0}}>
-          <div style={{position: 'relative', width: '100%', aspectRatio: '16 / 9', background: '#1E293B', border: '1px solid #334155', borderRadius: 16, overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
-            <video
-              ref={videoRef}
-              autoPlay
-              muted
-              playsInline
-              style={{
-                width: '100%',
-                height: '100%',
-                objectFit: 'cover',
-                transform: 'scaleX(-1)',
-                display: camEnabled && !permissionError ? 'block' : 'none',
-              }}
-            />
-
-            {(!camEnabled || permissionError) && (
-              <div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10}}>
-                {userAvatarUrl ? (
-                  <img src={userAvatarUrl} alt={userName} style={{width: 88, height: 88, borderRadius: '50%', objectFit: 'cover'}} />
-                ) : (
-                  <div style={{width: 88, height: 88, borderRadius: '50%', background: userColor, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 'bold', fontSize: 28}}>
-                    {userInitial}
-                  </div>
-                )}
-                <span style={{color: '#94A3B8', fontSize: 13}}>{userName}</span>
-              </div>
-            )}
-
-            {isLoadingPreview && !permissionError && (camEnabled || micEnabled) && (
-              <div style={{position: 'absolute', top: 12, right: 12, color: '#94A3B8', display: 'flex', alignItems: 'center'}}>
-                <Loader2 size={18} style={{animation: 'spin 1s linear infinite'}} />
-              </div>
-            )}
-
-            {/* Mic level meter */}
-            {micEnabled && (
-              <div style={{position: 'absolute', bottom: 78, left: 14, right: 14, height: 4, background: 'rgba(255,255,255,0.12)', borderRadius: 4, overflow: 'hidden'}}>
-                <div style={{height: '100%', width: `${Math.round(audioLevel * 100)}%`, background: '#10B981', transition: 'width 0.08s linear'}} />
-              </div>
-            )}
-
-            {/* Overlay toggle controls */}
-            <div style={{position: 'absolute', bottom: 16, left: '50%', transform: 'translateX(-50%)', display: 'flex', gap: 14}}>
-              <button
-                onClick={() => setMicEnabled((v) => !v)}
-                style={{...controlButtonStyle, background: micEnabled ? '#334155' : '#EF4444', boxShadow: '0 4px 12px rgba(0,0,0,0.35)'}}
-                title={micEnabled ? 'Tắt micro' : 'Bật micro'}
-              >
-                {micEnabled ? <Mic size={20} /> : <MicOff size={20} />}
-              </button>
-              <button
-                onClick={() => setCamEnabled((v) => !v)}
-                style={{...controlButtonStyle, background: camEnabled ? '#334155' : '#EF4444', boxShadow: '0 4px 12px rgba(0,0,0,0.35)'}}
-                title={camEnabled ? 'Tắt camera' : 'Bật camera'}
-              >
-                {camEnabled ? <VideoIcon size={20} /> : <VideoOff size={20} />}
-              </button>
+    <div className="prejoin-lobby">
+      <header className="prejoin-lobby__bar">
+        <div className="prejoin-lobby__bar-inner">
+          <button type="button" className="prejoin-lobby__back" onClick={onBack} disabled={isJoining} aria-label="Quay lại không gian nhóm">
+            <ArrowLeft aria-hidden="true" size={18} />
+            <span>Về nhóm</span>
+          </button>
+          <div className="prejoin-lobby__bar-title">
+            <span className="prejoin-lobby__brand-icon"><BookOpen aria-hidden="true" size={18} /></span>
+            <div className="prejoin-lobby__bar-copy">
+              <span>Không gian học</span>
+              <strong>{roomName}</strong>
             </div>
           </div>
+          <div className="prejoin-lobby__bar-action">{workspaceSwitcher}</div>
+        </div>
+      </header>
+
+      <main className="prejoin-lobby__main">
+        <div className="prejoin-lobby__heading">
+          <p className="prejoin-lobby__eyebrow">Sảnh phòng học</p>
+          <h1>{roomName}</h1>
+          {roomSubtitle && <p className="prejoin-lobby__description">{roomSubtitle}</p>}
         </div>
 
-        {/* Info & device settings panel */}
-        <div style={{flex: '1 1 280px', maxWidth: 360, minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 20, paddingTop: 8}}>
-          <div>
-            <h1 style={{color: 'white', fontSize: 22, fontWeight: '700', margin: 0}}>{roomName}</h1>
-            {roomSubtitle && <p style={{color: '#94A3B8', fontSize: 13, margin: '6px 0 0'}}>{roomSubtitle}</p>}
-            <p style={{color: '#64748B', fontSize: 13, margin: '10px 0 0'}}>Kiểm tra camera và micro trước khi vào phòng học.</p>
-            <p style={{color: '#CBD5E1', fontSize: 12, lineHeight: 1.5, margin: '8px 0 0'}}>
-              Ở phòng có bật chép lời, lời thoại qua micro được lưu tự động khi bạn vào cuộc gọi.
-              Bạn sẽ thấy thông báo khi cuộc gọi đang ghi hình.
-            </p>
-          </div>
-
-          {restrictionBan && <RestrictionBanner ban={restrictionBan} actionLabel="tham gia phòng học" variant="dark" />}
-
-          {permissionError && (
-            <div style={{background: '#450A0A', border: '1px solid #7F1D1D', borderRadius: 8, padding: '10px 12px', color: '#FCA5A5', fontSize: 12.5}}>
-              {permissionError}
-            </div>
-          )}
-
-          {joinError && (
-            <div style={{background: '#450A0A', border: '1px solid #7F1D1D', borderRadius: 8, padding: '10px 12px', color: '#FCA5A5', fontSize: 12.5}}>
-              {joinError}
-            </div>
-          )}
-
-          <div style={{display: 'flex', flexDirection: 'column', gap: 12}}>
-            <div>
-              <label style={{color: '#94A3B8', fontSize: 12, fontWeight: '600', marginBottom: 6, display: 'block'}}>Micro</label>
-              <select
-                value={selectedMicId}
-                onChange={(e) => setSelectedMicId(e.target.value)}
-                disabled={microphones.length === 0}
-                style={selectStyle}
-              >
-                <option value="">Mặc định hệ thống</option>
-                {microphones.map((d) => (
-                  <option key={d.deviceId} value={d.deviceId}>{d.label || `Micro ${d.deviceId.slice(0, 6)}`}</option>
-                ))}
-              </select>
+        <div className="prejoin-lobby__workspace">
+          <section className="prejoin-lobby__preview" aria-label="Xem trước thiết bị">
+            <div className="prejoin-lobby__picture">
+              <div className="prejoin-lobby__picture-top">
+                <span className="prejoin-lobby__picture-chip"><span aria-hidden="true" /> Xem trước</span>
+                {camera.pending && <span className="prejoin-lobby__picture-chip" role="status"><Loader2 aria-hidden="true" size={15} className="prejoin-lobby__spin" /> Đang kết nối thiết bị</span>}
+              </div>
+              <video ref={videoRef} autoPlay muted playsInline aria-label="Xem trước camera"
+                className="prejoin-lobby__video" hidden={!cameraStream} />
+              {!cameraStream && (
+                <div className="prejoin-lobby__identity">
+                  {userAvatarUrl ? (
+                    <img className="prejoin-lobby__avatar" src={userAvatarUrl} alt="" />
+                  ) : (
+                    <div className="prejoin-lobby__avatar" aria-hidden="true" style={{ backgroundColor: userColor }}>{userInitial}</div>
+                  )}
+                  <strong>{userName}</strong>
+                  <span>{camEnabled ? 'Camera chưa sẵn sàng' : 'Camera đang tắt'}</span>
+                </div>
+              )}
+              <div className="prejoin-lobby__picture-bottom"><span>{userName}</span><span>{micEnabled ? <Mic aria-hidden="true" size={15} /> : <MicOff aria-hidden="true" size={15} />} {micStatus}</span></div>
             </div>
 
-            <div>
-              <label style={{color: '#94A3B8', fontSize: 12, fontWeight: '600', marginBottom: 6, display: 'block'}}>Camera</label>
-              <select
-                value={selectedCameraId}
-                onChange={(e) => setSelectedCameraId(e.target.value)}
-                disabled={cameras.length === 0}
-                style={selectStyle}
-              >
-                <option value="">Mặc định hệ thống</option>
-                {cameras.map((d) => (
-                  <option key={d.deviceId} value={d.deviceId}>{d.label || `Camera ${d.deviceId.slice(0, 6)}`}</option>
-                ))}
-              </select>
+            <div className="prejoin-lobby__preview-tools">
+              <div className="prejoin-lobby__toggles" aria-label="Bật hoặc tắt thiết bị">
+                <button type="button" className="prejoin-lobby__toggle" aria-label="Micro" aria-pressed={micEnabled}
+                  onClick={() => setMicEnabled((v) => !v)} disabled={isJoining}>
+                  {micEnabled ? <Mic aria-hidden="true" size={18} /> : <MicOff aria-hidden="true" size={18} />}
+                  <span>Micro</span>
+                </button>
+                <button type="button" className="prejoin-lobby__toggle" aria-label="Camera" aria-pressed={camEnabled}
+                  onClick={() => setCamEnabled((v) => !v)} disabled={isJoining}>
+                  {camEnabled ? <VideoIcon aria-hidden="true" size={18} /> : <VideoOff aria-hidden="true" size={18} />}
+                  <span>Camera</span>
+                </button>
+              </div>
+              <PreviewAudioMeter stream={microphone.stream} />
             </div>
-          </div>
+          </section>
 
-          <div style={{display: 'flex', gap: 12, marginTop: 8}}>
-            <button
-              onClick={onBack}
-              disabled={isJoining}
-              style={{flex: '0 0 auto', background: '#334155', border: 'none', color: 'white', padding: '12px 18px', borderRadius: 10, cursor: isJoining ? 'default' : 'pointer', fontSize: 14, fontWeight: '500', opacity: isJoining ? 0.7 : 1}}
-            >
-              Quay lại
-            </button>
-            <button
-              onClick={handleJoin}
-              disabled={isJoining || !!restrictionBan}
-              style={{flex: 1, background: '#2563EB', border: 'none', color: 'white', padding: '12px 18px', borderRadius: 10, cursor: isJoining || restrictionBan ? 'default' : 'pointer', fontSize: 14, fontWeight: '600', opacity: isJoining || restrictionBan ? 0.7 : 1}}
-            >
-              {isJoining ? 'Đang tham gia...' : 'Tham gia phòng học'}
-            </button>
-          </div>
+          <section className="prejoin-lobby__setup" aria-labelledby="prejoin-device-title">
+            <div className="prejoin-lobby__setup-head">
+              <span className="prejoin-lobby__setup-icon"><SlidersHorizontal aria-hidden="true" size={20} /></span>
+              <div>
+                <h2 id="prejoin-device-title">Thiết lập trước khi vào</h2>
+                <p>Bạn có thể tham gia mà không bật camera hay micro.</p>
+              </div>
+            </div>
 
-          <div className="flex justify-center">
-            <MeetingArchiveButton roomId={roomId} />
-          </div>
+            {restrictionBan && <RestrictionBanner ban={restrictionBan} actionLabel="tham gia phòng học" variant="dark" />}
+            {microphone.failed && <p className="prejoin-lobby__alert" role="alert">Không thể truy cập micro. Vui lòng kiểm tra quyền truy cập thiết bị của trình duyệt.</p>}
+            {camera.failed && <p className="prejoin-lobby__alert" role="alert">Không thể truy cập camera. Vui lòng kiểm tra quyền truy cập thiết bị của trình duyệt.</p>}
+            {joinError && <p className="prejoin-lobby__alert" role="alert">{joinError}</p>}
+
+            <div className="prejoin-lobby__devices">
+              <label className="prejoin-lobby__device">
+                <span><Mic aria-hidden="true" size={16} /> Micro <small>{micStatus}</small></span>
+                <select aria-label="Chọn micro" value={selectedMicId} onChange={(e) => setSelectedMicId(e.target.value)}
+                  disabled={isJoining || microphones.length === 0}>
+                  <option value="">Mặc định hệ thống</option>
+                  {microphones.map((d) => <option key={d.deviceId} value={d.deviceId}>{d.label || `Micro ${d.deviceId.slice(0, 6)}`}</option>)}
+                </select>
+              </label>
+              <label className="prejoin-lobby__device">
+                <span><VideoIcon aria-hidden="true" size={16} /> Camera <small>{camStatus}</small></span>
+                <select aria-label="Chọn camera" value={selectedCameraId} onChange={(e) => setSelectedCameraId(e.target.value)}
+                  disabled={isJoining || cameras.length === 0}>
+                  <option value="">Mặc định hệ thống</option>
+                  {cameras.map((d) => <option key={d.deviceId} value={d.deviceId}>{d.label || `Camera ${d.deviceId.slice(0, 6)}`}</option>)}
+                </select>
+              </label>
+            </div>
+
+            <div className="prejoin-lobby__actions">
+              <button type="button" className="prejoin-lobby__join" onClick={handleJoin}
+                disabled={isJoining || !!restrictionBan}>
+                {isJoining ? <Loader2 aria-hidden="true" size={18} className="prejoin-lobby__spin" /> : <ArrowRight aria-hidden="true" size={18} />}
+                {isJoining ? 'Đang tham gia…' : 'Tham gia phòng học'}
+              </button>
+              <MeetingArchiveButton roomId={roomId} />
+            </div>
+            <p className="prejoin-lobby__notice"><Info aria-hidden="true" size={16} /><span>Nếu phòng bật chép lời, lời thoại qua micro được lưu khi bạn vào cuộc gọi. Ứng dụng sẽ báo khi cuộc gọi đang ghi hình.</span></p>
+          </section>
         </div>
-
-      </div>
+      </main>
     </div>
   );
 }

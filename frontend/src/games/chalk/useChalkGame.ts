@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { RoomActivity } from '../../lib/activity.types';
 import type { ActivityBus } from '../../activities/net/useActivityBus';
 import { useBusEvent, useHostHeartbeat } from '../../activities/net/useActivityBus';
-import { createInitialState, reduce, toPublic } from './engine/engine';
+import { createInitialState, MANUAL_PACK, RESULTS_SECONDS, TURN_END_SECONDS, reduce, toPublic } from './engine/engine';
 import type { ChalkSettings, Effect, EngineEvent, GameState, PublicState, WordEntry } from './engine/engine';
 import { WORD_PACKS } from './words';
 import { CHALK_BUDGET } from './ChalkCanvas';
@@ -62,6 +62,7 @@ export interface ChalkGameApi {
   state: PublicState | null;
   myWord: string | null;
   myOptions: WordEntry[] | null;
+  manualWords?: WordEntry[];
   strokes: Stroke[];
   live: Record<string, Stroke>;
   chalkLeft: number;
@@ -92,6 +93,7 @@ export function useChalkGame({ bus, activity, currentUserId, persist, endActivit
   const stateRef = useRef<PublicState | null>(null);
   const engineRef = useRef<GameState | null>(null);
   const engineHostRef = useRef<string | null>(null);
+  const stateActivityIdRef = useRef<string | null>(null);
   const [myWord, setMyWord] = useState<string | null>(null);
   const [myOptions, setMyOptions] = useState<WordEntry[] | null>(null);
   const [strokes, setStrokes] = useState<Stroke[]>([]);
@@ -111,10 +113,11 @@ export function useChalkGame({ bus, activity, currentUserId, persist, endActivit
   const hostToLocal = useCallback((ts: number) => (hostId && !isHost ? bus.toLocalTime(hostId, ts) : ts), [bus, hostId, isHost]);
 
   const applyPublic = useCallback((next: PublicState) => {
-    const prev = stateRef.current;
+    const prev = stateActivityIdRef.current === activityId ? stateRef.current : null;
+    stateActivityIdRef.current = activityId;
     stateRef.current = next;
     setState(next);
-    const newTurn = turnKeyOf(prev) !== turnKeyOf(next) || (prev?.phase !== 'choosing' && next.phase === 'choosing') || next.phase === 'lobby';
+    const newTurn = !prev || turnKeyOf(prev) !== turnKeyOf(next) || (prev?.phase !== 'choosing' && next.phase === 'choosing') || next.phase === 'lobby';
     if (newTurn || !prev) {
       if (newTurn) {
         strokesRef.current = [];
@@ -125,8 +128,8 @@ export function useChalkGame({ bus, activity, currentUserId, persist, endActivit
       }
     }
     if (next.phase !== 'choosing') setMyOptions(null);
-    if (next.phase === 'lobby' || next.phase === 'ended' || (prev && turnKeyOf(prev) !== turnKeyOf(next))) setMyWord(null);
-  }, []);
+    if (!prev || next.phase === 'lobby' || next.phase === 'ended' || turnKeyOf(prev) !== turnKeyOf(next)) setMyWord(null);
+  }, [activityId]);
 
   const setStrokesBoth = useCallback((next: Stroke[]) => {
     strokesRef.current = next;
@@ -172,8 +175,9 @@ export function useChalkGame({ bus, activity, currentUserId, persist, endActivit
       const pub = toPublic(s);
       applyPublic(pub);
       bus.send('game', 'state', pub);
-      if (activityId && pub.phase !== lastPersistedPhaseRef.current) {
-        lastPersistedPhaseRef.current = pub.phase;
+      const persistKey = pub.phase === 'lobby' ? `lobby:${JSON.stringify(pub.settings)}` : pub.phase;
+      if (activityId && persistKey !== lastPersistedPhaseRef.current) {
+        lastPersistedPhaseRef.current = persistKey;
         persist(activityId, pub, pub.phase === 'lobby' ? 'lobby' : 'running');
       }
     },
@@ -207,11 +211,22 @@ export function useChalkGame({ bus, activity, currentUserId, persist, endActivit
     }
     if (engineRef.current && engineHostRef.current === activity.id) return;
     engineHostRef.current = activity.id;
-    const known = stateRef.current ?? (activity.snapshot && 'phase' in activity.snapshot ? (activity.snapshot as unknown as PublicState) : null);
+    const known = (stateActivityIdRef.current === activity.id ? stateRef.current : null) ?? (activity.snapshot && 'phase' in activity.snapshot ? (activity.snapshot as unknown as PublicState) : null);
     let engine: GameState;
     if (known) {
-      engine = { ...known, currentWord: null, wordOptions: null };
-      if (known.phase === 'choosing' || known.phase === 'drawing') {
+      const settings = { ...known.settings, manualWords: [] };
+      engine = { ...known, settings, currentWord: null, wordOptions: null };
+      if (settings.packs.includes(MANUAL_PACK)) {
+        const now = Date.now();
+        const packs = settings.packs.filter((id) => id !== MANUAL_PACK);
+        engine = {
+          ...createInitialState({ ...settings, packs: packs.length ? packs : ['sinhvien'] }),
+          players: known.players.filter((player) => !player.left).map((player) => ({ ...player, score: 0, drawsFromRound: 0 })),
+          feed: [{ id: known.feedSeq + 1, userId: null, text: 'Chủ game kết nối lại hoặc thay đổi. Hãy nhập lại bộ từ tự nhập để chơi tiếp.', kind: 'system', at: now }],
+          feedSeq: known.feedSeq + 1,
+          version: known.version + 1,
+        };
+      } else if (known.phase === 'choosing' || known.phase === 'drawing') {
         // We inherited the host role mid-turn: the old host took the secret word with them.
         const now = Date.now();
         engine = {
@@ -220,14 +235,14 @@ export function useChalkGame({ bus, activity, currentUserId, persist, endActivit
           lastAnswer: null,
           turnGains: {},
           phaseStartedAt: now,
-          phaseEndsAt: now + 5000,
+          phaseEndsAt: now + TURN_END_SECONDS * 1000,
           feed: [...engine.feed, { id: engine.feedSeq + 1, userId: null, text: 'Chủ phòng đổi người, lượt này kết thúc sớm.', kind: 'system' as const, at: now }],
           feedSeq: engine.feedSeq + 1,
           version: engine.version + 1,
         };
       } else if (known.phase === 'turn_end' || known.phase === 'ended') {
         const now = Date.now();
-        engine = { ...engine, phaseStartedAt: now, phaseEndsAt: now + (known.phase === 'ended' ? 30000 : 5000), version: engine.version + 1 };
+        engine = { ...engine, phaseStartedAt: now, phaseEndsAt: now + (known.phase === 'ended' ? RESULTS_SECONDS * 1000 : TURN_END_SECONDS * 1000), version: engine.version + 1 };
       }
     } else {
       engine = createInitialState((activity.settings ?? {}) as Partial<ChalkSettings>);
@@ -266,16 +281,32 @@ export function useChalkGame({ bus, activity, currentUserId, persist, endActivit
     return () => window.clearInterval(timer);
   }, [isHost, activity, bus.connectedIds, dispatch]);
 
+  // Track the latest callbacks without resetting the host clock when the room rerenders.
+  const clockActions = useRef({ dispatch, endActivity });
+  useEffect(() => {
+    clockActions.current = { dispatch, endActivity };
+  }, [dispatch, endActivity]);
+
   // Host: clock.
   useEffect(() => {
     if (!isHost || !activityId) return;
-    const timer = window.setInterval(() => {
-      dispatch({ type: 'tick', at: Date.now(), random: Math.random });
+    let lastCloseAttempt = -Infinity;
+    const tick = () => {
+      const now = Date.now();
+      clockActions.current.dispatch({ type: 'tick', at: now, random: Math.random });
       const engine = engineRef.current;
-      if (engine?.phase === 'ended' && Date.now() > engine.phaseEndsAt + 30000) endActivity(activityId);
-    }, 250);
-    return () => window.clearInterval(timer);
-  }, [isHost, activityId, dispatch, endActivity]);
+      if (engine?.phase === 'ended' && now >= engine.phaseEndsAt && now - lastCloseAttempt >= 3000) {
+        lastCloseAttempt = now;
+        clockActions.current.endActivity(activityId);
+      }
+    };
+    const timer = window.setInterval(tick, 250);
+    document.addEventListener('visibilitychange', tick);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', tick);
+    };
+  }, [isHost, activityId]);
 
   // Host: a full state every 10 s heals anyone who missed a packet.
   useEffect(() => {
@@ -286,12 +317,13 @@ export function useChalkGame({ bus, activity, currentUserId, persist, endActivit
     return () => window.clearInterval(timer);
   }, [isHost, activityId, bus]);
 
-  useBusEvent<{ event: ReqEvent }>(bus, 'game', 'req', (payload, packet) => {
+  useBusEvent<{ event: ReqEvent; turn?: string }>(bus, 'game', 'req', (payload, packet) => {
     if (!isHost || !currentUserId) return;
     const userId = packet.from;
     const at = Date.now();
     const e = payload?.event;
     if (!e || typeof e !== 'object') return;
+    if (payload.turn !== undefined && ['guess', 'pick_word', 'chalk', 'report_text'].includes(e.type) && payload.turn !== turnKeyOf(engineRef.current)) return;
     switch (e.type) {
       case 'guess':
         dispatch({ type: 'guess', userId, text: String(e.text ?? ''), at });
@@ -345,13 +377,14 @@ export function useChalkGame({ bus, activity, currentUserId, persist, endActivit
 
   // Seed from the persisted snapshot so the lobby renders before the first packet.
   useEffect(() => {
-    if (!activity || stateRef.current || isHost) return;
+    if (!activity || stateActivityIdRef.current === activity.id || isHost) return;
     if (activity.snapshot && 'phase' in activity.snapshot) applyPublic(activity.snapshot as unknown as PublicState);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activity?.id]);
 
   useEffect(() => {
     if (!activityId) {
+      stateActivityIdRef.current = null;
       stateRef.current = null;
       setState(null);
       setStrokesBoth([]);
@@ -363,7 +396,7 @@ export function useChalkGame({ bus, activity, currentUserId, persist, endActivit
 
   useBusEvent<PublicState>(bus, 'game', 'state', (payload, packet) => {
     if (isHost || packet.from !== hostId) return;
-    if (stateRef.current && payload.version < stateRef.current.version && turnKeyOf(payload) === turnKeyOf(stateRef.current)) return;
+    if (stateActivityIdRef.current === activityId && stateRef.current && payload.version < stateRef.current.version && turnKeyOf(payload) === turnKeyOf(stateRef.current)) return;
     applyPublic(payload);
   });
   useBusEvent<{ left: number }>(bus, 'game', 'chalk', (payload, packet) => {
@@ -465,7 +498,7 @@ export function useChalkGame({ bus, activity, currentUserId, persist, endActivit
             return dispatch({ type: 'cancel', userId: me, at, hostId: me });
         }
       }
-      if (hostId) bus.send('game', 'req', { event }, { to: [hostId] });
+      if (hostId) bus.send('game', 'req', { event, turn: turnKeyOf(stateRef.current) }, { to: [hostId] });
     },
     [currentUserId, isHost, dispatch, hostId, bus]
   );
@@ -535,6 +568,7 @@ export function useChalkGame({ bus, activity, currentUserId, persist, endActivit
       state,
       myWord,
       myOptions,
+      manualWords: isHost ? engineRef.current?.settings.manualWords : undefined,
       strokes,
       live,
       chalkLeft,

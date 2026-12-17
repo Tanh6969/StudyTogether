@@ -1,3 +1,5 @@
+import './AuthResponsive.css';
+import { WORKSPACE_ENTRY_PATH } from '../lib/workspaceNavigation';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Mail, Lock, ArrowRight } from 'lucide-react';
@@ -76,7 +78,7 @@ export function LoginPage() {
   }, [initialUrlError]);
 
   useEffect(() => {
-    if (!loading && session && !initialUrlError) navigate('/', { replace: true });
+    if (!loading && session && !initialUrlError) navigate(WORKSPACE_ENTRY_PATH, { replace: true });
   }, [loading, session, initialUrlError, navigate]);
 
   const handleLogin = (e: React.FormEvent) => {
@@ -106,21 +108,21 @@ export function LoginPage() {
           return;
         }
         setDevSession(createDevSession(mockUser.email));
-        navigate('/groups');
+        navigate(WORKSPACE_ENTRY_PATH, { replace: true });
         return;
       }
 
       const { data, error: signInError } = await supabase.auth.signInWithPassword({ email: normalizeAuthEmail(email), password });
 
       if (!signInError && data.session) {
-        navigate('/');
+        navigate(WORKSPACE_ENTRY_PATH, { replace: true });
         return;
       }
 
       if (signInError) {
         if (import.meta.env.DEV && !IS_SUPABASE_CONFIGURED) {
           setDevSession(createDevSession(email));
-          navigate('/');
+          navigate(WORKSPACE_ENTRY_PATH, { replace: true });
           return;
         }
         setError(describeSignInError(signInError));
@@ -129,7 +131,7 @@ export function LoginPage() {
     } catch (err) {
       if (import.meta.env.DEV && !IS_SUPABASE_CONFIGURED) {
         setDevSession(createDevSession(email));
-        navigate('/');
+        navigate(WORKSPACE_ENTRY_PATH, { replace: true });
         return;
       }
       console.error('signIn failed unexpectedly', err);
@@ -161,10 +163,10 @@ export function LoginPage() {
   };
 
   return (
-    <div style={{minHeight: '100vh', width: '100%', background: 'linear-gradient(135deg, #F8FAFC 0%, #E2E8F0 100%)', display: 'flex', justifyContent: 'center', alignItems: 'center', padding: 24}}>
-      <div style={{width: '100%', maxWidth: 420, background: 'white', borderRadius: 24, boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)', overflow: 'hidden'}}>
+    <div role="main" className="auth-responsive-page">
+      <div className="auth-responsive-card" style={{width: '100%', maxWidth: 420, background: 'white', borderRadius: 24, boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)', overflow: 'hidden'}}>
         
-        <div style={{padding: '40px 40px 32px'}}>
+        <div className="auth-responsive-content">
           <div style={{textAlign: 'center', marginBottom: 32}}>
             <h1 style={{fontSize: 28, fontWeight: '800', color: '#00236F', margin: '0 0 8px 0'}}>Chào mừng trở lại</h1>
             <p style={{color: '#64748B', fontSize: 15, margin: 0}}>Đăng nhập để tiếp tục học tập và thảo luận</p>
@@ -177,11 +179,11 @@ export function LoginPage() {
 
           <form onSubmit={handleLogin} style={{display: 'flex', flexDirection: 'column', gap: 20}}>
             <div>
-              <label style={{display: 'block', fontSize: 14, fontWeight: '600', color: '#334155', marginBottom: 8}}>Email</label>
+              <label style={{display: 'block', fontSize: 14, fontWeight: '600', color: '#334155', marginBottom: 8}} htmlFor="login-email">Email</label>
               <div style={{position: 'relative'}}>
                 <Mail size={18} color="#94A3B8" style={{position: 'absolute', left: 16, top: '50%', transform: 'translateY(-50%)'}} />
                 <input
-                  type="email"
+                  id="login-email" type="email"
                   required
                   value={email}
                   onChange={e => { setEmail(e.target.value); setNeedsConfirmation(false); setResendInfo(null); setError(null); }}
@@ -196,14 +198,14 @@ export function LoginPage() {
             </div>
 
             <div>
-              <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8}}>
-                <label style={{fontSize: 14, fontWeight: '600', color: '#334155'}}>Mật khẩu</label>
+              <div style={{display: 'flex', flexWrap: 'wrap', gap: '4px 12px', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8}}>
+                <label style={{fontSize: 14, fontWeight: '600', color: '#334155'}} htmlFor="login-password">Mật khẩu</label>
                 {import.meta.env.VITE_PREVIEW_MODE !== 'true' && <Link to="/forgot-password" style={{fontSize: 13, fontWeight: '600', color: '#3B82F6', textDecoration: 'none'}}>Quên mật khẩu?</Link>}
               </div>
               <div style={{position: 'relative'}}>
                 <Lock size={18} color="#94A3B8" style={{position: 'absolute', left: 16, top: '50%', transform: 'translateY(-50%)'}} />
                 <input
-                  type="password"
+                  id="login-password" type="password"
                   autoComplete="current-password"
                   disabled={isSubmitting}
                   required

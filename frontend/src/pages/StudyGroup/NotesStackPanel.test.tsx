@@ -73,7 +73,7 @@ function renderPanel(overrides: Partial<NotesStackPanelProps> = {}) {
 describe('NotesStackPanel compact strip', () => {
   it('shows loading feedback and the static heading', () => {
     renderPanel({ loading: true });
-    expect(screen.getByText('GHI CHÚ')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Ghi chú' })).toBeInTheDocument();
     expect(screen.getByText('Đang tải ghi chú…')).toBeInTheDocument();
   });
 
@@ -204,8 +204,8 @@ describe('NotesStackPanel compact strip', () => {
     expect(props.submitDelete).toHaveBeenCalledTimes(1);
   });
 
-  it('displays an error in the non-editing strip tooltip', () => {
+  it('shows an error without requiring a mouse or tooltip', () => {
     renderPanel({ listError: { status: 503, message: 'Notes temporarily unavailable' } });
-    expect(screen.getByTitle('Notes temporarily unavailable')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('Notes temporarily unavailable');
   });
 });

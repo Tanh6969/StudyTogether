@@ -1,3 +1,4 @@
+import './workspaceTabs.css';
 import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 
@@ -73,8 +74,8 @@ export function WorkspaceTabs({ title, titleIcon, tabs, activeId, onSelect, acti
     : undefined;
 
   return (
-    <div style={{minHeight: 56, flexShrink: 0, padding: '0 16px 0 4px', borderBottom: '1px solid #E2E8F0', display: 'flex', alignItems: 'center', gap: 12, background: 'white'}}>
-      <div style={{display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 0, color: '#0F172A', fontSize: 15, fontWeight: 700}}>
+    <div className="workspace-section-bar">
+      <div className="workspace-section-bar__title">
         {titleIcon}
         <div style={{flex: 1, minWidth: 0}}>{title}</div>
       </div>
@@ -126,7 +127,7 @@ export function WorkspaceTabs({ title, titleIcon, tabs, activeId, onSelect, acti
         )}
       </div>}
 
-      {actions && <div style={{display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0}}>{actions}</div>}
+      {actions && <div className="workspace-section-bar__actions">{actions}</div>}
     </div>
   );
 }
@@ -149,7 +150,7 @@ export function HeaderIconButton({ label, onClick, children, active, disabled }:
       onClick={onClick}
       disabled={disabled}
       className="workspace-icon-button"
-      style={{width: 32, height: 32, display: 'grid', placeItems: 'center', border: 'none', borderRadius: 8, background: active ? '#E2E8F0' : 'transparent', color: '#475569', cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.5 : 1}}
+      style={{minWidth: '2.5rem', minHeight: '2.5rem', display: 'grid', placeItems: 'center', border: 'none', borderRadius: 8, background: active ? '#E2E8F0' : 'transparent', color: '#475569', cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.5 : 1}}
     >
       {children}
     </button>

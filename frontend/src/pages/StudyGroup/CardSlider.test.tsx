@@ -51,6 +51,19 @@ describe('CardSlider (2–5 card slider)', () => {
     expect(scrollBy).toHaveBeenLastCalledWith({ left: 316, behavior: 'smooth' });
   });
 
+  it('can scroll the overflowing shelf with arrow keys without intercepting nested controls', () => {
+    const row = renderSlider();
+    fakeLayout(row, 0);
+    row.style.columnGap = '16px';
+    const scrollBy = vi.fn();
+    row.scrollBy = scrollBy as unknown as typeof row.scrollBy;
+    fireEvent.scroll(row);
+    expect(row).toHaveAttribute('tabindex', '0');
+    fireEvent.keyDown(row.firstElementChild!, { key: 'ArrowRight' });
+    expect(scrollBy).not.toHaveBeenCalled();
+    fireEvent.keyDown(row, { key: 'ArrowRight' });
+    expect(scrollBy).toHaveBeenCalledWith({ left: 316, behavior: 'smooth' });
+  });
   it('hides the buttons when everything already fits (nothing to slide)', () => {
     renderSlider(); // jsdom default: scrollWidth = clientWidth = 0
     expect(screen.queryByRole('button', { name: 'Xem nhóm tiếp theo' })).not.toBeInTheDocument();

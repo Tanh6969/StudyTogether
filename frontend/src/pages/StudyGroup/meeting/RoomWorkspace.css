@@ -1,0 +1,120 @@
+.room-workspace {
+  --room-bg: #0c1526;
+  --room-panel: #142035;
+  --room-line: #2a3a53;
+  --room-text: #f1f5ff;
+  --room-muted: #a9b8cf;
+  --room-accent: #93c5fd;
+  width: 100%; height: 100vh; height: 100dvh; min-height: 0;
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--room-bg);
+  color: var(--room-text);
+  font-family: Inter, system-ui, sans-serif;
+}
+.room-workspace-header {
+  display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between;
+  min-width: 0; gap: 16px; padding: max(10px, env(safe-area-inset-top)) 20px 10px;
+  position: relative; z-index: 55;
+  background: #101b2e; border-bottom: 1px solid var(--room-line);
+}
+.room-workspace-identity { min-width: 0; }
+.room-workspace-identity h1 { color: var(--room-text); margin: 2px 0; font-size: clamp(16px, 2.5vw, 21px); font-weight: 700; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.room-workspace-kicker { display: flex; align-items: center; gap: 6px; color: #a7c7f4; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; }
+.room-workspace-kicker > span { width: 6px; height: 6px; border-radius: 50%; background: #5ee4b2; }
+.room-workspace-meta { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; color: var(--room-muted); font-size: 11px; line-height: 1.25; }
+.room-workspace-role { border-left: 1px solid var(--room-line); padding-left: 8px; }
+.room-workspace-actions { display: flex; align-items: center; flex: 0 0 auto; gap: 8px; }
+.room-workspace-clock { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--room-accent); white-space: nowrap; padding: 0 6px; }
+.room-workspace-icon {
+  min-width: 40px; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0 10px;
+  border-radius: 10px; border: 1px solid var(--room-line); background: var(--room-panel); color: var(--room-text);
+  font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; white-space: nowrap;
+}
+.room-workspace-icon[aria-pressed="true"] { background: #203659; color: #dbeafe; }
+.room-workspace-icon:hover { background: #253851; }
+.room-workspace-menu-anchor { position: relative; }
+.room-workspace-menu {
+  position: absolute; z-index: 70; right: 0; top: calc(100% + 10px);
+  width: min(244px, calc(100vw - 24px)); max-height: min(64dvh, 360px); overflow: auto;
+  display: flex; flex-direction: column; gap: 3px; padding: 7px;
+  background: #17253b; border: 1px solid #354b68; border-radius: 14px; box-shadow: 0 16px 45px #030918b3;
+}
+.room-workspace-menu-label { padding: 7px 9px; color: var(--room-muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+.room-workspace-menu > button {
+  display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 8px 10px;
+  border: 0; border-radius: 9px; background: transparent; color: var(--room-text); text-align: left;
+  font: inherit; font-size: 13px; cursor: pointer;
+}
+.room-workspace-menu > button:hover { background: #263955; }
+.room-workspace-menu > button[data-danger] { color: #ffb4be; border-top: 1px solid #354b68; }
+.room-workspace :where(button, a, select, input):focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
+.room-workspace-modebar { flex: 0 0 auto; display: flex; justify-content: center; padding: 8px 12px; border-bottom: 1px solid var(--room-line); background: #101b2e; position: relative; z-index: 21; }
+.room-workspace-modes { display: flex; gap: 4px; padding: 4px; min-width: 0; border-radius: 12px; background: #0b1527; border: 1px solid var(--room-line); }
+.room-workspace-tab { min-height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 5px 13px; border: 0; border-radius: 8px; color: var(--room-muted); background: transparent; font: inherit; font-size: 13px; font-weight: 650; white-space: nowrap; cursor: pointer; }
+.room-workspace-tab[aria-pressed="true"] { color: #e8f3ff; background: #24446d; }
+.room-workspace-tab:hover { color: #fff; background: #263956; }
+.room-workspace-body { flex: 1; min-height: 0; min-width: 0; display: flex; position: relative; overflow: hidden; }
+.room-workspace-video { flex: 1; min-height: 0; min-width: 0; padding: clamp(8px,2vw,22px); display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
+.room-workspace-board { flex: 1; min-height: 0; min-width: 0; flex-direction: column; background: #f1f5f9; color: #0f172a; }
+.room-workspace-boardbar { flex-shrink: 0; display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 49px; padding: 5px 10px; background: #eaf0f8; border-bottom: 1px solid #cbd5e1; }
+.room-workspace-boardbar button { min-width: 0; display: flex; align-items: center; gap: 6px; min-height: 38px; border: 0; border-radius: 8px; padding: 6px 10px; background: transparent; color: #334155; font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; }
+.room-workspace-boardbar button[aria-pressed="true"] { color: #163b72; background: #d7e6fc; }
+.room-workspace-boardbar button span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.room-workspace-sidepanel { width: clamp(290px,32vw,390px); min-height: 0; min-width: 0; flex: none; display: flex; flex-direction: column; position: relative; z-index: 15; background: #111e33; border-left: 1px solid var(--room-line); }
+.room-workspace-sidehead { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px 8px 14px; color: var(--room-text); font-weight: 700; font-size: 14px; }
+.room-workspace-sidehead button { min-width: 36px; min-height: 36px; }
+.room-workspace-sidetabs { display: flex; flex: none; min-width: 0; gap: 4px; padding: 2px 8px 8px; border-bottom: 1px solid var(--room-line); }
+.room-workspace-sidetabs > button { flex: 1; padding-inline: 5px; font-size: 12px; }
+.room-workspace-chat { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
+.room-workspace-chat-log { flex: 1; min-height: 0; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+.room-workspace-chat-compose { padding: 10px; display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--room-line); background: #101c30; }
+.room-workspace-alert { display: flex; align-items: center; gap: 8px; padding: 7px 12px; flex: none; background: #462432; color: #ffdee3; font-size: 13px; }
+.room-workspace-alert > span { flex: 1; }
+.room-workspace-alert > button { border: 0; background: none; color: inherit; min-width: 34px; min-height: 34px; display: grid; place-items: center; cursor: pointer; }
+@media (max-width: 900px) {
+  .room-workspace-actions .room-workspace-icon > span { display: none; }
+}
+@media (max-width: 768px) {
+  .room-workspace-header { padding-inline: 10px; gap: 8px; }
+  .room-workspace-identity h1 { margin-block: 2px; }
+  .room-workspace-actions { gap: 4px; }
+  .room-workspace-clock { padding: 0; font-size: 11px; gap: 0; }
+  .room-workspace-clock svg { display: none; }
+  .room-workspace-icon { min-width: 40px; min-height: 40px; padding-inline: 6px; }
+  .room-workspace-modebar { padding: 5px 8px; }
+  .room-workspace-modes { width: 100%; max-width: 540px; }
+  .room-workspace-modes > button { flex: 1; min-width: 0; padding-inline: 4px; font-size: 12px; gap: 4px; }
+  .room-workspace-sidepanel { position: absolute; inset: 0; width: 100%; z-index: 40; border-left: 0; }
+  .room-workspace-menu { max-height: min(60dvh, 300px); }
+}
+@media (max-width: 375px) {
+  .room-workspace-kicker { font-size: 9px; }
+  .room-workspace-clock { display: none; }
+  .room-workspace-meta { font-size: 10px; }
+}
+
+@media (min-width: 769px) and (max-width: 900px) {
+  .room-workspace-sidepanel { position: absolute; inset: 0 0 0 auto; width: min(390px,100%); z-index: 40; box-shadow: -16px 0 40px #03091888; }
+}
+
+/* At high zoom the viewport can be short even on desktop. Keep every surface reachable. */
+.room-workspace-boardbar { flex-wrap: wrap; }
+.room-workspace-boardbar > button { max-width: 100%; }
+.room-workspace-alert > span { min-width: 0; overflow-wrap: anywhere; }
+.room-workspace-delete-scrim { position: fixed; inset: 0; display: flex; justify-content: safe center; align-items: safe center; overflow: auto; padding: 12px; background: #0008; z-index: 200; }
+.room-workspace-delete-dialog { width: min(420px, 100%); max-height: 100%; min-width: 0; overflow: auto; overflow-wrap: anywhere; scrollbar-gutter: stable; }
+.room-workspace-delete-actions { flex-wrap: wrap; }
+@media (max-width: 360px) {
+  .room-workspace-header { flex-wrap: wrap; }
+  .room-workspace-identity { flex: 1 0 100%; }
+  .room-workspace-actions { width: 100%; justify-content: flex-end; flex-wrap: wrap; }
+  .room-workspace-modes { flex-wrap: wrap; }
+  .room-workspace-modes > button { flex: 1 1 auto; min-width: min(100%, 65px); white-space: normal; }
+  .room-workspace-role { overflow-wrap: anywhere; }
+}
+@media (max-height: 525px) {
+  .room-workspace { overflow-x: hidden; overflow-y: auto; }
+  .room-workspace-body { flex: 1 0 auto; min-height: 280px; }
+  .room-workspace-video { min-height: 280px; }
+  .room-workspace-body > [data-recording-surface="game"] { min-height: 350px !important; }
+}

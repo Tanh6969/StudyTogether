@@ -1,3 +1,4 @@
+import './TaskFlowBoard.css';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveCollectionRefresh } from '../../hooks/useLiveCollectionRefresh';
 import type { ReactNode } from 'react';
@@ -371,7 +372,7 @@ export function TaskFlowBoard({ groupId, notesHeader }: { groupId: string; notes
     }
   };
 
-  return <main style={{ flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', background: '#F8FAFC', position: 'relative', overflow: 'hidden' }}>
+  return <main className="task-flow" style={{ flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', background: '#F8FAFC', position: 'relative', overflow: 'hidden' }}>
     <WorkspaceTabs
       title={notesHeader ?? <span style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#0F172A', fontSize: 15, fontWeight: 700 }}><ListChecks size={18} color="#64748B" />Bảng nhiệm vụ</span>}
       tabs={[]}
@@ -382,12 +383,12 @@ export function TaskFlowBoard({ groupId, notesHeader }: { groupId: string; notes
     />
     {error && <div role="alert" style={{ padding: '8px 24px', background: '#FEF2F2', borderBottom: '1px solid #FECACA', color: '#B91C1C', fontSize: 12 }}>{error}</div>}
     <div style={{ padding: '12px 20px', background: 'white', borderBottom: '1px solid #E2E8F0', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-      <form onSubmit={event => { event.preventDefault(); void addTask(); }} style={{ display: 'flex', flexWrap: 'wrap', minWidth: 0, gap: 7, flex: '1 1 420px' }}>
+      <form className="task-flow__create" onSubmit={event => { event.preventDefault(); void addTask(); }} style={{ display: 'flex', flexWrap: 'wrap', minWidth: 0, gap: 7, flex: '1 1 420px' }}>
         <input aria-label="Tên nhiệm vụ" disabled={creating} maxLength={200} value={title} onChange={event => setTitle(event.target.value)} placeholder="Thêm giai đoạn / nhiệm vụ gốc..." style={{ height: 36, flex: 1, minWidth: 120, padding: '0 10px', border: '1px solid #CBD5E1', borderRadius: 7, fontSize: 13, boxSizing: 'border-box' }} />
         <input aria-label="Hạn hoàn thành" disabled={creating} type="date" value={dueDate} onChange={event => setDueDate(event.target.value)} style={{ height: 36, width: 132, padding: '0 7px', border: '1px solid #CBD5E1', borderRadius: 7, fontSize: 12, boxSizing: 'border-box' }} />
         <button aria-label="Thêm nhiệm vụ" type="submit" disabled={creating || !title.trim()} style={{ ...button, height: 36, background: title.trim() ? '#2563EB' : '#94A3B8', borderColor: '#2563EB', color: 'white' }}><Plus size={16} /></button>
       </form>
-      <div style={{ marginLeft: 'auto', display: 'flex', gap: 5, alignItems: 'center' }}>
+      <div className="task-flow__tools" style={{ marginLeft: 'auto', display: 'flex', gap: 5, alignItems: 'center' }}>
         <button aria-label="Tạo lộ trình bằng AI" title="Tạo lộ trình bằng AI" onClick={() => {
           setAiOpen(true);
           setAiError(null);
@@ -397,7 +398,7 @@ export function TaskFlowBoard({ groupId, notesHeader }: { groupId: string; notes
         </button>
         <button aria-label="Thu nhỏ" onClick={() => setZoom(value => Math.max(.35, Number((value - .1).toFixed(2))))} style={button}><Minus size={14}/></button><span style={{ minWidth: 42, textAlign: 'center', color: '#64748B', fontSize: 12 }}>{Math.round(zoom * 100)}%</span><button aria-label="Phóng to" onClick={() => setZoom(value => Math.min(2, Number((value + .1).toFixed(2))))} style={button}><Plus size={14}/></button><button aria-label="Trở về zoom mặc định" title="Trở về zoom mặc định" onClick={() => { setZoom(1); setOffset({ x: 30, y: 28 }); }} style={{ ...button, width: 'auto', padding: '0 8px', display: 'flex', gap: 5 }}><Maximize2 size={14}/><span style={{fontSize:11}}>Mặc định</span></button>      </div>
     </div>
-    <div ref={canvasRef} onWheel={event => { event.preventDefault(); viewAdjusted.current = true; setZoom(value => Math.max(.2, Math.min(2, value + (event.deltaY < 0 ? .08 : -.08)))); }} onPointerDown={event => { if (event.target === event.currentTarget) { viewAdjusted.current = true; event.currentTarget.setPointerCapture(event.pointerId); setPan({ x: event.clientX - offset.x, y: event.clientY - offset.y }); } }} onPointerMove={event => { if (pan) setOffset({ x: event.clientX - pan.x, y: event.clientY - pan.y }); }} onPointerUp={() => setPan(null)} style={{ flex: 1, minHeight: 0, marginRight: 0, overflow: 'hidden', position: 'relative', backgroundColor: '#F8FAFC', backgroundImage: 'radial-gradient(#CBD5E1 1px, transparent 1px)', backgroundSize: `${24 * zoom}px ${24 * zoom}px`, cursor: pan ? 'grabbing' : 'grab', touchAction: 'none' }}>
+    <div className="task-flow__canvas" ref={canvasRef} onWheel={event => { if (getComputedStyle(event.currentTarget).touchAction !== 'none') return; event.preventDefault(); viewAdjusted.current = true; setZoom(value => Math.max(.2, Math.min(2, value + (event.deltaY < 0 ? .08 : -.08)))); }} onPointerDown={event => { if (event.target === event.currentTarget && getComputedStyle(event.currentTarget).touchAction === 'none') { viewAdjusted.current = true; event.currentTarget.setPointerCapture(event.pointerId); setPan({ x: event.clientX - offset.x, y: event.clientY - offset.y }); } }} onPointerMove={event => { if (pan) setOffset({ x: event.clientX - pan.x, y: event.clientY - pan.y }); }} onPointerUp={() => setPan(null)} style={{ flex: 1, minHeight: 0, marginRight: 0, overflow: 'hidden', position: 'relative', backgroundColor: '#F8FAFC', backgroundImage: 'radial-gradient(#CBD5E1 1px, transparent 1px)', backgroundSize: `${24 * zoom}px ${24 * zoom}px`, cursor: pan ? 'grabbing' : 'grab', touchAction: 'none' }}>
       {!loading && tasks.length === 0 && <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', color: '#64748B' }}>Thêm nhiệm vụ đầu tiên để bắt đầu sơ đồ nhóm.</div>}
       {loading && <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', color: '#64748B' }}>Đang tải bảng nhiệm vụ...</div>}
       <svg style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', overflow: 'visible' }}><defs>
@@ -406,9 +407,9 @@ export function TaskFlowBoard({ groupId, notesHeader }: { groupId: string; notes
       </defs><g transform={`translate(${offset.x} ${offset.y}) scale(${zoom})`}>
         {links.map(({ key, from, to }) => <path key={key} d={connectorPath(from, to)} fill="none" stroke={CONNECTOR_COLOR} strokeWidth="1.6" markerEnd="url(#task-flow-arrow)" />)}
       </g></svg>
-      <div style={{ position: 'absolute', left: offset.x, top: offset.y, transform: `scale(${zoom})`, transformOrigin: 'top left' }}>
-        {positions.map(({ task, x, y, parentId: nodeParentId }) => <article key={task.id} ref={measureCard} data-task-id={task.id} onPointerDown={event => { if ((event.target as HTMLElement).closest('button,input,form')) return; event.stopPropagation(); viewAdjusted.current = true; event.currentTarget.setPointerCapture(event.pointerId); setDrag({id:task.id,x,y,startX:event.clientX,startY:event.clientY,originX:x,originY:y}); }} onPointerMove={event => { if(drag?.id===task.id) setDrag({...drag,x:drag.originX+(event.clientX-drag.startX)/zoom,y:drag.originY+(event.clientY-drag.startY)/zoom}); }} onPointerUp={() => { if(drag?.id===task.id){ if(drag.x!==drag.originX||drag.y!==drag.originY) moveTask(task.id,{x:drag.x,y:drag.y}); setDrag(null);} }} style={{ position: 'absolute', left: x, top: y, width: CARD_WIDTH, boxSizing: 'border-box', background: task.done ? '#F0FDF4' : 'white', border: task.done ? '1px solid #86EFAC' : '1px solid #93C5FD', borderTop: nodeParentId ? undefined : `3px solid ${task.done ? '#16A34A' : '#7C3AED'}`, boxShadow: '0 3px 10px rgba(15,23,42,.12)', cursor: drag?.id===task.id?'grabbing':'grab', touchAction:'none' }}>
-          <header onDoubleClick={() => { const edited = window.prompt('Chỉnh sửa nhiệm vụ', task.title)?.trim(); if (edited && edited !== task.title) renameTask(task.id, edited); }} style={{ height: 36, padding: '0 10px', borderBottom: '1px solid #64748B', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, fontSize: 13, fontWeight: 700, cursor: 'grab' }}><span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{task.title}</span><button aria-label="Xóa nhiệm vụ" onClick={() => removeTask(task.id)} style={{ flexShrink: 0, display: 'grid', placeItems: 'center', padding: 2, border: 0, background: 'transparent', color: '#94A3B8', cursor: 'pointer' }}><X size={14}/></button></header>
+      <div className="task-flow__cards" style={{ position: 'absolute', left: offset.x, top: offset.y, transform: `scale(${zoom})`, transformOrigin: 'top left' }}>
+        {positions.map(({ task, x, y, parentId: nodeParentId }) => <article className="task-flow__card" key={task.id} ref={measureCard} data-task-id={task.id} onPointerDown={event => { if (getComputedStyle(event.currentTarget).touchAction !== 'none' || (event.target as HTMLElement).closest('button,input,form')) return; event.stopPropagation(); viewAdjusted.current = true; event.currentTarget.setPointerCapture(event.pointerId); setDrag({id:task.id,x,y,startX:event.clientX,startY:event.clientY,originX:x,originY:y}); }} onPointerMove={event => { if(drag?.id===task.id) setDrag({...drag,x:drag.originX+(event.clientX-drag.startX)/zoom,y:drag.originY+(event.clientY-drag.startY)/zoom}); }} onPointerUp={() => { if(drag?.id===task.id){ if(drag.x!==drag.originX||drag.y!==drag.originY) moveTask(task.id,{x:drag.x,y:drag.y}); setDrag(null);} }} style={{ position: 'absolute', left: x, top: y, width: CARD_WIDTH, boxSizing: 'border-box', background: task.done ? '#F0FDF4' : 'white', border: task.done ? '1px solid #86EFAC' : '1px solid #93C5FD', borderTop: nodeParentId ? undefined : `3px solid ${task.done ? '#16A34A' : '#7C3AED'}`, boxShadow: '0 3px 10px rgba(15,23,42,.12)', cursor: drag?.id===task.id?'grabbing':'grab', touchAction:'none' }}>
+          <header onDoubleClick={() => { const edited = window.prompt('Chỉnh sửa nhiệm vụ', task.title)?.trim(); if (edited && edited !== task.title) renameTask(task.id, edited); }} style={{ height: 36, padding: '0 10px', borderBottom: '1px solid #64748B', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, fontSize: 13, fontWeight: 700, cursor: 'grab' }}><span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{task.title}</span><button type="button" className="task-flow__rename" onClick={() => { const edited = window.prompt('Chỉnh sửa nhiệm vụ', task.title)?.trim(); if (edited && edited !== task.title) renameTask(task.id, edited); }}>Đổi tên</button><button aria-label="Xóa nhiệm vụ" onClick={() => removeTask(task.id)} style={{ flexShrink: 0, display: 'grid', placeItems: 'center', padding: 2, border: 0, background: 'transparent', color: '#94A3B8', cursor: 'pointer' }}><X size={14}/></button></header>
           <div style={{ padding: '10px 12px', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', minWidth: 0, gap: 8, color: '#334155', fontSize: 12 }}>
             {(() => {
               const status = taskStatus(task);
@@ -445,13 +446,13 @@ export function TaskFlowBoard({ groupId, notesHeader }: { groupId: string; notes
       </div>
     </div>
     {aiGenerating && !aiOpen && (
-      <div role="status" style={{ position: 'fixed', right: 20, top: 20, zIndex: 1200, maxWidth: 360, display: 'flex', alignItems: 'center', gap: 10, background: '#FFFFFF', border: '1px solid #DDD6FE', borderRadius: 12, boxShadow: '0 12px 30px rgba(15,23,42,.18)', padding: '12px 14px', color: '#334155', fontSize: 13 }}>
+      <div role="status" style={{ position: 'fixed', right: 'clamp(.75rem, 3vw, 1.25rem)', top: 20, zIndex: 1200, maxWidth: 'min(22.5rem, calc(100vw - 2.5rem))', display: 'flex', alignItems: 'center', gap: 10, background: '#FFFFFF', border: '1px solid #DDD6FE', borderRadius: 12, boxShadow: '0 12px 30px rgba(15,23,42,.18)', padding: '12px 14px', color: '#334155', fontSize: 13 }}>
         <LoaderCircle size={18} color="#7C3AED" style={{ animation: 'spin 1s linear infinite', flexShrink: 0 }} />
         <div><strong style={{ color: '#0F172A' }}>Đang tạo lộ trình...</strong><br/><span style={{ color: '#64748B' }}>Bạn có thể tiếp tục làm việc ở bảng này.</span></div>
       </div>
     )}
     {aiBackgroundDone && !aiOpen && aiSuggestion && (
-      <button onClick={() => { setAiBackgroundDone(false); setAiOpen(true); }} style={{ position: 'fixed', right: 20, top: 20, zIndex: 1200, maxWidth: 360, border: '1px solid #A7F3D0', borderRadius: 12, background: '#ECFDF5', color: '#065F46', boxShadow: '0 12px 30px rgba(15,23,42,.18)', padding: '12px 14px', cursor: 'pointer', fontWeight: 700, textAlign: 'left' }}>
+      <button onClick={() => { setAiBackgroundDone(false); setAiOpen(true); }} style={{ position: 'fixed', right: 'clamp(.75rem, 3vw, 1.25rem)', top: 20, zIndex: 1200, maxWidth: 'min(22.5rem, calc(100vw - 2.5rem))', border: '1px solid #A7F3D0', borderRadius: 12, background: '#ECFDF5', color: '#065F46', boxShadow: '0 12px 30px rgba(15,23,42,.18)', padding: '12px 14px', cursor: 'pointer', fontWeight: 700, textAlign: 'left' }}>
         Lộ trình đã sẵn sàng - bấm để xem và áp dụng
       </button>
     )}
@@ -490,7 +491,7 @@ export function TaskFlowBoard({ groupId, notesHeader }: { groupId: string; notes
             Mục tiêu
             <textarea value={aiGoal} onChange={event => setAiGoal(event.target.value)} maxLength={500} placeholder="VD: Tôi muốn đỗ JLPT N2 vào cuối năm nay" style={{ minHeight: 82, resize: 'vertical', border: '1px solid #CBD5E1', borderRadius: 8, padding: 10, fontSize: 13, boxSizing: 'border-box' }} />
           </label>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 10rem), 1fr))', gap: 10 }}>
             <label style={{ display: 'grid', gap: 6, color: '#334155', fontSize: 13, fontWeight: 600 }}>
               Hạn mục tiêu
               <input type="date" min={aiMinDate} max={aiMaxDate} value={aiDueDate} onChange={event => setAiDueDate(event.target.value)} style={{ height: 38, border: '1px solid #CBD5E1', borderRadius: 8, padding: '0 10px' }} />
@@ -541,6 +542,6 @@ export function TaskFlowBoard({ groupId, notesHeader }: { groupId: string; notes
         </div>
       )}
     </Modal>
-    <div style={{ height: 30, flexShrink: 0, padding: '0 14px', display: 'flex', alignItems: 'center', fontSize: 11, color: '#64748B' }}>Kéo nền để di chuyển · Kéo thẻ để tự sắp xếp · Cuộn chuột để zoom · Bấm + trên thẻ để thêm node con</div>
+    <div className="task-flow__hint" style={{ height: 30, flexShrink: 0, padding: '0 14px', display: 'flex', alignItems: 'center', fontSize: 11, color: '#64748B' }}>Kéo nền để di chuyển · Kéo thẻ để tự sắp xếp · Cuộn chuột để zoom · Bấm + trên thẻ để thêm node con</div>
   </main>;
 }

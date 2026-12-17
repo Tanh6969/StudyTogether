@@ -1,3 +1,4 @@
+import './AuthResponsive.css';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Lock, ArrowRight, CheckCircle } from 'lucide-react';
@@ -82,10 +83,10 @@ export function UpdatePasswordPage() {
   }
 
   return (
-    <div style={{minHeight: '100vh', width: '100%', background: 'linear-gradient(135deg, #F8FAFC 0%, #E2E8F0 100%)', display: 'flex', justifyContent: 'center', alignItems: 'center', padding: 24}}>
-      <div style={{width: '100%', maxWidth: 420, background: 'white', borderRadius: 24, boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)', overflow: 'hidden'}}>
+    <div role="main" className="auth-responsive-page">
+      <div className="auth-responsive-card" style={{width: '100%', maxWidth: 420, background: 'white', borderRadius: 24, boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)', overflow: 'hidden'}}>
         
-        <div style={{padding: '40px 40px 32px'}}>
+        <div className="auth-responsive-content">
           <div style={{textAlign: 'center', marginBottom: 32}}>
             <h1 style={{fontSize: 28, fontWeight: '800', color: '#00236F', margin: '0 0 8px 0'}}>Tạo mật khẩu mới</h1>
             <p style={{color: '#64748B', fontSize: 15, margin: 0}}>Vui lòng nhập mật khẩu mới cho tài khoản của bạn</p>
@@ -100,11 +101,12 @@ export function UpdatePasswordPage() {
           ) : (
             <form onSubmit={handleUpdate} style={{display: 'flex', flexDirection: 'column', gap: 20}}>
               <div>
-                <label style={{display: 'block', fontSize: 14, fontWeight: '600', color: '#334155', marginBottom: 8}}>Mật khẩu mới</label>
+                <label style={{display: 'block', fontSize: 14, fontWeight: '600', color: '#334155', marginBottom: 8}} htmlFor="update-password">Mật khẩu mới</label>
                 <div style={{position: 'relative'}}>
                   <Lock size={18} color="#94A3B8" style={{position: 'absolute', left: 16, top: '50%', transform: 'translateY(-50%)'}} />
                   <input
-                    type="password"
+                    id="update-password" type="password"
+                    autoComplete="new-password"
                     required
                     value={password}
                     onChange={e => setPassword(e.target.value)}
@@ -117,11 +119,12 @@ export function UpdatePasswordPage() {
               </div>
 
               <div>
-                <label style={{display: 'block', fontSize: 14, fontWeight: '600', color: '#334155', marginBottom: 8}}>Xác nhận mật khẩu</label>
+                <label style={{display: 'block', fontSize: 14, fontWeight: '600', color: '#334155', marginBottom: 8}} htmlFor="update-confirm-password">Xác nhận mật khẩu</label>
                 <div style={{position: 'relative'}}>
                   <Lock size={18} color="#94A3B8" style={{position: 'absolute', left: 16, top: '50%', transform: 'translateY(-50%)'}} />
                   <input
-                    type="password"
+                    id="update-confirm-password" type="password"
+                    autoComplete="new-password"
                     required
                     value={confirmPassword}
                     onChange={e => setConfirmPassword(e.target.value)}
