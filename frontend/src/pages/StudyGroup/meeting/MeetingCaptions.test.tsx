@@ -36,13 +36,14 @@ it('receives captions automatically, keeps the speaker and continues receiving w
 
   act(() => {
     onEvent({ type: 'ready' });
-    onEvent({ type: 'caption', id: '1', speaker_id: 'a', speaker_name: 'Hà', text: 'Giảng', final: false });
+    onEvent({ type: 'caption', id: '1', speaker_id: 'a', speaker_name: 'Hà', spoken_at: '2026-12-17T17:05:09.000Z', text: 'Giảng', final: false });
     onEvent({ type: 'caption', id: '2', speaker_id: 'b', speaker_name: 'Trung', text: 'Mở bài tập nhé.', final: true });
     onEvent({ type: 'caption', id: '1', speaker_id: 'a', speaker_name: 'Hà', text: 'Giải tích.', final: true });
   });
   expect(screen.getByText('Hà')).toBeVisible();
   expect(screen.getByText('Trung')).toBeVisible();
   expect(screen.getByText('Giải tích.')).toBeVisible();
+  expect(screen.getByText('Hà').parentElement?.querySelector('time')).toHaveAttribute('datetime', '2026-12-17T17:05:09.000Z');
   expect(screen.getByText('Mở bài tập nhé.')).toBeVisible();
   expect(screen.queryByText('Giảng')).not.toBeInTheDocument();
 
@@ -51,6 +52,7 @@ it('receives captions automatically, keeps the speaker and continues receiving w
   expect(screen.queryByText('Giải tích.')).not.toBeInTheDocument();
   await userEvent.click(toggle);
   expect(screen.getByText('Giải tích.')).toBeVisible();
+  expect(screen.getByText('Hà').parentElement?.querySelector('time')).toHaveAttribute('datetime', '2026-12-17T17:05:09.000Z');
   expect(streamMeetingCaptions).toHaveBeenCalledTimes(1);
   unmount();
   expect(streamSignal?.aborted).toBe(true);

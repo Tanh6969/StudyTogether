@@ -282,3 +282,56 @@
 .chalk-deck-actions .chalk-deck-danger { color: #ffb4be; margin-inline-end: auto; }
 .chalk-deck-actions button:disabled { opacity: .5; cursor: not-allowed; }
 .chalk-deck-dialog :is(button,textarea):focus-visible { outline: 2px solid var(--ui-room-accent, #93c5fd); outline-offset: 2px; }
+
+/* Fit the game to the actual stage left over by the room chrome. The lobby
+   action never scrolls; long player/deck lists and the guess log do. */
+.chalk-stage-grid { block-size: 0; overflow: hidden; }
+.chalk-stage-grid:is([data-phase="lobby"], [data-phase="ended"]) {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  justify-items: center;
+}
+.chalk-stage-grid:is([data-phase="lobby"], [data-phase="ended"]) .chalk-center {
+  width: min(100%, 880px);
+}
+.chalk-board-viewport[data-fill] { min-height: 0; flex: 1 1 0; }
+.chalk-stage-grid[data-phase="lobby"] .chalk-board-viewport[data-fill] > .chalk-board { overflow: hidden; }
+.chalk-lobby-content { flex: 1; min-block-size: 0; overflow: auto; padding: clamp(8px, 1.8cqi, 18px); }
+.chalk-lobby-options { grid-template-columns: minmax(100px, .7fr) minmax(0, 1.6fr); }
+.chalk-lobby-actions {
+  z-index: 1; flex: none; display: flex; justify-content: center; align-items: center;
+  flex-wrap: wrap; padding: 6px; border-top: 1px solid #f4f1e828;
+}
+.chalk-lobby-actions > button { font-size: 1rem; }
+.chalk-center { container-type: size; }
+.chalk-board-viewport:not([data-fill]) {
+  width: min(100%, max(90px, calc((100cqh - 22px) * var(--chalk-board-ratio))));
+}
+.chalk-draw-stage { max-height: 100%; min-height: 0; gap: 5px; overflow: auto; }
+.chalk-draw-stage .chalk-board-viewport {
+  width: min(100%, max(90px, calc((100cqh - 108px) * var(--chalk-board-ratio))));
+}
+.chalk-guess-panel { min-height: 0; }
+.chalk-guess-panel [aria-live] { min-height: 0; }
+.chalk-feed-line {
+  --conversation-timestamp-color: #c6d6c8;
+  display: grid; gap: 1px; color: #f4f1e8; font-size: .84rem; overflow-wrap: anywhere;
+}
+.chalk-feed-line[data-kind="correct"] { color: #9be5ab; }
+.chalk-feed-line[data-kind="system"] { color: #c6d6c8; }
+
+@container (max-width: 760px) {
+  .chalk-stage-grid:not([data-phase="lobby"], [data-phase="ended"]) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(70px, 1fr) minmax(68px, .72fr) minmax(0, 32px);
+    align-content: stretch; gap: 4px;
+  }
+  .chalk-scoreboard { flex-direction: row; padding-block: 3px; gap: 6px; }
+  .chalk-scoreboard > * { flex: 0 0 auto; padding: 3px 5px !important; }
+  .chalk-guess-panel { max-height: none; }
+  .chalk-guess-panel > .chalk-hand { font-size: .85rem !important; padding-block: 2px !important; }
+  .chalk-guess-panel > form { padding-block: 3px !important; }
+}
+@container (max-width: 440px) {
+  .chalk-lobby-options { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+}

@@ -33,6 +33,7 @@ import { useMessageReactionsRealtime } from '../../hooks/useMessageReactionsReal
 import { useMessageReactionActions } from '../../hooks/useMessageReactionActions';
 import { useMessageImageAttachment, ALLOWED_IMAGE_ACCEPT } from '../../hooks/useMessageImageAttachment';
 import { MessageAttachmentImage } from '../../components/chat/MessageAttachmentImage';
+import { ConversationTimestamp } from '../../components/chat/ConversationTimestamp';
 import { MessageReactions } from '../../components/chat/MessageReactions';
 import { SelectedImagePreview } from '../../components/chat/SelectedImagePreview';
 import { ErrorBoundary } from '../../components/ui/ErrorBoundary';
@@ -1086,9 +1087,6 @@ export function StudyGroupDetail() {
     };
   };
 
-  const formatMessageTime = (iso: string) =>
-    new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
   // --- Loading / error states (real backend data drives all of these) ---
 
   if (!groupId) {
@@ -1454,15 +1452,15 @@ export function StudyGroupDetail() {
                                                     )}
                                                 </div>
                                             </>
-                                            <div>
-                                                <div style={{display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 4}}>
+                                            <div style={{minWidth: 0}}>
+                                                <div style={{display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '2px 8px', marginBottom: 4, overflowWrap: 'anywhere'}}>
                                                     <span style={{color: display.isModerator ? 'var(--ui-violet)' : 'var(--ui-text)', fontSize: 15, fontWeight: '600'}}>{display.name}</span>
                                                     {display.isModerator && (
                                                         <span style={{display: 'flex', alignItems: 'center', gap: 3, color: 'light-dark(#7C3AED, var(--ui-violet))', fontSize: 11.5, fontWeight: 700, background: 'light-dark(#EDE9FE, var(--ui-violet-soft))', padding: '1px 6px', borderRadius: 4}}>
                                                             <ShieldCheck size={11} /> Kiểm duyệt viên
                                                         </span>
                                                     )}
-                                                    <span style={{color: 'light-dark(#94A3B8, var(--ui-subtle))', fontSize: 12}}>{formatMessageTime(msg.created_at)}</span>
+                                                    <ConversationTimestamp value={msg.created_at} />
                                                 </div>
                                                 {msg.content && (
                                                     <div style={{color: 'light-dark(#334155, var(--ui-muted))', fontSize: 15, lineHeight: '1.5', wordBreak: 'break-word', marginBottom: msg.attachment_path ? 8 : 0}}>

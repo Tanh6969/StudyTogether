@@ -1,3 +1,4 @@
+import { useTheme } from '../../../lib/theme';
 import { Excalidraw } from '@excalidraw/excalidraw';
 import '@excalidraw/excalidraw/index.css';
 import { useExcalidrawSync } from '../../../hooks/useExcalidrawSync';
@@ -20,16 +21,18 @@ interface SyncedWhiteboardProps {
  * and Vietnamese is currently at 49%, so `langCode="vi-VN"` silently falls back to English.
  */
 export function SyncedWhiteboard({ roomId, initialState, isReadonly, editorIds, selfName }: SyncedWhiteboardProps) {
+  const { resolved } = useTheme();
   const { setApi, initialData, onChange, onPointerUpdate } = useExcalidrawSync({ roomId, initialState, isReadonly, editorIds, selfName });
   return (
     <Excalidraw
+      theme={resolved}
       excalidrawAPI={setApi}
       initialData={initialData}
       onChange={onChange}
       onPointerUpdate={onPointerUpdate}
       isCollaborating
       viewModeEnabled={isReadonly}
-      UIOptions={{ canvasActions: { loadScene: false, saveToActiveFile: false, toggleTheme: true, export: { saveFileToDisk: true } } }}
+      UIOptions={{ canvasActions: { loadScene: false, saveToActiveFile: false, toggleTheme: false, export: { saveFileToDisk: true } } }}
     />
   );
 }

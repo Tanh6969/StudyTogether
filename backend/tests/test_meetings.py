@@ -545,14 +545,15 @@ async def test_attendee_can_download_transcript_after_call_ends(
 ):
     room = _make_room(status=StudyRoomStatus.ENDED)
     capture_id = uuid.uuid4()
-    now = datetime.now(timezone.utc)
+    now = datetime(2026, 12, 17, 16, 59, 54, tzinfo=timezone.utc)
+    spoken = datetime(2026, 12, 17, 17, 0, 4, tzinfo=timezone.utc)
     monkeypatch.setattr(settings, "live_captions_enabled", True)
     monkeypatch.setattr(settings, "gemini_live_project", "test-project")
     monkeypatch.setattr(study_room_router.service, "get_by_id", AsyncMock(return_value=room))
     monkeypatch.setattr(study_room_router, "can_view_room", AsyncMock(return_value=True))
     transcript = AsyncMock(return_value=(
-        {"started_at": now, "ended_at": now},
-        [{"spoken_at": now, "speaker_name": "Hà", "text": "Không nộp trước ngày 12."}],
+        {"started_at": now, "ended_at": spoken},
+        [{"spoken_at": spoken, "speaker_name": "Hà", "text": "Không nộp trước ngày 12."}],
     ))
     monkeypatch.setattr(study_room_router.meeting_capture_store, "read_transcript", transcript)
     endpoint = f"/study-rooms/{room.id}/meeting/captures/{capture_id}/transcript"
@@ -561,7 +562,7 @@ async def test_attendee_can_download_transcript_after_call_ends(
     assert response.status_code == 200
     assert f"ban-chep-loi-{capture_id}.txt" in response.headers["Content-Disposition"]
     assert response.headers["Content-Type"] == "text/plain; charset=utf-8"
-    assert "[00:00:00] Hà: Không nộp trước ngày 12." in response.text
+    assert "[00:00:10] [18/12/2026 00:00:04 (UTC+7)] Hà: Không nộp trước ngày 12." in response.text
     transcript.assert_awaited_once_with(room.id, capture_id, as_fake_user.id)
     transcript.return_value = None
     assert (await async_client.get(endpoint, headers=AUTH_HEADERS)).status_code == 404

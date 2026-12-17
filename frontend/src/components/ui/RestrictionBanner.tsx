@@ -15,7 +15,7 @@ export interface RestrictionBannerProps {
 }
 
 const VARIANT_STYLES: Record<NonNullable<RestrictionBannerProps['variant']>, React.CSSProperties> = {
-  light: { background: '#FEF3C7', border: '1px solid #FDE68A', color: '#B45309' },
+  light: { background: 'var(--ui-warning-soft)', border: '1px solid var(--ui-border)', color: 'var(--ui-warning)' },
   dark: { background: '#451A03', border: '1px solid #78350F', color: '#FCD34D' },
 };
 

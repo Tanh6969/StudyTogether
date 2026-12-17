@@ -29,6 +29,7 @@ import { useRoomMessages } from '../../hooks/useRoomMessages';
 import { useMessageReactionActions } from '../../hooks/useMessageReactionActions';
 import { useMessageImageAttachment, ALLOWED_IMAGE_ACCEPT } from '../../hooks/useMessageImageAttachment';
 import { MessageAttachmentImage } from '../../components/chat/MessageAttachmentImage';
+import { ConversationTimestamp } from '../../components/chat/ConversationTimestamp';
 import { MessageReactions } from '../../components/chat/MessageReactions';
 import { SelectedImagePreview } from '../../components/chat/SelectedImagePreview';
 import { ErrorBoundary } from '../../components/ui/ErrorBoundary';
@@ -81,14 +82,14 @@ function FeatureLoading() {
 
 function CenteredRoomMessage({ title, subtitle, onBack, children }: CenteredRoomMessageProps) {
   return (
-    <div style={{width: '100%', minHeight: FULL_HEIGHT, boxSizing: 'border-box', background: '#0F172A', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 24, fontFamily: 'var(--app-font)', textAlign: 'center'}}>
-      <h1 style={{color: 'white', fontSize: 20, fontWeight: '700', margin: 0}}>{title}</h1>
-      {subtitle && <p style={{color: '#94A3B8', fontSize: 14, margin: '4px 0 12px', maxWidth: 420}}>{subtitle}</p>}
+    <div style={{width: '100%', minHeight: FULL_HEIGHT, boxSizing: 'border-box', background: 'var(--ui-canvas)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 24, fontFamily: 'var(--app-font)', textAlign: 'center'}}>
+      <h1 style={{color: 'var(--ui-text)', fontSize: 20, fontWeight: '700', margin: 0}}>{title}</h1>
+      {subtitle && <p style={{color: 'var(--ui-muted)', fontSize: 14, margin: '4px 0 12px', maxWidth: 420}}>{subtitle}</p>}
       {children}
       {onBack && (
         <button
           onClick={onBack}
-          style={{marginTop: 16, background: '#334155', border: 'none', color: 'white', padding: '10px 18px', borderRadius: 8, cursor: 'pointer', fontSize: 13, fontWeight: '500'}}
+          style={{marginTop: 16, background: 'var(--ui-raised)', border: '1px solid var(--ui-border)', color: 'var(--ui-text)', padding: '10px 18px', borderRadius: 8, cursor: 'pointer', fontSize: 13, fontWeight: '500'}}
         >
           Quay lại
         </button>
@@ -154,7 +155,10 @@ export function StudyRoom() {
     setIsSidebarOpen(!isMobile);
   }, [isMobile]);
 
-  const showGame = useCallback(() => setActiveMode('game'), []);
+  const showGame = useCallback(() => {
+    setActiveMode('game');
+    if (isMobile) setIsSidebarOpen(false);
+  }, [isMobile]);
   const showMusic = useCallback(() => {
     setIsSidebarOpen(true);
     setActiveSidebarTab('music');
@@ -401,9 +405,6 @@ export function StudyRoom() {
     };
   };
 
-  const formatMessageTime = (iso: string) =>
-    new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
   const chatEndRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -463,10 +464,10 @@ export function StudyRoom() {
     return (
       <div style={{ width: '100%', minHeight: FULL_HEIGHT, boxSizing: 'border-box', display: 'flex', flexDirection: 'column',
         justifyContent: 'center', alignItems: 'center', gap: 16, padding: isMobile ? 20 : 28,
-        background: '#0F172A', color: '#E2E8F0', textAlign: 'center' }}>
+        background: 'var(--ui-canvas)', color: 'var(--ui-text)', textAlign: 'center' }}>
         <VideoIcon size={42} color="#FBBF24" />
         <h2 style={{ margin: 0, fontSize: 22 }}>Cuộc gọi đã chuyển sang tab hoặc thiết bị khác</h2>
-        <p style={{ maxWidth: 460, color: '#94A3B8', lineHeight: 1.6 }}>
+        <p style={{ maxWidth: 460, color: 'var(--ui-muted)', lineHeight: 1.6 }}>
           Phiên video tại đây đã kết thúc để tránh xung đột camera, micro và cuộc gọi.
           Tab hoặc thiết bị mới tiếp tục hoạt động. Nếu muốn chuyển cuộc gọi về đây,
           hãy quay lại danh sách phòng và chủ động bấm tham gia lần nữa.
@@ -496,7 +497,7 @@ export function StudyRoom() {
           </button>
           <button
             onClick={() => navigate(`/groups/${room.group_id}`)}
-            style={{ border: 0, borderRadius: 10, padding: '12px 20px', background: '#334155', color: 'white', cursor: 'pointer', fontWeight: 500, fontSize: 15 }}
+            style={{ border: 0, borderRadius: 10, padding: '12px 20px', background: 'var(--ui-raised)', color: 'var(--ui-text)', cursor: 'pointer', fontWeight: 500, fontSize: 15 }}
           >
             Quay về nhóm
           </button>
@@ -511,7 +512,7 @@ export function StudyRoom() {
         roomId={roomId}
         roomName={room.name}
         roomSubtitle={room.description || undefined}
-        workspaceSwitcher={<WorkspaceSwitcher groupId={room.group_id} roomId={room.id} dark disabled={isJoining} />}
+        workspaceSwitcher={<WorkspaceSwitcher groupId={room.group_id} roomId={room.id} disabled={isJoining} />}
         userId={currentUser.id}
         userName={currentUser.name}
         userInitial={currentUser.initials}
@@ -582,7 +583,7 @@ export function StudyRoom() {
         roomStatus={inRoomCount > 0 ? inRoomCount + ' người đang học' : 'Đang mở'}
         role={ROOM_RANK_LABEL[myRank]}
         elapsed={<StudyElapsedTime joinedAt={joinedAt} />}
-        switcher={<WorkspaceSwitcher groupId={room.group_id} roomId={room.id} dark onNavigate={(path) => void leaveRoomFor(path)} />}
+        switcher={<WorkspaceSwitcher groupId={room.group_id} roomId={room.id} onNavigate={(path) => void leaveRoomFor(path)} />}
         sidebarOpen={isSidebarOpen}
         onToggleSidebar={() => setIsSidebarOpen(open => !open)}
         onInvite={permissions.canModerate ? () => setIsInviteModalOpen(true) : undefined}
@@ -599,14 +600,14 @@ export function StudyRoom() {
             onClick={() => setActiveMode('whiteboard')}>
             <Pencil size={16} aria-hidden="true" /> Bảng trắng
           </button>
-          <GameModeTab active={activeMode === 'game'} onClick={() => setActiveMode('game')} className="room-workspace-tab" />
+          <GameModeTab active={activeMode === 'game'} onClick={showGame} className="room-workspace-tab" />
         </div>
       </nav>
       <MeetingRecordingIndicator />
 
       {/* Connection / error banners: visible on every screen size, never squeezed into the header. */}
       {!isOnline && (
-        <div role="status" style={{display: 'flex', alignItems: 'center', gap: 8, padding: '8px 14px', background: '#78350F', color: '#FEF3C7', fontSize: 13, zIndex: 19}}>
+        <div role="status" style={{display: 'flex', alignItems: 'center', gap: 8, padding: '8px 14px', background: 'var(--ui-warning-soft)', color: 'var(--ui-warning)', fontSize: 13, zIndex: 19}}>
           <WifiOff size={16} style={{flexShrink: 0}} />
           <span>Mất kết nối mạng. Cuộc gọi sẽ tự kết nối lại khi có mạng — đừng tắt màn hình hoặc chuyển ứng dụng quá lâu.</span>
         </div>
@@ -647,19 +648,19 @@ export function StudyRoom() {
               onClick={() => { if (!isDeletingRoom) { setIsDeleteRoomModalOpen(false); clearActionError(); } }}
               disabled={isDeletingRoom}
               aria-label="Đóng xác nhận"
-              style={{ position: 'absolute', top: 16, right: 16, background: 'none', border: 'none', cursor: isDeletingRoom ? 'not-allowed' : 'pointer', color: '#94A3B8', fontSize: 18 }}
+              style={{ position: 'absolute', top: 16, right: 16, background: 'none', border: 'none', cursor: isDeletingRoom ? 'not-allowed' : 'pointer', color: 'var(--ui-muted)', fontSize: 18 }}
             >
               ✕
             </button>
 
-            <h2 id="room-workspace-delete-title" style={{ fontSize: 18, fontWeight: 600, color: 'white', marginBottom: 12, paddingRight: 20 }}>
+            <h2 id="room-workspace-delete-title" style={{ fontSize: 18, fontWeight: 600, color: 'var(--ui-text)', marginBottom: 12, paddingRight: 20 }}>
               Xóa "{room.name}"?
             </h2>
 
-            <p style={{ fontSize: 14, color: '#CBD5E1', lineHeight: 1.5, marginBottom: 8 }}>
+            <p style={{ fontSize: 14, color: 'var(--ui-muted)', lineHeight: 1.5, marginBottom: 8 }}>
               Phòng học này sẽ không còn truy cập được nữa.
             </p>
-            <p style={{ fontSize: 13, color: '#94A3B8', lineHeight: 1.5, marginBottom: 24 }}>
+            <p style={{ fontSize: 13, color: 'var(--ui-muted)', lineHeight: 1.5, marginBottom: 24 }}>
               Dữ liệu lịch sử (tin nhắn, thành viên, lịch sử kiểm duyệt) vẫn được lưu giữ. Thao tác này hiện chưa thể hoàn tác.
             </p>
 
@@ -673,7 +674,7 @@ export function StudyRoom() {
               <button
                 onClick={() => { if (!isDeletingRoom) { setIsDeleteRoomModalOpen(false); clearActionError(); } }}
                 disabled={isDeletingRoom}
-                style={{ padding: '10px 16px', borderRadius: 6, backgroundColor: '#334155', color: '#E2E8F0', border: 'none', fontSize: 14, fontWeight: 600, cursor: isDeletingRoom ? 'not-allowed' : 'pointer' }}
+                style={{ padding: '10px 16px', borderRadius: 6, backgroundColor: 'var(--ui-raised)', color: 'var(--ui-text)', border: 'none', fontSize: 14, fontWeight: 600, cursor: isDeletingRoom ? 'not-allowed' : 'pointer' }}
               >
                 Hủy
               </button>
@@ -739,7 +740,7 @@ export function StudyRoom() {
                 </Suspense>
               </div>
               {activeBoardTab === 'whiteboard' ? null : (
-                <div data-recording-surface="presentation" style={{position: 'absolute', inset: 0, background: '#FFFFFF', backgroundImage: 'radial-gradient(#CBD5E1 1px, transparent 1px)', backgroundSize: '24px 24px'}}>
+                <div data-recording-surface="presentation" style={{position: 'absolute', inset: 0, background: 'var(--ui-canvas)', backgroundImage: 'radial-gradient(var(--ui-border) 1px, transparent 1px)', backgroundSize: '24px 24px'}}>
                   <Suspense fallback={<FeatureLoading />}>
                   <PresentationViewer
                     roomId={room.id}
@@ -792,15 +793,15 @@ export function StudyRoom() {
                 {/* Messages List */}
                 <div className="room-workspace-chat-log">
                   {isMessagesLoading ? (
-                    <div style={{display: 'flex', justifyContent: 'center', margin: '32px 0', color: '#94A3B8', fontSize: 13}}>
+                    <div style={{display: 'flex', justifyContent: 'center', margin: '32px 0', color: 'var(--ui-muted)', fontSize: 13}}>
                       Đang tải tin nhắn...
                     </div>
                   ) : messagesError ? (
-                    <div style={{margin: '16px 0', padding: '12px 14px', background: '#450A0A', border: '1px solid #7F1D1D', borderRadius: 8, color: '#FCA5A5', fontSize: 12.5}}>
+                    <div style={{margin: '16px 0', padding: '12px 14px', background: 'var(--ui-danger-soft)', border: '1px solid var(--ui-danger)', borderRadius: 8, color: 'var(--ui-danger)', fontSize: 12.5}}>
                       {messagesError.message}
                     </div>
                   ) : messages.length === 0 ? (
-                    <div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', margin: '32px 0', color: '#94A3B8', fontSize: 13, textAlign: 'center', gap: 4}}>
+                    <div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', margin: '32px 0', color: 'var(--ui-muted)', fontSize: 13, textAlign: 'center', gap: 4}}>
                       <div>Chưa có tin nhắn nào trong phòng học này.</div>
                       <div>Hãy là người đầu tiên nói lời chào!</div>
                     </div>
@@ -812,7 +813,7 @@ export function StudyRoom() {
                     <ErrorBoundary
                       key={room?.conversation_id ?? 'none'}
                       fallback={
-                        <div style={{margin: '16px 0', padding: '12px 14px', background: '#450A0A', border: '1px solid #7F1D1D', borderRadius: 8, color: '#FCA5A5', fontSize: 12.5}}>
+                        <div style={{margin: '16px 0', padding: '12px 14px', background: 'var(--ui-danger-soft)', border: '1px solid var(--ui-danger)', borderRadius: 8, color: 'var(--ui-danger)', fontSize: 12.5}}>
                           Không thể hiển thị tin nhắn trong phòng học này.
                         </div>
                       }
@@ -824,15 +825,15 @@ export function StudyRoom() {
                             <FramedAvatar userId={m.sender_id} size={32} initials={display.initial} color={display.color}
                               avatarUrl={display.avatarUrl} frame={display.frame} />
                             <div style={{maxWidth: '75%', display: 'flex', flexDirection: 'column', alignItems: display.isSelf ? 'flex-end' : 'flex-start'}}>
-                              <div style={{display: 'flex', gap: 6, alignItems: 'baseline', marginBottom: 4}}>
+                              <div style={{display: 'flex', gap: '2px 6px', alignItems: 'baseline', flexWrap: 'wrap', overflowWrap: 'anywhere', justifyContent: display.isSelf ? 'flex-end' : 'flex-start', marginBottom: 4}}>
                                 <span style={{color: 'var(--room-muted)', fontSize: 11, fontWeight: '600'}}>{display.name}</span>
-                                <span className="room-workspace-chat-time">{formatMessageTime(m.created_at)}</span>
+                                <ConversationTimestamp value={m.created_at} />
                               </div>
                               <div style={{
                                 padding: '10px 14px',
                                 borderRadius: display.isSelf ? '14px 2px 14px 14px' : '2px 14px 14px 14px',
-                                background: display.isSelf ? '#1f56bd' : '#263951',
-                                color: 'white',
+                                background: display.isSelf ? 'var(--ui-accent-soft)' : 'var(--ui-raised)',
+                                color: display.isSelf ? 'var(--ui-accent-ink)' : 'var(--ui-text)',
                                 fontSize: 13,
                                 lineHeight: '1.4',
                                 wordBreak: 'break-word'
@@ -844,7 +845,6 @@ export function StudyRoom() {
                                 reactions={m.reactions}
                                 isSelf={display.isSelf}
                                 onSelect={(emoji) => handleReactionSelect(m, emoji)}
-                                dark
                               />
                             </div>
                           </div>
@@ -857,9 +857,9 @@ export function StudyRoom() {
 
                 {/* Chat Input */}
                 <div className="room-workspace-chat-compose">
-                  {messageBan && <RestrictionBanner ban={messageBan} actionLabel="nhắn tin" variant="dark" />}
+                  {messageBan && <RestrictionBanner ban={messageBan} actionLabel="nhắn tin" />}
                   {(sendMessageError || imageAttachment.uploadError || imageAttachment.pickError) && (
-                    <div style={{padding: '8px 12px', background: '#450A0A', border: '1px solid #7F1D1D', borderRadius: 8, color: '#FCA5A5', fontSize: 12}}>
+                    <div style={{padding: '8px 12px', background: 'var(--ui-danger-soft)', border: '1px solid var(--ui-danger)', borderRadius: 8, color: 'var(--ui-danger)', fontSize: 12}}>
                       {sendMessageError?.message || imageAttachment.uploadError?.message || imageAttachment.pickError}
                     </div>
                   )}
@@ -883,7 +883,7 @@ export function StudyRoom() {
                       onClick={() => chatImageInputRef.current?.click()}
                       disabled={!room?.conversation_id || isSendingMessage || !!messageBan}
                       aria-label="Đính kèm ảnh"
-                      style={{background: '#1E293B', border: '1px solid #334155', color: '#94A3B8', padding: 10, borderRadius: 8, display: 'flex', cursor: !room?.conversation_id || isSendingMessage || messageBan ? 'default' : 'pointer', opacity: !room?.conversation_id || isSendingMessage || messageBan ? 0.6 : 1}}
+                      style={{background: 'var(--ui-raised)', border: '1px solid var(--ui-border-strong)', color: 'var(--ui-text)', padding: 10, borderRadius: 8, display: 'flex', cursor: !room?.conversation_id || isSendingMessage || messageBan ? 'default' : 'pointer', opacity: !room?.conversation_id || isSendingMessage || messageBan ? 0.6 : 1}}
                     >
                       <ImageIcon size={16} />
                     </button>
@@ -892,13 +892,15 @@ export function StudyRoom() {
                       placeholder={messageBan ? 'Bạn đang bị hạn chế nhắn tin...' : 'Nhập tin nhắn vào phòng học...'}
                       value={chatInput}
                       onChange={(e) => setChatInput(e.target.value)}
-                      onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
+                      onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && handleSendMessage()}
                       disabled={!room?.conversation_id || isSendingMessage || !!messageBan}
                       // 16px on phones: iOS Safari zooms the whole page into any smaller input.
                       className="room-workspace-chat-input"
                       style={{flex: 1, minWidth: 0, padding: '10px 14px', borderRadius: 8, fontSize: isMobile ? 16 : 13, opacity: !room?.conversation_id || isSendingMessage || messageBan ? 0.6 : 1}}
                     />
                     <button
+                      type="button"
+                      aria-label="Gửi tin nhắn"
                       onClick={handleSendMessage}
                       disabled={(!chatInput.trim() && !imageAttachment.hasImage) || !room?.conversation_id || isSendingMessage || imageAttachment.isUploading || !!messageBan}
                       style={{background: '#2563EB', border: 'none', color: 'white', padding: 10, borderRadius: 8, cursor: ((!chatInput.trim() && !imageAttachment.hasImage) || !room?.conversation_id || isSendingMessage || imageAttachment.isUploading || messageBan) ? 'default' : 'pointer', opacity: ((!chatInput.trim() && !imageAttachment.hasImage) || !room?.conversation_id || isSendingMessage || imageAttachment.isUploading || messageBan) ? 0.6 : 1}}

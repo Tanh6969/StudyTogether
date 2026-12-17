@@ -56,7 +56,7 @@ export function MeetingVideoGrid({ members, currentUserId, currentUserName, curr
 
   if (transferred) {
     return <MeetingStatusMessage
-      icon={<AlertTriangle size={32} color="#FBBF24" />}
+      icon={<AlertTriangle size={32} color="var(--ui-warning)" />}
       title="Cuộc gọi đã chuyển sang tab hoặc thiết bị khác"
       subtitle="Phiên này đã kết thúc. Bạn có thể quay về nhóm và chủ động tham gia lại nếu muốn chuyển cuộc gọi về đây."
     />;
@@ -68,7 +68,7 @@ export function MeetingVideoGrid({ members, currentUserId, currentUserName, curr
 
   if (status === 'idle') {
     return <MeetingStatusMessage
-      icon={<AlertTriangle size={32} color="#FBBF24" />}
+      icon={<AlertTriangle size={32} color="var(--ui-warning)" />}
       title="Chưa thể bắt đầu cuộc gọi"
       subtitle="Chưa xác nhận được bạn đang tham gia phòng học. Hãy kiểm tra lại tư cách thành viên."
       action={onRetryMembership ? { label: 'Kiểm tra lại', onClick: onRetryMembership } : undefined}
@@ -82,7 +82,7 @@ export function MeetingVideoGrid({ members, currentUserId, currentUserName, curr
   if (status === 'error') {
     return (
       <MeetingStatusMessage
-        icon={<AlertTriangle size={32} color="#F87171" />}
+        icon={<AlertTriangle size={32} color="var(--ui-danger)" />}
         title="Không thể kết nối cuộc gọi"
         subtitle={error?.message || 'Hãy kiểm tra kết nối mạng rồi thử tham gia lại.'}
         tone="error"
@@ -94,7 +94,7 @@ export function MeetingVideoGrid({ members, currentUserId, currentUserName, curr
   if (liveKitError) {
     return (
       <MeetingStatusMessage
-        icon={<AlertTriangle size={32} color="#F87171" />}
+        icon={<AlertTriangle size={32} color="var(--ui-danger)" />}
         title="Không thể kết nối máy chủ video"
         subtitle={liveKitError.message || 'Hãy kiểm tra kết nối mạng rồi thử tham gia lại.'}
         tone="error"
@@ -279,31 +279,31 @@ function ConnectedGrid({ members, currentUserId, currentUserName, currentUserAva
         <div className="call-stage-solo-note"><Users size={16} aria-hidden="true" /><span>Bạn đang ở trong phòng. Khi bạn học vào, họ sẽ hiện ở đây.</span></div>
       )}
       {moderationNotice && (
-        <div role="status" style={{ color: '#BBF7D0', fontSize: 13, padding: 8 }}>
+        <div role="status" style={{ color: 'var(--ui-success)', fontSize: 13, padding: 8 }}>
           {moderationNotice}
-          <button type="button" onClick={() => setModerationNotice(null)} aria-label="Đóng thông báo" style={{ marginLeft: 12, color: 'white', background: 'none', border: 0, cursor: 'pointer' }}>×</button>
+          <button type="button" onClick={() => setModerationNotice(null)} aria-label="Đóng thông báo" style={{ marginLeft: 12, color: 'var(--ui-muted)', background: 'none', border: 0, cursor: 'pointer' }}>×</button>
         </div>
       )}
       {selectedParticipant && canModerateSelected && (
         <DialogSurface onClose={() => { setSelectedId(null); setConfirmKick(false); }} dismissible={!busy} labelledBy="room-moderation-title" tone="room" className="room-moderator-dialog" style={{ padding: 20, border: '1px solid var(--dialog-border)', borderRadius: 14 }}>            <div id="room-moderation-title" style={{ fontWeight: 700, marginBottom: 8, fontSize: 16 }}>
               {confirmKick ? 'Xác nhận mời ra khỏi phòng' : 'Điều hành thành viên'}
             </div>
-            <p style={{ color: '#CBD5E1', fontSize: 14, margin: '0 0 16px' }}>
+            <p style={{ color: 'var(--ui-muted)', fontSize: 14, margin: '0 0 16px' }}>
               {nameForIdentity(selectedParticipant.identity)}
               {confirmKick ? ' sẽ bị ngắt khỏi cuộc gọi ngay lập tức.' : ' — thao tác chỉ áp dụng trong phòng học hiện tại.'}
             </p>
-            {moderationError && <p role="alert" style={{ color: '#FCA5A5', fontSize: 13 }}>{moderationError}</p>}
+            {moderationError && <p role="alert" style={{ color: 'var(--ui-danger)', fontSize: 13 }}>{moderationError}</p>}
             {confirmKick ? (
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
                 <button type="button" disabled={busy} onClick={() => setConfirmKick(false)} style={moderationButtonStyle}>Quay lại</button>
-                <button type="button" disabled={busy} onClick={() => void runModeration('kick')} style={{ ...moderationButtonStyle, background: '#B91C1C' }}>{busy ? 'Đang xử lý…' : 'Mời ra khỏi phòng'}</button>
+                <button type="button" disabled={busy} onClick={() => void runModeration('kick')} style={{ ...moderationButtonStyle, background: 'var(--ui-danger-soft)', color: 'var(--ui-danger)' }}>{busy ? 'Đang xử lý…' : 'Mời ra khỏi phòng'}</button>
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
                 <button type="button" disabled={busy || !selectedParticipant.isMicrophoneEnabled} onClick={() => void runModeration('mute')} style={{ ...moderationButtonStyle, opacity: selectedParticipant.isMicrophoneEnabled ? 1 : 0.55 }}>
                   <MicOff size={16} /> {selectedParticipant.isMicrophoneEnabled ? 'Tắt micro của thành viên' : 'Micro đang tắt'}
                 </button>
-                <button type="button" disabled={busy} onClick={() => setConfirmKick(true)} style={{ ...moderationButtonStyle, background: '#7F1D1D' }}><UserX size={16} /> Mời ra khỏi phòng</button>
+                <button type="button" disabled={busy} onClick={() => setConfirmKick(true)} style={{ ...moderationButtonStyle, background: 'var(--ui-danger-soft)', color: 'var(--ui-danger)' }}><UserX size={16} /> Mời ra khỏi phòng</button>
                 <button type="button" disabled={busy} onClick={() => setSelectedId(null)} style={{ ...moderationButtonStyle, background: 'transparent' }}>Đóng</button>
               </div>
             )}
@@ -313,4 +313,4 @@ function ConnectedGrid({ members, currentUserId, currentUserName, currentUserAva
   );
 }
 
-const moderationButtonStyle = { display: 'inline-flex', justifyContent: 'center', alignItems: 'center', gap: 8, borderRadius: 8, border: '1px solid #475569', background: '#334155', color: 'white', padding: '11px 12px', fontSize: 13, fontWeight: 600, cursor: 'pointer' } as const;
+const moderationButtonStyle = { display: 'inline-flex', justifyContent: 'center', alignItems: 'center', gap: 8, borderRadius: 8, border: '1px solid var(--ui-border-strong)', background: 'var(--ui-raised)', color: 'var(--ui-text)', padding: '11px 12px', fontSize: 13, fontWeight: 600, cursor: 'pointer' } as const;

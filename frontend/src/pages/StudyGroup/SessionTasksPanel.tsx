@@ -29,21 +29,21 @@ interface SessionTasksPanelProps {
   canEdit: boolean;
 }
 
-/* Panel tokens: the room's dark surfaces, one accent for selection/progress, one warm tone
+/* Panel tokens: the room's theme surfaces, one accent for selection/progress, one warm tone
  * for the "doing" state. Every colour below goes through these. */
 const T = {
-  bg: '#0F172A',
-  surface: '#1E293B',
-  line: '#334155',
-  lineSoft: '#273449',
-  text: '#E2E8F0',
-  muted: '#94A3B8',
-  faint: '#64748B',
-  accent: '#38BDF8',
-  accentInk: '#082F49',
-  done: '#34D399',
-  doing: '#FBBF24',
-  doingInk: '#422006',
+  bg: 'var(--ui-canvas)',
+  surface: 'var(--ui-raised)',
+  line: 'var(--ui-border-strong)',
+  lineSoft: 'var(--ui-border)',
+  text: 'var(--ui-text)',
+  muted: 'var(--ui-muted)',
+  faint: 'var(--ui-subtle)',
+  accent: 'var(--ui-accent)',
+  accentInk: 'var(--ui-accent-text)',
+  done: 'var(--ui-success)',
+  doing: 'var(--ui-warning)',
+  doingInk: 'var(--ui-warning-soft)',
 } as const;
 
 const STATUS_ORDER: Record<RoomTask['status'], number> = { doing: 0, todo: 1, done: 2 };
@@ -255,7 +255,7 @@ export function SessionTasksPanel({ roomId, currentUserId, participants, canEdit
                         <li
                           key={task.id}
                           className={`session-row${justDone ? ' session-done-flash' : ''}`}
-                          style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 8px 5px 6px', borderRadius: 6, background: isDoing ? 'rgba(251, 191, 36, 0.08)' : 'transparent' }}
+                          style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 8px 5px 6px', borderRadius: 6, background: isDoing ? 'var(--ui-warning-soft)' : 'transparent' }}
                         >
                           {group.isSelf && canEdit ? (
                             <button
@@ -263,12 +263,12 @@ export function SessionTasksPanel({ roomId, currentUserId, participants, canEdit
                               onClick={() => void setStatus(task.id, isDone ? 'todo' : 'done')}
                               aria-label={isDone ? `Mở lại: ${task.title}` : `Hoàn thành: ${task.title}`}
                               aria-pressed={isDone}
-                              style={{ width: 18, height: 18, borderRadius: '50%', border: `1.5px solid ${isDone ? T.done : T.faint}`, background: isDone ? T.done : 'transparent', color: T.bg, display: 'grid', placeItems: 'center', cursor: 'pointer', padding: 0, flexShrink: 0 }}
+                              style={{ width: 18, height: 18, borderRadius: '50%', border: `1.5px solid ${isDone ? T.done : T.faint}`, background: isDone ? T.done : 'transparent', color: 'var(--ui-success-soft)', display: 'grid', placeItems: 'center', cursor: 'pointer', padding: 0, flexShrink: 0 }}
                             >
                               {isDone && <Check size={12} strokeWidth={3} />}
                             </button>
                           ) : (
-                            <span aria-hidden style={{ width: 18, height: 18, borderRadius: '50%', border: `1.5px solid ${isDone ? T.done : isDoing ? T.doing : T.faint}`, background: isDone ? T.done : 'transparent', color: T.bg, display: 'grid', placeItems: 'center', flexShrink: 0 }}>
+                            <span aria-hidden style={{ width: 18, height: 18, borderRadius: '50%', border: `1.5px solid ${isDone ? T.done : isDoing ? T.doing : T.faint}`, background: isDone ? T.done : 'transparent', color: 'var(--ui-success-soft)', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
                               {isDone && <Check size={12} strokeWidth={3} />}
                             </span>
                           )}
