@@ -1079,6 +1079,7 @@ export function StudyGroupDetail() {
       initials: isSelf ? currentUser.initials : getAvatarInitials(name),
       color: isSelf ? currentUser.color : getAvatarColor(name),
       avatarUrl: isSelf ? currentUser.avatarUrl : message.sender.avatar_url,
+      frame: message.sender.avatar_frame,
       isModerator,
     };
   };
@@ -1209,7 +1210,7 @@ export function StudyGroupDetail() {
                     >
                         <div style={{flex: 1, minWidth: 0, paddingRight: 8}}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                                <div style={{color: group.background_url ? '#FFFFFF' : '#0B1C30', fontSize: 16, fontFamily: 'Inter', fontWeight: '700', overflowWrap: 'anywhere', minWidth: 0}}>
+                                <div style={{color: group.background_url ? '#FFFFFF' : '#0B1C30', fontSize: 16, fontFamily: 'var(--app-font)', fontWeight: '700', overflowWrap: 'anywhere', minWidth: 0}}>
                                     {group.name}
                                 </div>
                                 {(() => {
@@ -1223,12 +1224,12 @@ export function StudyGroupDetail() {
                                     return (
                                         <div style={{ display: 'flex', alignItems: 'center', gap: 2, background: 'rgba(255,255,255,0.9)', padding: '2px 6px', borderRadius: 12, boxShadow: '0 1px 2px rgba(0,0,0,0.1)', border: `1px solid ${color}33` }}>
                                             <Flame size={14} color={color} fill={color} />
-                                            <span style={{ fontSize: 12, fontWeight: 700, color: color, fontFamily: 'Inter' }}>{currentStreak}</span>
+                                            <span style={{ fontSize: 12, fontWeight: 700, color: color, fontFamily: 'var(--app-font)' }}>{currentStreak}</span>
                                         </div>
                                     );
                                 })()}
                             </div>
-                            <div style={{color: group.background_url ? '#E2E8F0' : '#64748B', fontSize: 12, fontFamily: 'Inter', marginTop: 4, display: 'flex', alignItems: 'center', gap: 6}}>
+                            <div style={{color: group.background_url ? '#E2E8F0' : '#64748B', fontSize: 12, fontFamily: 'var(--app-font)', marginTop: 4, display: 'flex', alignItems: 'center', gap: 6}}>
                                 <span style={{padding: '2px 6px', background: group.is_public ? '#DCFCE7' : '#FEF3C7', color: group.is_public ? '#15803D' : '#B45309', borderRadius: 4, fontSize: 10, fontWeight: '700'}}>
                                     {group.is_public ? 'Public' : 'Private'}
                                 </span>
@@ -1457,13 +1458,8 @@ export function StudyGroupDetail() {
                                         >
                                             <>
                                                 <div style={{position: 'relative', flexShrink: 0}}>
-                                                    {display.avatarUrl ? (
-                                                        <img src={display.avatarUrl} alt={display.name} style={{width: 40, height: 40, borderRadius: '50%', objectFit: 'cover'}} />
-                                                    ) : (
-                                                        <div style={{width: 40, height: 40, borderRadius: '50%', background: display.color, color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700}}>
-                                                            {display.initials}
-                                                        </div>
-                                                    )}
+                                                    <FramedAvatar userId={msg.sender_id} size={40} initials={display.initials} color={display.color}
+                                                        avatarUrl={display.avatarUrl} frame={display.frame} />
                                                     {display.isModerator && (
                                                         <div
                                                             title="Kiểm duyệt viên"
@@ -1692,7 +1688,7 @@ export function StudyGroupDetail() {
                                                     const name = getDisplayName(member.user);
                                                     return (
                                                         <li key={member.id} style={{display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px', borderRadius: 10, background: '#F8FAFC', border: '1px solid #F1F5F9', minWidth: 0}}>
-                                                            <FramedAvatar size={32} initials={getAvatarInitials(name)} color={getAvatarColor(name)} avatarUrl={member.user.avatar_url} frame={member.user.avatar_frame ?? null} />
+                                                            <FramedAvatar userId={member.user_id} size={32} initials={getAvatarInitials(name)} color={getAvatarColor(name)} avatarUrl={member.user.avatar_url} frame={member.user.avatar_frame ?? null} />
                                                             <span style={{minWidth: 0, display: 'grid'}}>
                                                                 <span style={{fontSize: 13, fontWeight: 600, color: '#0F172A', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}}>{name}{isSelf ? ' (Bạn)' : ''}</span>
                                                                 <span style={{fontSize: 11, color: '#64748B'}}>{member.role === 'host' ? 'Chủ phòng' : member.role === 'editor' ? 'Được vẽ bảng' : 'Thành viên'}</span>
@@ -1911,41 +1907,41 @@ export function StudyGroupDetail() {
                         <X size={18} />
                     </button>
 
-                    <h2 style={{ fontSize: 18, fontWeight: 600, color: '#0F172A', marginBottom: 20, fontFamily: 'Inter' }}>Tạo phòng học mới</h2>
+                    <h2 style={{ fontSize: 18, fontWeight: 600, color: '#0F172A', marginBottom: 20, fontFamily: 'var(--app-font)' }}>Tạo phòng học mới</h2>
 
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 16 }}>
-                        <label style={{ fontSize: 13, fontWeight: 600, color: '#334155', fontFamily: 'Inter' }}>Tên phòng học *</label>
+                        <label style={{ fontSize: 13, fontWeight: 600, color: '#334155', fontFamily: 'var(--app-font)' }}>Tên phòng học *</label>
                         <input
                             type="text"
                             value={createRoomName}
                             onChange={(e) => setCreateRoomName(e.target.value)}
                             placeholder="VD: Ôn tập Chương 3"
                             disabled={isCreatingRoom}
-                            style={{ width: '100%', padding: '10px 14px', borderRadius: 6, border: '1px solid #CBD5E1', fontSize: 14, outline: 'none', boxSizing: 'border-box', fontFamily: 'Inter' }}
+                            style={{ width: '100%', padding: '10px 14px', borderRadius: 6, border: '1px solid #CBD5E1', fontSize: 14, outline: 'none', boxSizing: 'border-box', fontFamily: 'var(--app-font)' }}
                             autoFocus
                         />
                     </div>
 
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 24 }}>
-                        <label style={{ fontSize: 13, fontWeight: 600, color: '#334155', fontFamily: 'Inter' }}>Mô tả</label>
+                        <label style={{ fontSize: 13, fontWeight: 600, color: '#334155', fontFamily: 'var(--app-font)' }}>Mô tả</label>
                         <textarea
                             value={createRoomDescription}
                             onChange={(e) => setCreateRoomDescription(e.target.value)}
                             placeholder="Mô tả ngắn về nội dung buổi học (không bắt buộc)"
                             disabled={isCreatingRoom}
-                            style={{ width: '100%', padding: '10px 14px', borderRadius: 6, border: '1px solid #CBD5E1', fontSize: 14, outline: 'none', boxSizing: 'border-box', fontFamily: 'Inter', resize: 'vertical', minHeight: 72 }}
+                            style={{ width: '100%', padding: '10px 14px', borderRadius: 6, border: '1px solid #CBD5E1', fontSize: 14, outline: 'none', boxSizing: 'border-box', fontFamily: 'var(--app-font)', resize: 'vertical', minHeight: 72 }}
                         />
                     </div>
 
                     <fieldset style={{ border: 'none', margin: '0 0 24px', padding: 0, display: 'grid', gap: 8 }}>
-                        <legend style={{ padding: 0, marginBottom: 6, fontSize: 13, fontWeight: 600, color: '#334155', fontFamily: 'Inter' }}>Quyền vào</legend>
+                        <legend style={{ padding: 0, marginBottom: 6, fontSize: 13, fontWeight: 600, color: '#334155', fontFamily: 'var(--app-font)' }}>Quyền vào</legend>
                         {[
                             { value: false, icon: <Globe size={18} />, title: 'Cả nhóm', hint: 'Mọi thành viên nhóm đều thấy và vào được.' },
                             { value: true, icon: <Lock size={18} />, title: 'Phòng ẩn', hint: 'Chỉ hiện với người có mã mời (và quản trị viên nhóm).' },
                         ].map((opt) => {
                             const selected = createRoomIsPrivate === opt.value;
                             return (
-                                <label key={opt.title} style={{ position: 'relative', display: 'flex', alignItems: 'flex-start', gap: 10, padding: '10px 12px', borderRadius: 8, border: `1.5px solid ${selected ? '#00236F' : '#E2E8F0'}`, background: selected ? '#EEF2FF' : 'white', cursor: isCreatingRoom ? 'not-allowed' : 'pointer', fontFamily: 'Inter' }}>
+                                <label key={opt.title} style={{ position: 'relative', display: 'flex', alignItems: 'flex-start', gap: 10, padding: '10px 12px', borderRadius: 8, border: `1.5px solid ${selected ? '#00236F' : '#E2E8F0'}`, background: selected ? '#EEF2FF' : 'white', cursor: isCreatingRoom ? 'not-allowed' : 'pointer', fontFamily: 'var(--app-font)' }}>
                                     <input
                                         type="radio"
                                         name="create-room-access"
@@ -1974,14 +1970,14 @@ export function StudyGroupDetail() {
                         <button
                             onClick={() => { if (!isCreatingRoom) { setIsCreateRoomModalOpen(false); setCreateRoomError(null); } }}
                             disabled={isCreatingRoom}
-                            style={{ padding: '10px 16px', borderRadius: 6, backgroundColor: '#F1F5F9', color: '#475569', border: 'none', fontSize: 14, fontWeight: 600, cursor: isCreatingRoom ? 'not-allowed' : 'pointer', fontFamily: 'Inter' }}
+                            style={{ padding: '10px 16px', borderRadius: 6, backgroundColor: '#F1F5F9', color: '#475569', border: 'none', fontSize: 14, fontWeight: 600, cursor: isCreatingRoom ? 'not-allowed' : 'pointer', fontFamily: 'var(--app-font)' }}
                         >
                             Hủy
                         </button>
                         <button
                             onClick={handleCreateRoom}
                             disabled={isCreatingRoom || !createRoomName.trim()}
-                            style={{ padding: '10px 16px', borderRadius: 6, backgroundColor: (isCreatingRoom || !createRoomName.trim()) ? '#93A4C7' : '#00236F', color: 'white', border: 'none', fontSize: 14, fontWeight: 600, cursor: (isCreatingRoom || !createRoomName.trim()) ? 'not-allowed' : 'pointer', fontFamily: 'Inter' }}
+                            style={{ padding: '10px 16px', borderRadius: 6, backgroundColor: (isCreatingRoom || !createRoomName.trim()) ? '#93A4C7' : '#00236F', color: 'white', border: 'none', fontSize: 14, fontWeight: 600, cursor: (isCreatingRoom || !createRoomName.trim()) ? 'not-allowed' : 'pointer', fontFamily: 'var(--app-font)' }}
                         >
                             {isCreatingRoom ? 'Đang tạo...' : 'Tạo phòng học'}
                         </button>
@@ -2002,10 +1998,10 @@ export function StudyGroupDetail() {
                         <X size={18} />
                     </button>
 
-                    <h2 style={{ fontSize: 18, fontWeight: 600, color: '#0F172A', marginBottom: 20, fontFamily: 'Inter' }}>Tạo kênh chat mới</h2>
+                    <h2 style={{ fontSize: 18, fontWeight: 600, color: '#0F172A', marginBottom: 20, fontFamily: 'var(--app-font)' }}>Tạo kênh chat mới</h2>
 
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 16 }}>
-                        <label style={{ fontSize: 13, fontWeight: 600, color: '#334155', fontFamily: 'Inter' }}>Tên kênh *</label>
+                        <label style={{ fontSize: 13, fontWeight: 600, color: '#334155', fontFamily: 'var(--app-font)' }}>Tên kênh *</label>
                         <input
                             type="text"
                             value={createChannelName}
@@ -2013,19 +2009,19 @@ export function StudyGroupDetail() {
                             placeholder="VD: thao-luan-chung"
                             disabled={isCreatingChannel}
                             maxLength={80}
-                            style={{ width: '100%', padding: '10px 14px', borderRadius: 6, border: '1px solid #CBD5E1', fontSize: 14, outline: 'none', boxSizing: 'border-box', fontFamily: 'Inter' }}
+                            style={{ width: '100%', padding: '10px 14px', borderRadius: 6, border: '1px solid #CBD5E1', fontSize: 14, outline: 'none', boxSizing: 'border-box', fontFamily: 'var(--app-font)' }}
                             autoFocus
                         />
                     </div>
 
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 16 }}>
-                        <label style={{ fontSize: 13, fontWeight: 600, color: '#334155', fontFamily: 'Inter' }}>Mô tả</label>
+                        <label style={{ fontSize: 13, fontWeight: 600, color: '#334155', fontFamily: 'var(--app-font)' }}>Mô tả</label>
                         <textarea
                             value={createChannelDescription}
                             onChange={(e) => setCreateChannelDescription(e.target.value)}
                             placeholder="Mô tả ngắn về mục đích của kênh (không bắt buộc)"
                             disabled={isCreatingChannel}
-                            style={{ width: '100%', padding: '10px 14px', borderRadius: 6, border: '1px solid #CBD5E1', fontSize: 14, outline: 'none', boxSizing: 'border-box', fontFamily: 'Inter', resize: 'vertical', minHeight: 72 }}
+                            style={{ width: '100%', padding: '10px 14px', borderRadius: 6, border: '1px solid #CBD5E1', fontSize: 14, outline: 'none', boxSizing: 'border-box', fontFamily: 'var(--app-font)', resize: 'vertical', minHeight: 72 }}
                         />
                     </div>
 
@@ -2038,7 +2034,7 @@ export function StudyGroupDetail() {
                             disabled={isCreatingChannel}
                             style={{ width: 16, height: 16, cursor: isCreatingChannel ? 'not-allowed' : 'pointer' }}
                         />
-                        <label htmlFor="create-channel-private" style={{ fontSize: 13, color: '#334155', fontFamily: 'Inter', cursor: isCreatingChannel ? 'not-allowed' : 'pointer' }}>
+                        <label htmlFor="create-channel-private" style={{ fontSize: 13, color: '#334155', fontFamily: 'var(--app-font)', cursor: isCreatingChannel ? 'not-allowed' : 'pointer' }}>
                             Kênh riêng tư (chỉ thành viên được thêm mới xem được)
                         </label>
                     </div>
@@ -2053,14 +2049,14 @@ export function StudyGroupDetail() {
                         <button
                             onClick={() => { if (!isCreatingChannel) { setIsCreateChannelModalOpen(false); setCreateChannelError(null); } }}
                             disabled={isCreatingChannel}
-                            style={{ padding: '10px 16px', borderRadius: 6, backgroundColor: '#F1F5F9', color: '#475569', border: 'none', fontSize: 14, fontWeight: 600, cursor: isCreatingChannel ? 'not-allowed' : 'pointer', fontFamily: 'Inter' }}
+                            style={{ padding: '10px 16px', borderRadius: 6, backgroundColor: '#F1F5F9', color: '#475569', border: 'none', fontSize: 14, fontWeight: 600, cursor: isCreatingChannel ? 'not-allowed' : 'pointer', fontFamily: 'var(--app-font)' }}
                         >
                             Hủy
                         </button>
                         <button
                             onClick={handleCreateChannel}
                             disabled={isCreatingChannel || !createChannelName.trim()}
-                            style={{ padding: '10px 16px', borderRadius: 6, backgroundColor: (isCreatingChannel || !createChannelName.trim()) ? '#93A4C7' : '#00236F', color: 'white', border: 'none', fontSize: 14, fontWeight: 600, cursor: (isCreatingChannel || !createChannelName.trim()) ? 'not-allowed' : 'pointer', fontFamily: 'Inter' }}
+                            style={{ padding: '10px 16px', borderRadius: 6, backgroundColor: (isCreatingChannel || !createChannelName.trim()) ? '#93A4C7' : '#00236F', color: 'white', border: 'none', fontSize: 14, fontWeight: 600, cursor: (isCreatingChannel || !createChannelName.trim()) ? 'not-allowed' : 'pointer', fontFamily: 'var(--app-font)' }}
                         >
                             {isCreatingChannel ? 'Đang tạo...' : 'Tạo kênh'}
                         </button>
@@ -2081,14 +2077,14 @@ export function StudyGroupDetail() {
                         <X size={18} />
                     </button>
 
-                    <h2 style={{ fontSize: 18, fontWeight: 600, color: '#0F172A', marginBottom: 12, fontFamily: 'Inter' }}>
+                    <h2 style={{ fontSize: 18, fontWeight: 600, color: '#0F172A', marginBottom: 12, fontFamily: 'var(--app-font)' }}>
                         Xóa "{channelPendingDelete.name}"?
                     </h2>
 
-                    <p style={{ fontSize: 14, color: '#475569', lineHeight: 1.5, marginBottom: 8, fontFamily: 'Inter' }}>
+                    <p style={{ fontSize: 14, color: '#475569', lineHeight: 1.5, marginBottom: 8, fontFamily: 'var(--app-font)' }}>
                         Kênh này sẽ không còn truy cập được nữa.
                     </p>
-                    <p style={{ fontSize: 13, color: '#94A3B8', lineHeight: 1.5, marginBottom: 24, fontFamily: 'Inter' }}>
+                    <p style={{ fontSize: 13, color: '#94A3B8', lineHeight: 1.5, marginBottom: 24, fontFamily: 'var(--app-font)' }}>
                         Thao tác này hiện chưa thể hoàn tác.
                     </p>
 
@@ -2102,14 +2098,14 @@ export function StudyGroupDetail() {
                         <button
                             onClick={() => { if (!isDeletingChannel) { setChannelPendingDelete(null); setDeleteChannelError(null); } }}
                             disabled={isDeletingChannel}
-                            style={{ padding: '10px 16px', borderRadius: 6, backgroundColor: '#F1F5F9', color: '#475569', border: 'none', fontSize: 14, fontWeight: 600, cursor: isDeletingChannel ? 'not-allowed' : 'pointer', fontFamily: 'Inter' }}
+                            style={{ padding: '10px 16px', borderRadius: 6, backgroundColor: '#F1F5F9', color: '#475569', border: 'none', fontSize: 14, fontWeight: 600, cursor: isDeletingChannel ? 'not-allowed' : 'pointer', fontFamily: 'var(--app-font)' }}
                         >
                             Hủy
                         </button>
                         <button
                             onClick={handleConfirmDeleteChannel}
                             disabled={isDeletingChannel}
-                            style={{ padding: '10px 16px', borderRadius: 6, backgroundColor: isDeletingChannel ? '#F1A9A0' : '#DC2626', color: 'white', border: 'none', fontSize: 14, fontWeight: 600, cursor: isDeletingChannel ? 'not-allowed' : 'pointer', fontFamily: 'Inter' }}
+                            style={{ padding: '10px 16px', borderRadius: 6, backgroundColor: isDeletingChannel ? '#F1A9A0' : '#DC2626', color: 'white', border: 'none', fontSize: 14, fontWeight: 600, cursor: isDeletingChannel ? 'not-allowed' : 'pointer', fontFamily: 'var(--app-font)' }}
                         >
                             {isDeletingChannel ? 'Đang xóa...' : 'Xóa kênh'}
                         </button>
@@ -2143,14 +2139,14 @@ export function StudyGroupDetail() {
                         <X size={18} />
                     </button>
 
-                    <h2 style={{ fontSize: 18, fontWeight: 600, color: '#0F172A', marginBottom: 12, fontFamily: 'Inter' }}>
+                    <h2 style={{ fontSize: 18, fontWeight: 600, color: '#0F172A', marginBottom: 12, fontFamily: 'var(--app-font)' }}>
                         Xóa "{roomPendingDelete.name}"?
                     </h2>
 
-                    <p style={{ fontSize: 14, color: '#475569', lineHeight: 1.5, marginBottom: 8, fontFamily: 'Inter' }}>
+                    <p style={{ fontSize: 14, color: '#475569', lineHeight: 1.5, marginBottom: 8, fontFamily: 'var(--app-font)' }}>
                         Phòng học này sẽ không còn truy cập được nữa.
                     </p>
-                    <p style={{ fontSize: 13, color: '#94A3B8', lineHeight: 1.5, marginBottom: 24, fontFamily: 'Inter' }}>
+                    <p style={{ fontSize: 13, color: '#94A3B8', lineHeight: 1.5, marginBottom: 24, fontFamily: 'var(--app-font)' }}>
                         Dữ liệu lịch sử (tin nhắn, thành viên, lịch sử kiểm duyệt) vẫn được lưu giữ. Thao tác này hiện chưa thể hoàn tác.
                     </p>
 
@@ -2164,14 +2160,14 @@ export function StudyGroupDetail() {
                         <button
                             onClick={() => { if (!isDeletingRoom) { setRoomPendingDelete(null); setDeleteRoomError(null); } }}
                             disabled={isDeletingRoom}
-                            style={{ padding: '10px 16px', borderRadius: 6, backgroundColor: '#F1F5F9', color: '#475569', border: 'none', fontSize: 14, fontWeight: 600, cursor: isDeletingRoom ? 'not-allowed' : 'pointer', fontFamily: 'Inter' }}
+                            style={{ padding: '10px 16px', borderRadius: 6, backgroundColor: '#F1F5F9', color: '#475569', border: 'none', fontSize: 14, fontWeight: 600, cursor: isDeletingRoom ? 'not-allowed' : 'pointer', fontFamily: 'var(--app-font)' }}
                         >
                             Hủy
                         </button>
                         <button
                             onClick={handleConfirmDeleteRoom}
                             disabled={isDeletingRoom}
-                            style={{ padding: '10px 16px', borderRadius: 6, backgroundColor: isDeletingRoom ? '#F1A9A0' : '#DC2626', color: 'white', border: 'none', fontSize: 14, fontWeight: 600, cursor: isDeletingRoom ? 'not-allowed' : 'pointer', fontFamily: 'Inter' }}
+                            style={{ padding: '10px 16px', borderRadius: 6, backgroundColor: isDeletingRoom ? '#F1A9A0' : '#DC2626', color: 'white', border: 'none', fontSize: 14, fontWeight: 600, cursor: isDeletingRoom ? 'not-allowed' : 'pointer', fontFamily: 'var(--app-font)' }}
                         >
                             {isDeletingRoom ? 'Đang xóa...' : 'Xóa phòng học'}
                         </button>
@@ -2192,11 +2188,11 @@ export function StudyGroupDetail() {
                         <X size={18} />
                     </button>
 
-                    <h2 style={{ fontSize: 18, fontWeight: 600, color: '#0F172A', marginBottom: 12, fontFamily: 'Inter' }}>
+                    <h2 style={{ fontSize: 18, fontWeight: 600, color: '#0F172A', marginBottom: 12, fontFamily: 'var(--app-font)' }}>
                         Xóa "{resourcePendingDelete.name}"?
                     </h2>
 
-                    <p style={{ fontSize: 14, color: '#475569', lineHeight: 1.5, marginBottom: 24, fontFamily: 'Inter' }}>
+                    <p style={{ fontSize: 14, color: '#475569', lineHeight: 1.5, marginBottom: 24, fontFamily: 'var(--app-font)' }}>
                         Tài liệu này sẽ bị xóa vĩnh viễn khỏi nhóm. Thao tác này không thể hoàn tác.
                     </p>
 
@@ -2210,14 +2206,14 @@ export function StudyGroupDetail() {
                         <button
                             onClick={() => { if (!pendingDeleteResourceId) setResourcePendingDelete(null); }}
                             disabled={!!pendingDeleteResourceId}
-                            style={{ padding: '10px 16px', borderRadius: 6, backgroundColor: '#F1F5F9', color: '#475569', border: 'none', fontSize: 14, fontWeight: 600, cursor: pendingDeleteResourceId ? 'not-allowed' : 'pointer', fontFamily: 'Inter' }}
+                            style={{ padding: '10px 16px', borderRadius: 6, backgroundColor: '#F1F5F9', color: '#475569', border: 'none', fontSize: 14, fontWeight: 600, cursor: pendingDeleteResourceId ? 'not-allowed' : 'pointer', fontFamily: 'var(--app-font)' }}
                         >
                             Hủy
                         </button>
                         <button
                             onClick={handleConfirmDeleteResource}
                             disabled={!!pendingDeleteResourceId}
-                            style={{ padding: '10px 16px', borderRadius: 6, backgroundColor: pendingDeleteResourceId ? '#F1A9A0' : '#DC2626', color: 'white', border: 'none', fontSize: 14, fontWeight: 600, cursor: pendingDeleteResourceId ? 'not-allowed' : 'pointer', fontFamily: 'Inter' }}
+                            style={{ padding: '10px 16px', borderRadius: 6, backgroundColor: pendingDeleteResourceId ? '#F1A9A0' : '#DC2626', color: 'white', border: 'none', fontSize: 14, fontWeight: 600, cursor: pendingDeleteResourceId ? 'not-allowed' : 'pointer', fontFamily: 'var(--app-font)' }}
                         >
                             {pendingDeleteResourceId ? 'Đang xóa...' : 'Xóa tài liệu'}
                         </button>

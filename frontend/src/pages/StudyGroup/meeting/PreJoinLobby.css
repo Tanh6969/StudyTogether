@@ -52,7 +52,7 @@
 .prejoin-lobby__identity { display: grid; justify-items: center; text-align: center; gap: .35rem; min-width: 0; max-width: 80%; padding: 2.45rem .55rem; }
 .prejoin-lobby__identity strong { max-width: 100%; overflow-wrap: anywhere; font-size: .96rem; }
 .prejoin-lobby__identity > span { color: var(--lobby-muted); font-size: .78rem; }
-.prejoin-lobby__avatar { width: clamp(3rem, 10vw, 5.1rem); aspect-ratio: 1; border-radius: 50%; border: 2px solid #b7d2fb55; object-fit: cover; display: grid; place-items: center; color: white; font-weight: 750; font-size: 1.4rem; }
+.prejoin-lobby__avatar { width: clamp(3rem, 10vw, 5.1rem); aspect-ratio: 1; }
 .prejoin-lobby__preview-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .6rem 1rem; padding: .68rem; border-top: 1px solid var(--lobby-line); }
 .prejoin-lobby__toggles { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
 .prejoin-lobby__toggle { min-height: 42px; display: inline-flex; align-items: center; gap: .5rem; padding: .45rem .8rem; border: 1px solid #536887; border-radius: .7rem; background: #1d2b40; color: var(--lobby-text); cursor: pointer; font-size: .85rem; font-weight: 650; }

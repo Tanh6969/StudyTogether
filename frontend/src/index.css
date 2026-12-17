@@ -1,8 +1,13 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
 @import 'tailwindcss';
 
+@theme inline {
+  --font-sans: var(--app-font);
+}
+
 :root {
-  font-family: 'Inter', system-ui, Avenir, Helvetica, Arial, sans-serif;
+  --app-font: 'Inter', system-ui, Avenir, Helvetica, Arial, sans-serif;
+  font-family: var(--app-font);
   line-height: 1.5;
   font-weight: 400;
 

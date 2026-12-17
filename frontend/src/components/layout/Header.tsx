@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { LayoutGrid, LogIn, LogOut, Search, Settings, UserPlus, X } from 'lucide-react';
+import { BookOpen, Compass, LayoutGrid, ScanFace, LogIn, LogOut, Search, UserPlus, X } from 'lucide-react';
 import { NavLink, Link, useMatch, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { useAuthContext } from '../../contexts/auth-context';
 import { supabase } from '../../lib/supabase';
-import { Avatar } from '../ui/Avatar';
+import { FramedAvatar } from '../ui/FramedAvatar';
 import { NotificationBell } from '../notifications/NotificationBell';
 import { USE_MOCK } from '../../mocks/config';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { WorkspaceSwitcher } from '../groups/WorkspaceSwitcher';
+import './Header.css';
 
 /** Phones: below Tailwind's `sm` breakpoint. Layout.tsx pads the page by the same rule. */
 export const PHONE_MEDIA_QUERY = '(max-width: 639.98px)';
@@ -160,11 +161,14 @@ export function Header() {
   const navigate = useNavigate();
   const workspaceGroupId = useMatch('/groups/:id')?.params.id;
   const [searchParams] = useSearchParams();
-  const [headerSearch, setHeaderSearch] = useState(searchParams.get('q') || '');
+  const routeQuery = searchParams.get('q') ?? '';
+  const [headerSearch, setHeaderSearch] = useState(routeQuery);
+  useEffect(() => setHeaderSearch(routeQuery), [routeQuery]);
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState<string | null>(null);
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
   const searchTabRef = useRef<HTMLButtonElement>(null);
+  const desktopSearchRef = useRef<HTMLInputElement>(null);
   // Same breakpoint as Tailwind `sm` (640px): below it, search + user move to the bottom bar.
   const isPhone = useIsMobile(PHONE_MEDIA_QUERY);
 
@@ -213,8 +217,19 @@ export function Header() {
   );
 
   const logo = (
-    <Link to="/" className="min-w-0 truncate text-lg font-bold tracking-tight text-[#00236F] no-underline sm:text-xl">
-      StudyTogether
+    <Link to="/" className="study-header__wordmark">
+      <span className="study-header__mark"><BookOpen size={17} aria-hidden="true" strokeWidth={2.25} /></span>
+      <span>StudyTogether</span>
+    </Link>
+  );
+
+  const avatar = (size: number) => <FramedAvatar size={size} userId={currentUser.id} initials={currentUser.initials}
+    color={currentUser.color} avatarUrl={profile?.avatarUrl} />;
+  const frameShortcut = isLoggedIn && (
+    <Link to="/settings#avatar-frames" aria-label="Sửa khung viền avatar" title="Sửa khung viền avatar"
+      className="study-header__frames">
+      <ScanFace size={18} aria-hidden="true" />
+      <span>Khung viền</span>
     </Link>
   );
 
@@ -224,8 +239,8 @@ export function Header() {
   if (isPhone) {
     return (
       <>
-        <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
-          <div className="flex min-h-14 min-w-0 items-center justify-center gap-2 px-3 sm:gap-4 sm:px-4">{logo}{workspaceSwitcher}</div>
+        <header className="study-header">
+          <div className="study-header__mobile">{logo}{workspaceSwitcher}{frameShortcut}</div>
           {signOutAlert}
         </header>
 
@@ -266,7 +281,7 @@ export function Header() {
                 className={({ isActive }) => `${TAB_CLASSES} ${isActive ? TAB_ACTIVE : TAB_IDLE}`}
               >
                 <BottomTab
-                  icon={<Avatar name={currentUser.name} src={profile?.avatarUrl} size="xs" />}
+                  icon={avatar(24)}
                   label="Tôi"
                 />
               </NavLink>
@@ -311,78 +326,59 @@ export function Header() {
     );
   }
 
-  // ── Tablet / desktop (≥ 640px): everything in the top header ──────────────
+  // Tablet / desktop: primary navigation, centered search and account tools.
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
-      <div className="mx-auto flex min-h-16 w-full min-w-0 items-center justify-between gap-3 px-3 py-2 lg:px-8">
-        <div className="flex min-w-[min(23%,9rem)] items-center gap-2 lg:gap-3">{logo}{workspaceSwitcher}</div>
-        <div className="flex min-w-0 flex-[0_1_44rem] items-center justify-end gap-1.5 lg:gap-3">
-          {/* Inline pill search, always visible; Enter searches, Esc / ✕ clears. */}
-          <div role="search" className="relative min-w-0 flex-1 lg:max-w-[22rem]">
-            <Search size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input
-              type="search"
-              enterKeyHint="search"
-              id="header-search-input"
-              aria-label="Tìm nhóm học"
-              placeholder="Tìm nhóm học..."
-              value={headerSearch}
-              onChange={(e) => setHeaderSearch(e.target.value)}
-              onKeyDown={handleKeyDown}
-              className="h-10 w-full min-w-0 rounded-full border border-slate-200 bg-slate-50 pl-10 pr-9 text-sm text-slate-700 outline-none transition-all placeholder:text-slate-400 focus:border-[#00236F]/40 focus:bg-white focus:ring-4 focus:ring-[#00236F]/10 [&::-webkit-search-cancel-button]:hidden"
-            />
-            {headerSearch && (
-              <button
-                type="button"
-                aria-label="Xóa nội dung tìm kiếm"
-                onClick={() => setHeaderSearch('')}
-                className="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full border-none bg-slate-200 text-slate-500 hover:bg-slate-300"
-              >
-                <X size={13} strokeWidth={3} />
-              </button>
-            )}
-          </div>
+    <header className="study-header">
+      <div className="study-header__inner">
+        <nav aria-label="Điều hướng chính" className="study-header__identity">
+          {logo}
+          <NavLink to="/groups" end aria-label="Khám phá" title="Khám phá" className="study-header__explore">
+            <Compass aria-hidden="true" size={17} strokeWidth={2.2} />
+            <span>Khám phá</span>
+          </NavLink>
+          {workspaceSwitcher}
+        </nav>
 
-          {isLoggedIn ? (
-            <>
-              <Link to="/groups" className="hidden shrink-0 rounded-lg px-2 py-2 text-sm font-semibold text-[#00236F] hover:bg-slate-100 md:inline-block">Khám phá</Link>
-              <NotificationBell />
-              <Link
-                to="/settings"
-                aria-label="Cài đặt tài khoản"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-[#00236F] hover:bg-slate-100"
-              >
-                <Settings size={21} strokeWidth={2.4} />
-              </Link>
-              <Link to="/settings" aria-label="Trang cài đặt" className="flex shrink-0 rounded-full">
-                <Avatar name={currentUser.name} src={profile?.avatarUrl} size="sm" style={{ cursor: 'pointer' }} />
-              </Link>
-              <button
-                type="button"
-                onClick={handleLogout}
-                disabled={isSigningOut}
-                aria-label="Đăng xuất"
-                title="Đăng xuất"
-                className="flex h-10 shrink-0 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-red-500 hover:bg-red-50 disabled:cursor-wait disabled:opacity-60"
-              >
-                <LogOut size={18} />
-                <span className="hidden lg:inline">{isSigningOut ? 'Đang đăng xuất...' : 'Đăng xuất'}</span>
-              </button>
-            </>
-          ) : (
-            <div className="flex shrink-0 items-center gap-3">
-              <NavLink to="/login" className="px-2 text-sm font-semibold text-slate-900 no-underline hover:text-[#00236F]">
-                Đăng nhập
-              </NavLink>
-              <NavLink
-                to="/register"
-                className="rounded-lg bg-[#00236F] px-4 py-2 text-sm font-semibold text-white no-underline hover:bg-[#001a52]"
-              >
-                Đăng ký
-              </NavLink>
-            </div>
+        <div role="search" className="study-header__search">
+          <Search size={18} aria-hidden="true" className="study-header__search-icon" />
+          <input
+            ref={desktopSearchRef}
+            type="search"
+            enterKeyHint="search"
+            id="header-search-input"
+            aria-label="Tìm nhóm học"
+            placeholder="Tìm theo tên nhóm"
+            value={headerSearch}
+            onChange={(e) => setHeaderSearch(e.target.value)}
+            onKeyDown={handleKeyDown}
+          />
+          {headerSearch && (
+            <button type="button" aria-label="Xóa nội dung tìm kiếm" className="study-header__search-clear"
+              onClick={() => { setHeaderSearch(''); desktopSearchRef.current?.focus(); }}>
+              <X aria-hidden="true" size={15} />
+            </button>
           )}
         </div>
+
+        {isLoggedIn ? (
+          <nav aria-label="Tài khoản và thông báo" className="study-header__account">
+            <NotificationBell />
+            {frameShortcut}
+            <NavLink to="/settings" aria-label="Trang cài đặt" title="Cài đặt tài khoản" className="study-header__profile">
+              {avatar(32)}
+              <span className="study-header__profile-name">{currentUser.name}</span>
+            </NavLink>
+            <button type="button" onClick={handleLogout} disabled={isSigningOut} aria-label="Đăng xuất" title="Đăng xuất"
+              className="study-header__logout">
+              <LogOut aria-hidden="true" size={18} />
+            </button>
+          </nav>
+        ) : (
+          <nav aria-label="Tài khoản" className="study-header__account">
+            <NavLink to="/login" className="study-header__login">Đăng nhập</NavLink>
+            <NavLink to="/register" className="study-header__register">Đăng ký</NavLink>
+          </nav>
+        )}
       </div>
       {signOutAlert}
     </header>

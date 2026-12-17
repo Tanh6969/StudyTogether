@@ -16,18 +16,18 @@
   --pin: #d64545;
   --ok: #7bd88f;
   --ink: #3b2f1e;
-  font-family: Inter, system-ui, sans-serif;
+  font-family: var(--app-font, system-ui, sans-serif);
   color: var(--chalk-white);
   background: #13241b;
 }
 
 .chalk-hand {
-  font-family: 'Patrick Hand', 'Comic Sans MS', cursive;
-  letter-spacing: 0.02em;
+  font-family: inherit;
+  letter-spacing: normal;
 }
 
 .chalk-text {
-  font-family: 'Patrick Hand', 'Comic Sans MS', cursive;
+  font-family: inherit;
   color: var(--chalk-white);
   text-shadow: 0 0 1px rgba(244, 241, 232, 0.35), 0 0 6px rgba(244, 241, 232, 0.08);
 }
@@ -95,7 +95,7 @@
 }
 
 .chalk-btn {
-  font-family: 'Patrick Hand', 'Comic Sans MS', cursive;
+  font-family: inherit;
   font-size: 20px;
   padding: 8px 22px;
   border-radius: 10px;

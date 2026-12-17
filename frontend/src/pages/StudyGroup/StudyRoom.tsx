@@ -1,3 +1,4 @@
+import { FramedAvatar } from '../../components/ui/FramedAvatar';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
@@ -79,7 +80,7 @@ function FeatureLoading() {
 
 function CenteredRoomMessage({ title, subtitle, onBack, children }: CenteredRoomMessageProps) {
   return (
-    <div style={{width: '100%', minHeight: FULL_HEIGHT, boxSizing: 'border-box', background: '#0F172A', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 24, fontFamily: 'Inter, sans-serif', textAlign: 'center'}}>
+    <div style={{width: '100%', minHeight: FULL_HEIGHT, boxSizing: 'border-box', background: '#0F172A', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 24, fontFamily: 'var(--app-font)', textAlign: 'center'}}>
       <h1 style={{color: 'white', fontSize: 20, fontWeight: '700', margin: 0}}>{title}</h1>
       {subtitle && <p style={{color: '#94A3B8', fontSize: 14, margin: '4px 0 12px', maxWidth: 420}}>{subtitle}</p>}
       {children}
@@ -394,6 +395,7 @@ export function StudyRoom() {
       initial: isSelf ? currentUser.initials : getAvatarInitials(name),
       color: isSelf ? currentUser.color : getAvatarColor(name),
       avatarUrl: isSelf ? currentUser.avatarUrl : message.sender.avatar_url,
+      frame: message.sender.avatar_frame,
       isSelf,
     };
   };
@@ -509,6 +511,7 @@ export function StudyRoom() {
         roomName={room.name}
         roomSubtitle={room.description || undefined}
         workspaceSwitcher={<WorkspaceSwitcher groupId={room.group_id} roomId={room.id} dark disabled={isJoining} />}
+        userId={currentUser.id}
         userName={currentUser.name}
         userInitial={currentUser.initials}
         userColor={currentUser.color}
@@ -820,15 +823,8 @@ export function StudyRoom() {
                         const display = senderDisplay(m);
                         return (
                           <div key={m.id} style={{display: 'flex', gap: 10, flexDirection: display.isSelf ? 'row-reverse' : 'row'}}>
-                            <>
-                              {display.avatarUrl ? (
-                                <img src={display.avatarUrl} alt={display.name} style={{width: 32, height: 32, borderRadius: '50%', objectFit: 'cover', flexShrink: 0}} />
-                              ) : (
-                                <div style={{width: 32, height: 32, borderRadius: '50%', background: display.color, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 'bold', fontSize: 12, flexShrink: 0}}>
-                                  {display.initial}
-                                </div>
-                              )}
-                            </>
+                            <FramedAvatar userId={m.sender_id} size={32} initials={display.initial} color={display.color}
+                              avatarUrl={display.avatarUrl} frame={display.frame} />
                             <div style={{maxWidth: '75%', display: 'flex', flexDirection: 'column', alignItems: display.isSelf ? 'flex-end' : 'flex-start'}}>
                               <div style={{display: 'flex', gap: 6, alignItems: 'baseline', marginBottom: 4}}>
                                 <span style={{color: '#94A3B8', fontSize: 11, fontWeight: '600'}}>{display.name}</span>
@@ -925,7 +921,7 @@ export function StudyRoom() {
             <MeetingControls disabled={false} />
           </div>
           <div className="meeting-tool-group" role="group" aria-label="Phụ đề và ghi hình">
-            <MeetingCaptions roomId={room.id} clientSessionId={clientSessionId} />
+            <MeetingCaptions roomId={room.id} clientSessionId={clientSessionId} members={members} />
             <InCallArchiveButton roomId={room.id} clientSessionId={clientSessionId} canManage={permissions.canManageRoom} />
           </div>
           <div className="meeting-tool-group" role="group" aria-label="Tương tác">

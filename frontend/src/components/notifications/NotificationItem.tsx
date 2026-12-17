@@ -17,7 +17,8 @@ import {
 } from 'lucide-react';
 import type { NotificationItem as NotificationItemType } from '../../types/notification';
 import { formatNotification } from './notificationFormatter';
-import { Avatar } from '../ui/Avatar';
+import { FramedAvatar } from '../ui/FramedAvatar';
+import { getAvatarColor, getAvatarInitials } from '../../utils/avatarUtils';
 import { declineInvitation, redeemInvitationById } from '../../lib/invitation.api';
 import { targetRoute } from '../../lib/invitationNavigation';
 
@@ -135,7 +136,8 @@ export const NotificationItem: React.FC<NotificationItemProps> = memo(({ item, o
     >
       {/* Avatar with type badge overlay */}
       <div style={{ position: 'relative', flexShrink: 0 }}>
-        <Avatar name={formatted.actorName} src={formatted.actorAvatarUrl} size="md" />
+        <FramedAvatar userId={item.actor_id} size={40} initials={getAvatarInitials(formatted.actorName)} color={getAvatarColor(formatted.actorName)}
+          avatarUrl={item.data?.actor_avatar_url ?? formatted.actorAvatarUrl} frame={item.data?.actor_avatar_frame} />
         <div
           style={{
             position: 'absolute',

@@ -1,3 +1,4 @@
+import { FramedAvatar } from '../../../components/ui/FramedAvatar';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Mic, MicOff, Video as VideoIcon, VideoOff, Loader2, ArrowLeft, ArrowRight, BookOpen, Info, SlidersHorizontal } from 'lucide-react';
 import { RestrictionBanner } from '../../../components/ui/RestrictionBanner';
@@ -53,6 +54,7 @@ interface PreJoinLobbyProps {
   roomName: string;
   roomSubtitle?: string;
   workspaceSwitcher?: ReactNode;
+  userId?: string;
   userName: string;
   userInitial: string;
   userColor: string;
@@ -80,6 +82,7 @@ export function PreJoinLobby({
   userName,
   userInitial,
   userColor,
+  userId,
   userAvatarUrl,
   isJoining = false,
   joinError,
@@ -162,11 +165,10 @@ export function PreJoinLobby({
                 className="prejoin-lobby__video" hidden={!cameraStream} />
               {!cameraStream && (
                 <div className="prejoin-lobby__identity">
-                  {userAvatarUrl ? (
-                    <img className="prejoin-lobby__avatar" src={userAvatarUrl} alt="" />
-                  ) : (
-                    <div className="prejoin-lobby__avatar" aria-hidden="true" style={{ backgroundColor: userColor }}>{userInitial}</div>
-                  )}
+                  <div className="prejoin-lobby__avatar">
+                    <FramedAvatar userId={userId} size={68} initials={userInitial} color={userColor} avatarUrl={userAvatarUrl}
+                      style={{ width: '100%', height: '100%' }} />
+                  </div>
                   <strong>{userName}</strong>
                   <span>{camEnabled ? 'Camera chưa sẵn sàng' : 'Camera đang tắt'}</span>
                 </div>

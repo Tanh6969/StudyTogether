@@ -1,3 +1,4 @@
+import { FramedAvatar } from '../ui/FramedAvatar';
 import { useEffect, useRef, useState } from 'react';
 import { Shield, ShieldOff, Trash2, UserMinus, UserPlus, Users } from 'lucide-react';
 import type { GroupMember } from '../../lib/group.types';
@@ -53,7 +54,7 @@ export interface GroupMembersPanelProps {
 }
 
 interface MemberRowProps {
-  display: { name: string; initials: string; color: string; avatarUrl: string | null };
+  display: { userId: string; frame?: string | null; name: string; initials: string; color: string; avatarUrl: string | null };
   roleLabel?: string | null;
   isMenuOpen: boolean;
   onToggleMenu: () => void;
@@ -107,13 +108,7 @@ function MemberRow({
     <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px', borderRadius: 6 }} onMouseOver={(e) => (e.currentTarget.style.background = '#E2E8F0')} onMouseOut={(e) => (e.currentTarget.style.background = 'transparent')}>
       <div ref={rowRef} style={{ position: 'relative', flex: 1, minWidth: 0 }}>
         <div onClick={hasActions ? onToggleMenu : undefined} style={{ display: 'flex', alignItems: 'center', gap: 12, cursor: hasActions ? 'pointer' : 'default' }}>
-          {display.avatarUrl ? (
-            <img src={display.avatarUrl} alt={display.name} style={{ width: 36, height: 36, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />
-          ) : (
-            <div style={{ width: 36, height: 36, borderRadius: '50%', background: display.color, color: 'white', display: 'flex', justifyContent: 'center', alignItems: 'center', fontWeight: '700', fontSize: 13 }}>
-              {display.initials}
-            </div>
-          )}
+          <FramedAvatar userId={display.userId} size={36} initials={display.initials} color={display.color} avatarUrl={display.avatarUrl} frame={display.frame} />
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ color: '#0F172A', fontSize: 14, fontWeight: '600', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{display.name}</div>
             {roleLabel && <div style={{ color: '#64748B', fontSize: 12 }}>{roleLabel}</div>}
@@ -180,6 +175,8 @@ export function GroupMembersPanel({
       initials: isSelf ? currentUser.initials : getAvatarInitials(name),
       color: isSelf ? currentUser.color : getAvatarColor(name),
       avatarUrl: isSelf ? currentUser.avatarUrl : member.user.avatar_url,
+      userId: member.user_id,
+      frame: member.user.avatar_frame,
     };
   };
 
@@ -222,7 +219,7 @@ export function GroupMembersPanel({
 
       <div style={{ flex: 1, overflowY: 'auto', padding: '20px 16px', display: 'flex', flexDirection: 'column', gap: 24 }}>
         <div>
-          <div style={{ color: '#64748B', fontSize: 11, fontFamily: 'Inter', fontWeight: '700', textTransform: 'uppercase', marginBottom: 12 }}>Trưởng nhóm</div>
+          <div style={{ color: '#64748B', fontSize: 11, fontFamily: 'var(--app-font)', fontWeight: '700', textTransform: 'uppercase', marginBottom: 12 }}>Trưởng nhóm</div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             {owners.map((member) => {
               const display = memberDisplay(member);
@@ -232,7 +229,7 @@ export function GroupMembersPanel({
         </div>
 
         <div>
-          <div style={{ color: '#64748B', fontSize: 11, fontFamily: 'Inter', fontWeight: '700', textTransform: 'uppercase', marginBottom: 12 }}>Thành viên</div>
+          <div style={{ color: '#64748B', fontSize: 11, fontFamily: 'var(--app-font)', fontWeight: '700', textTransform: 'uppercase', marginBottom: 12 }}>Thành viên</div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             {others.length === 0 && <div style={{ color: '#94A3B8', fontSize: 13, padding: '8px' }}>Chưa có thành viên khác.</div>}
             {others.map((member) => {

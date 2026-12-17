@@ -8,7 +8,7 @@ const safeId = (id: unknown): id is string => typeof id === 'string' && /^[a-zA-
 export const groupPath = (id: string) => '/groups/' + encodeURIComponent(id);
 export const roomPath = (id: string) => '/room/' + encodeURIComponent(id);
 
-function lastGroupId(userId: string): string | null {
+export function lastGroupId(userId: string): string | null {
   try {
     // The saved shape stays compatible with previously recorded workspace locations.
     const value: unknown = JSON.parse(window.localStorage.getItem(keyFor(userId)) ?? 'null');

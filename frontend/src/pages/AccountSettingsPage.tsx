@@ -1,6 +1,8 @@
 import { Award, Bell, Camera, CheckCircle2, Eye, EyeOff, Lock, ShieldCheck, UserRound } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
+import { FramedAvatar } from '../components/ui/FramedAvatar';
 import { useAuth } from '../hooks/useAuth';
 import { useAuthContext } from '../contexts/auth-context';
 import { updateProfile, uploadProfileAvatar } from '../lib/profile.api';
@@ -88,6 +90,7 @@ function PasswordField({ label, value, onChange, placeholder, autoComplete, inva
 export function AccountSettingsPage() {
   const { currentUser, user } = useAuth();
   const { profile, refreshProfile } = useAuthContext();
+  const { hash, key: locationKey } = useLocation();
   const [name, setName] = useState(currentUser?.name || '');
   const [organization, setOrganization] = useState('');
   const [bio, setBio] = useState('');
@@ -108,13 +111,27 @@ export function AccountSettingsPage() {
   const [pwSubmitting, setPwSubmitting] = useState(false);
 
   useEffect(() => { void refreshProfile(); }, []);
+  const savedProfileName = profile?.displayName;
+  const savedOrganization = profile?.organization;
+  const savedBio = profile?.bio;
   useEffect(() => {
-    if (profile) {
-      setName(profile.displayName);
-      setOrganization(profile.organization || '');
-      setBio(profile.bio || '');
+    if (savedProfileName !== undefined) {
+      setName(savedProfileName);
+      setOrganization(savedOrganization || '');
+      setBio(savedBio || '');
     }
-  }, [profile]);
+  }, [savedProfileName, savedOrganization, savedBio]);
+
+  useEffect(() => {
+    if (hash !== '#avatar-frames') return;
+    const frame = requestAnimationFrame(() => {
+      const target = document.getElementById('avatar-frames');
+      setActiveSection('rewards');
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView?.({ block: 'start' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [hash, locationKey]);
 
   // Highlight the nav item of the section currently in the middle of the screen.
   useEffect(() => {
@@ -243,14 +260,9 @@ export function AccountSettingsPage() {
             {/* Profile summary */}
             <div className="flex items-center gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] lg:flex-col lg:gap-3 lg:p-6 lg:text-center">
               <div className="relative shrink-0">
-                <div
-                  className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border-[3px] border-[#E4ECFA] text-xl font-bold text-white lg:h-24 lg:w-24 lg:text-3xl"
-                  // The color is computed per user at runtime, so it can't be a Tailwind class.
-                  style={{ background: currentUser?.color }}
-                >
-                  {profile?.avatarUrl
-                    ? <img src={profile.avatarUrl} alt="Ảnh đại diện" className="h-full w-full object-cover" />
-                    : currentUser?.initials}
+                <div className="h-16 w-16 lg:h-24 lg:w-24">
+                  <FramedAvatar userId={currentUser.id} size={80} initials={currentUser.initials} color={currentUser.color}
+                    avatarUrl={profile?.avatarUrl} alt="Ảnh đại diện" style={{ width: '100%', height: '100%' }} />
                 </div>
                 <input ref={avatarInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(event) => void changeAvatar(event)} className="hidden" />
                 <button
@@ -259,7 +271,7 @@ export function AccountSettingsPage() {
                   title="Thay đổi ảnh đại diện"
                   onClick={() => avatarInputRef.current?.click()}
                   disabled={uploadingAvatar}
-                  className="absolute -bottom-1 -right-1 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border-2 border-white bg-[#00236F] p-0 text-white hover:bg-[#001a52] disabled:cursor-wait disabled:opacity-70"
+                  className="absolute z-10 -bottom-1 -right-1 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border-2 border-white bg-[#00236F] p-0 text-white hover:bg-[#001a52] disabled:cursor-wait disabled:opacity-70"
                 >
                   <Camera size={15} />
                 </button>

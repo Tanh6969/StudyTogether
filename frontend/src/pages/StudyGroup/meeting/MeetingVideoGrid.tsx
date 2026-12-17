@@ -256,7 +256,7 @@ function ConnectedGrid({ members, currentUserId, currentUserName, currentUserAva
               />
             ) : (
               <div className="call-stage-avatar">
-                <FramedAvatar size={64} initials={initial} color={color} avatarUrl={avatarUrl} frame={member?.user.avatar_frame ?? null} alt={name} />
+                <FramedAvatar userId={p.identity} size={64} initials={initial} color={color} avatarUrl={avatarUrl} frame={member?.user.avatar_frame ?? null} alt={name} />
               </div>
             )}
 

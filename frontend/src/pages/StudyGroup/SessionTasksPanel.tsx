@@ -226,7 +226,7 @@ export function SessionTasksPanel({ roomId, currentUserId, participants, canEdit
                   aria-expanded={!isCollapsed}
                   style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '6px 4px', border: 'none', borderRadius: 8, background: 'transparent', color: T.text, cursor: 'pointer', textAlign: 'left' }}
                 >
-                  <FramedAvatar size={28} initials={group.initial} color={group.color} avatarUrl={group.avatarUrl} frame={group.frame} />
+                  <FramedAvatar userId={group.userId} size={28} initials={group.initial} color={group.color} avatarUrl={group.avatarUrl} frame={group.frame} />
                   <span style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'baseline', gap: 8 }}>
                     <span style={{ fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{group.name}</span>
                     {!group.inRoom && <span style={{ fontSize: 11, color: T.faint }}>đã rời phòng</span>}

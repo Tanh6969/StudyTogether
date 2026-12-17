@@ -26,9 +26,9 @@ function LocationProbe() {
   return <div data-testid="pathname">{pathname}</div>;
 }
 
-function renderHeader() {
+function renderHeader(path = '/groups') {
   return render(
-    <MemoryRouter initialEntries={['/groups']}>
+    <MemoryRouter initialEntries={[path]}>
       <LocationProbe />
       <Header />
     </MemoryRouter>,
@@ -61,5 +61,24 @@ describe('Header logout lifecycle', () => {
     await waitFor(() => expect(screen.getByTestId('pathname')).toHaveTextContent('/login'));
     expect(supabase.auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
     expect(setDevSession).toHaveBeenCalledWith(null);
+  });
+});
+
+describe('desktop StudyTogether navigation', () => {
+  it('keeps the brand linked to the workspace home and accurately identifies Discovery', () => {
+    renderHeader('/groups?q=Toán');
+    expect(screen.getByRole('link', { name: 'StudyTogether' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: 'Khám phá' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('searchbox', { name: 'Tìm nhóm học' })).toHaveValue('Toán');
+    expect(screen.getByRole('navigation', { name: 'Tài khoản và thông báo' })).toContainElement(screen.getByRole('link', {name: 'Trang cài đặt'}));
+  });
+
+  it('does not show Discovery as current inside a group, and clears the search without losing focus', async () => {
+    renderHeader('/groups/local-group?q=English');
+    expect(screen.getByRole('link', { name: 'Khám phá' })).not.toHaveAttribute('aria-current');
+    const input = screen.getByRole('searchbox');
+    await userEvent.click(screen.getByRole('button', { name: 'Xóa nội dung tìm kiếm' }));
+    expect(input).toHaveValue('');
+    expect(input).toHaveFocus();
   });
 });

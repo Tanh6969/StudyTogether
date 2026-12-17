@@ -1,4 +1,5 @@
-import type { CSSProperties } from 'react';
+import { useContext, type CSSProperties } from 'react';
+import { AvatarFrameContext } from '../../contexts/avatar-frame-context';
 import { frameById } from '../../lib/rewards';
 import { FrameArt } from './frameArt';
 
@@ -9,6 +10,7 @@ interface FramedAvatarProps {
   avatarUrl?: string | null;
   /** A frame id from lib/rewards.ts FRAMES, or null for no frame. */
   frame?: string | null;
+  userId?: string | null;
   /** Alt text for the image; empty when the name is written right next to it. */
   alt?: string;
   style?: CSSProperties;
@@ -17,8 +19,9 @@ interface FramedAvatarProps {
 /** The one avatar everywhere a frame can be worn (video tile, session panel, member lists).
  * A frame is a CSS ring (`.avatar-frame--<id>` in index.css) plus, for the decorated ones,
  * an SVG layer that overflows the circle (frameArt.tsx). No image assets. */
-export function FramedAvatar({ size, initials, color, avatarUrl, frame, alt = '', style }: FramedAvatarProps) {
-  const def = frameById(frame);
+export function FramedAvatar({ size, initials, color, avatarUrl, frame, userId, alt = '', style }: FramedAvatarProps) {
+  const active = useContext(AvatarFrameContext);
+  const def = frameById(active && active.userId === userId ? active.frame : frame);
   const pad = def ? Math.max(2, Math.round(size * 0.08)) : 0;
   const fontSize = Math.round(size * 0.38);
   return (
