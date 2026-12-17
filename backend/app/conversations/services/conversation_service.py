@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import and_, func, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -10,9 +10,25 @@ from app.db.enums import ConversationType
 from app.messages.entities.message_entity import Message
 
 
+def unread_after_watermark():
+    return or_(
+        Message.created_at > ConversationMember.last_read_at,
+        and_(
+            Message.created_at == ConversationMember.last_read_at,
+            ConversationMember.last_read_message_id.is_not(None),
+            Message.id > ConversationMember.last_read_message_id,
+        ),
+    )
+
+
 class ConversationsService:
     async def get_by_id(self, session: AsyncSession, conversation_id: uuid.UUID) -> Conversation | None:
         return await session.get(Conversation, conversation_id)
+
+    async def lock_private_group(self, session: AsyncSession, conversation: Conversation) -> None:
+        """Serialize group message mutations with roster changes before checking membership."""
+        if conversation.type == ConversationType.GROUP_CHAT:
+            await session.execute(select(Conversation.id).where(Conversation.id == conversation.id).with_for_update())
 
     async def get_by_channel_id(self, session: AsyncSession, channel_id: uuid.UUID) -> Conversation | None:
         result = await session.execute(select(Conversation).where(Conversation.channel_id == channel_id))
@@ -119,17 +135,33 @@ class ConversationsService:
         )
         return list(result.scalars().all())
 
-    async def mark_read(self, session: AsyncSession, conversation_id: uuid.UUID, user_id: uuid.UUID) -> None:
+    async def mark_read(
+        self, session: AsyncSession, conversation_id: uuid.UUID, user_id: uuid.UUID, message_id: uuid.UUID | None = None
+    ) -> None:
         result = await session.execute(
             select(ConversationMember).where(
                 ConversationMember.conversation_id == conversation_id,
                 ConversationMember.user_id == user_id,
-            )
+            ).with_for_update()
         )
         member = result.scalar_one_or_none()
         if member is None:
             return
-        member.last_read_at = datetime.now(timezone.utc)
+        timestamp = datetime.now(timezone.utc)
+        if message_id is not None:
+            timestamp = await session.scalar(
+                select(Message.created_at).where(Message.id == message_id, Message.conversation_id == conversation_id)
+            )
+            if timestamp is None:
+                raise ValueError("Message not found in this conversation")
+        # A delayed receipt in another tab may not rewind the cursor.
+        if member.last_read_at is not None and (
+            timestamp < member.last_read_at or (timestamp == member.last_read_at and message_id is not None and
+            (member.last_read_message_id is None or message_id <= member.last_read_message_id))
+        ):
+            return
+        member.last_read_at = timestamp
+        member.last_read_message_id = message_id
         await session.flush()
 
     async def count_unread_for_user(
@@ -154,7 +186,7 @@ class ConversationsService:
             .where(
                 Message.conversation_id.in_(conversation_ids),
                 Message.sender_id != user_id,
-                Message.created_at > ConversationMember.last_read_at,
+                unread_after_watermark(),
             )
             .group_by(Message.conversation_id)
         )

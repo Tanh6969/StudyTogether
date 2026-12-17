@@ -18,6 +18,7 @@ const StudyRooms = lazy(() =>
 const StudyGroupDetail = lazy(() =>
   import('../pages/StudyGroup/StudyGroupDetail').then(({ StudyGroupDetail }) => ({ default: StudyGroupDetail }))
 );
+const MessagesPage = lazy(() => import('../pages/Messages/MessagesPage').then(({ MessagesPage }) => ({ default: MessagesPage })));
 const LoginPage = lazy(() => import('../pages/LoginPage').then(({ LoginPage }) => ({ default: LoginPage })));
 const RegisterPage = lazy(() =>
   import('../pages/RegisterPage').then(({ RegisterPage }) => ({ default: RegisterPage }))
@@ -130,6 +131,7 @@ export function AppRoutes() {
             <Route index element={<StudyRooms />} />
             <Route path={WORKSPACE_ENTRY_PATH} element={<WorkspaceIndex />} />
             <Route path="groups" element={<StudyRooms />} />
+            <Route path="messages/:conversationId?" element={<MessagesPage />} />
             <Route path="groups/:id" element={<GroupRouteBoundary />} />
             <Route path="settings" element={PREVIEW_MODE ? <PreviewAuthDisabled /> : <AccountSettingsPage />} />
           </Route>

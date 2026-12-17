@@ -12,6 +12,7 @@ ALLOWED_MESSAGE_REACTIONS = ("👍", "❤️", "😆", "😮", "😢", "😡")
 
 
 class MessageCreate(BaseModel):
+    reply_to_id: uuid.UUID | None = None
     content: str | None = None
     attachment_path: str | None = None
 
@@ -61,6 +62,13 @@ class MessageReactionSummary(BaseModel):
     reacted_by_me: bool
 
 
+class MessageReplySummary(BaseModel):
+    id: uuid.UUID
+    sender_name: str
+    content: str | None
+    has_attachment: bool
+
+
 class MessageResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -70,6 +78,7 @@ class MessageResponse(BaseModel):
     content: str | None
     attachment_path: str | None
     attachment_url: str | None = None
+    reply_to: MessageReplySummary | None = None
     created_at: datetime
     updated_at: datetime
     # See GroupMemberResponse.user -- same canonical-identity convention. This is what fixes

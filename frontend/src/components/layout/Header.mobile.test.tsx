@@ -58,10 +58,10 @@ describe('Header on phones: icon-only search + rearranged bottom island', () => 
     expect(within(island()).getByRole('button', { name: 'Tìm kiếm' })).toBeInTheDocument();
   });
 
-  it('orders the island tabs: Nhóm · Tìm kiếm · Thông báo · Tôi · Thoát', () => {
+  it('orders the island tabs: Nhóm · Tìm kiếm · Tin nhắn · Thông báo · Tôi · Thoát', () => {
     renderHeader();
     const names = tabNames();
-    expect(names).toEqual(['Nhóm học', 'Tìm kiếm', 'Thông báo', 'Trang cài đặt', 'Đăng xuất']);
+    expect(names).toEqual(['Nhóm học', 'Tìm kiếm', 'Tin nhắn', 'Thông báo', 'Trang cài đặt', 'Đăng xuất']);
     expect(bellProps.at(-1)).toEqual({ placement: 'above', variant: 'tab' });
   });
 
