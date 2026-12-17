@@ -1,0 +1,35 @@
+.responsive-dialog-backdrop { box-sizing: border-box; padding: clamp(.5rem, 3vw, 1.25rem) !important; }
+.responsive-dialog {
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  max-block-size: 100% !important;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+}
+.responsive-dialog > * { min-inline-size: 0; flex-shrink: 0; }
+.responsive-dialog:not(.group-settings-dialog):not(.owner-leave-dialog) {
+  width: min(100%, 34rem) !important;
+  padding: clamp(.85rem, 4vw, 1.5rem) !important;
+}
+.responsive-dialog button { max-inline-size: 100%; }
+.responsive-dialog input:not([type=checkbox]):not([type=radio]),
+.responsive-dialog textarea, .responsive-dialog select { min-inline-size: 0; max-inline-size: 100%; }
+.owner-leave-dialog { overflow-y: auto; }
+.group-settings-dialog { width: min(100%, 60rem) !important; }
+.group-settings-dialog > .group-settings-main { min-block-size: 0; flex: 1 1 auto; }
+.group-settings-nav { width: clamp(10rem, 22vw, 14.5rem) !important; overflow-y: auto; }
+.group-settings-tabs button svg { flex-shrink: 0; }
+.group-settings-panel { padding: clamp(.9rem, 3vw, 2rem) !important; }
+.group-settings-header { padding: clamp(.8rem, 2.5vw, 1.25rem) !important; }
+.group-settings-member { flex-wrap: wrap; }
+@media (max-width: 42rem) {
+  .group-settings-dialog { flex-direction: column; height: auto !important; overflow-y: auto !important; }
+  .group-settings-dialog > .group-settings-main { flex: 0 0 auto; }
+  .group-settings-nav { width: auto !important; padding: .75rem !important; overflow: visible; border-right: 0 !important; border-bottom: 1px solid #e2e8f0; }
+  .group-settings-nav > :first-child { padding: 0 .25rem .55rem !important; }
+  .group-settings-nav-foot { display: none; }
+  .group-settings-tabs { flex-flow: row wrap !important; }
+  .group-settings-tabs button { flex: 1 1 8rem; min-width: 0; }
+  .group-settings-panel { overflow: visible !important; }
+}

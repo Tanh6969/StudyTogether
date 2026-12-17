@@ -4,35 +4,34 @@ import type { ReactNode } from 'react';
 import { Track } from 'livekit-client';
 import { isTrackReference, useParticipants, useTracks, VideoTrack } from '@livekit/components-react';
 import type { TrackReference } from '@livekit/components-react';
-import { AlertTriangle, Loader2, Mic, MicOff, ScreenShare, VideoOff, MoreVertical, UserX } from 'lucide-react';
+import { AlertTriangle, Loader2, Mic, MicOff, ScreenShare, Video, VideoOff, MoreVertical, UserX, Users } from 'lucide-react';
 import type { StudyRoomMember } from '../../../lib/studyRoom.types';
 import { getAvatarColor, getAvatarInitials } from '../../../utils/avatarUtils';
 import { getDisplayName } from '../../../utils/userDisplay';
 import { useMeetingContext } from './MeetingContext';
-import { useIsMobile } from '../../../hooks/useIsMobile';
+import './meeting-video-grid.css';
 import { canActOn, RoomRank } from '../../../lib/roomPermissions';
 
 interface MeetingStatusMessageProps {
   icon: ReactNode;
   title: string;
   subtitle?: string;
+  pending?: boolean;
+  tone?: 'default' | 'error';
   action?: { label: string; onClick: () => void };
 }
 
-function MeetingStatusMessage({ icon, title, subtitle, action }: MeetingStatusMessageProps) {
+function MeetingStatusMessage({ icon, title, subtitle, pending = false, tone = 'default', action }: MeetingStatusMessageProps) {
   return (
-    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, color: '#94A3B8', textAlign: 'center', padding: 24 }}>
-      {icon}
-      <div style={{ color: 'white', fontSize: 15, fontWeight: 600 }}>{title}</div>
-      {subtitle && <div style={{ fontSize: 13, maxWidth: 420 }}>{subtitle}</div>}
-      {action && (
-        <button
-          onClick={action.onClick}
-          style={{ marginTop: 4, background: '#2563EB', border: 'none', color: 'white', padding: '8px 18px', borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}
-        >
-          {action.label}
-        </button>
-      )}
+    <div className="call-stage call-stage--status" data-tone={tone}>
+      <div className="call-stage-status" role={tone === 'error' ? 'alert' : 'status'} aria-busy={pending || undefined}>
+        <div className="call-stage-status-icon" aria-hidden="true">{icon}</div>
+        <div className="call-stage-eyebrow">CUỘC GỌI NHÓM</div>
+        <h2>{title}</h2>
+        {subtitle && <p>{subtitle}</p>}
+        {pending && <div className="call-stage-processing" aria-hidden="true"><span /></div>}
+        {action && <button type="button" onClick={action.onClick} className="call-stage-status-action">{action.label}</button>}
+      </div>
     </div>
   );
 }
@@ -76,7 +75,7 @@ export function MeetingVideoGrid({ members, currentUserId, currentUserName, curr
   }
 
   if (status === 'loading') {
-    return <MeetingStatusMessage icon={<Loader2 size={32} style={{ animation: 'spin 1s linear infinite' }} />} title="Đang xin quyền kết nối cuộc gọi..." />;
+    return <MeetingStatusMessage icon={<Loader2 size={28} className="call-stage-spinner" />} title="Đang xin quyền kết nối cuộc gọi..." subtitle="Đang xác nhận quyền tham gia phòng học của bạn." pending />;
   }
 
   if (status === 'error') {
@@ -84,7 +83,8 @@ export function MeetingVideoGrid({ members, currentUserId, currentUserName, curr
       <MeetingStatusMessage
         icon={<AlertTriangle size={32} color="#F87171" />}
         title="Không thể kết nối cuộc gọi"
-        subtitle={error?.message}
+        subtitle={error?.message || 'Hãy kiểm tra kết nối mạng rồi thử tham gia lại.'}
+        tone="error"
         action={{ label: 'Thử lại', onClick: retry }}
       />
     );
@@ -95,14 +95,15 @@ export function MeetingVideoGrid({ members, currentUserId, currentUserName, curr
       <MeetingStatusMessage
         icon={<AlertTriangle size={32} color="#F87171" />}
         title="Không thể kết nối máy chủ video"
-        subtitle={liveKitError.message || 'Lỗi LiveKit. Vui lòng kiểm tra cấu hình hoặc kết nối mạng.'}
+        subtitle={liveKitError.message || 'Hãy kiểm tra kết nối mạng rồi thử tham gia lại.'}
+        tone="error"
         action={{ label: 'Kết nối lại', onClick: retry }}
       />
     );
   }
 
   if (!connected) {
-    return <MeetingStatusMessage icon={<Loader2 size={32} style={{ animation: 'spin 1s linear infinite' }} />} title="Đang thiết lập kết nối..." />;
+    return <MeetingStatusMessage icon={<Loader2 size={28} className="call-stage-spinner" />} title="Đang thiết lập kết nối..." subtitle="Đang kết nối âm thanh và video với phòng học." pending />;
   }
 
   return (
@@ -118,7 +119,6 @@ export function MeetingVideoGrid({ members, currentUserId, currentUserName, curr
 }
 
 function ConnectedGrid({ members, currentUserId, currentUserName, currentUserAvatarUrl, rankOf, onModerate }: Omit<MeetingVideoGridProps, 'unavailableReason'>) {
-  const isMobile = useIsMobile();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [confirmKick, setConfirmKick] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -187,29 +187,28 @@ function ConnectedGrid({ members, currentUserId, currentUserName, currentUserAva
   };
 
   if (participants.length === 0) {
-    return <MeetingStatusMessage icon={<Loader2 size={32} style={{ animation: 'spin 1s linear infinite' }} />} title="Đang tham gia cuộc gọi..." />;
+    return <MeetingStatusMessage icon={<Loader2 size={28} className="call-stage-spinner" />} title="Đang tham gia cuộc gọi..." subtitle="Kết nối đã sẵn sàng. Đang đồng bộ người tham gia." pending />;
   }
 
   return (
-    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 16, minHeight: 0 }}>
+    <section className="call-stage call-stage--connected" aria-label="Sân khấu cuộc gọi">
+      <header className="call-stage-header">
+        <h2><Video size={16} aria-hidden="true" /> Cuộc gọi nhóm</h2>
+        <div className="call-stage-presence">
+          <span className="call-stage-connected-label"><i aria-hidden="true" /> Đã kết nối</span>
+          <span><Users size={14} aria-hidden="true" /> {participants.length} người</span>
+        </div>
+      </header>
       {activeScreenShares.length > 0 && (
-        <div style={{ display: 'grid', gridTemplateColumns: activeScreenShares.length > 1 ? 'repeat(2, minmax(0, 1fr))' : '1fr', gap: 16 }}>
+        <div className="call-stage-shares" data-multiple={activeScreenShares.length > 1 || undefined}>
           {activeScreenShares.map((trackRef) => (
             <div
               key={trackRef.publication.trackSid}
-              style={{
-                position: 'relative',
-                aspectRatio: '16/9',
-                background: '#000',
-                borderRadius: 16,
-                border: '2px solid #2563EB',
-                boxShadow: '0 0 16px rgba(37, 99, 235, 0.35)',
-                overflow: 'hidden',
-              }}
+              className="call-stage-share"
             >
-              <VideoTrack trackRef={trackRef} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
-              <div style={{ position: 'absolute', top: 12, left: 12, background: 'rgba(37, 99, 235, 0.9)', padding: '4px 12px', borderRadius: 8, display: 'flex', alignItems: 'center', gap: 6, color: 'white', fontSize: 12, fontWeight: '600' }}>
-                <ScreenShare size={14} />
+              <VideoTrack trackRef={trackRef} className="call-stage-media" />
+              <div className="call-stage-share-badge">
+                <ScreenShare size={14} aria-hidden="true" />
                 <span>{nameForIdentity(trackRef.participant.identity)} đang chia sẻ màn hình</span>
               </div>
             </div>
@@ -217,18 +216,9 @@ function ConnectedGrid({ members, currentUserId, currentUserName, currentUserAva
         </div>
       )}
 
-      <div
-        style={{
-          flex: 1,
-          display: 'grid',
-          // Phones: a single tile fills the width; otherwise 2 columns (3 would be thumbnails).
-          gridTemplateColumns: isMobile
-            ? (participants.length > 1 ? 'repeat(2, minmax(0, 1fr))' : '1fr')
-            : participants.length > 4 ? 'repeat(3, minmax(0, 1fr))' : 'repeat(2, minmax(0, 1fr))',
-          gap: isMobile ? 8 : 16,
-          minWidth: 0,
-          alignContent: 'start',
-        }}
+      <div className="call-stage-grid"
+        data-grid={participants.length === 1 ? 'solo' : participants.length > 4 ? 'crowd' : 'group'}
+        data-share-open={activeScreenShares.length > 0 || undefined}
       >
       {participants.map((p) => {
         const isSelf = p.identity === currentUserId;
@@ -255,43 +245,35 @@ function ConnectedGrid({ members, currentUserId, currentUserName, currentUserAva
         return (
           <div
             key={p.identity}
-            style={{
-              position: 'relative',
-              aspectRatio: '16/9',
-              background: isCameraOn ? '#334155' : '#1E293B',
-              borderRadius: 16,
-              border: p.isSpeaking ? '3px solid #10B981' : '1px solid #334155',
-              boxShadow: p.isSpeaking ? '0 0 15px rgba(16, 185, 129, 0.4)' : 'none',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              overflow: 'hidden',
-              transition: 'all 0.3s',
-            }}
+            className="call-stage-tile"
+            data-speaking={p.isSpeaking || undefined}
+            data-camera={isCameraOn ? 'on' : 'off'}
           >
             {isCameraOn && cameraTrackRef ? (
               <VideoTrack
                 trackRef={cameraTrackRef}
-                style={{ width: '100%', height: '100%', objectFit: 'cover', transform: isSelf ? 'scaleX(-1)' : undefined }}
+                className={isSelf ? 'call-stage-media call-stage-media--mirrored' : 'call-stage-media'}
               />
             ) : (
-              <FramedAvatar size={80} initials={initial} color={color} avatarUrl={avatarUrl} frame={member?.user.avatar_frame ?? null} alt={name} />
+              <div className="call-stage-avatar">
+                <FramedAvatar size={64} initials={initial} color={color} avatarUrl={avatarUrl} frame={member?.user.avatar_frame ?? null} alt={name} />
+              </div>
             )}
 
-            <div style={{ position: 'absolute', bottom: 12, left: 12, background: 'rgba(15, 23, 42, 0.75)', backdropFilter: 'blur(4px)', padding: '4px 12px', borderRadius: 8, display: 'flex', alignItems: 'center', gap: 8, color: 'white', fontSize: 13, fontWeight: '500' }}>
-              <span>{name}</span>
-              {isHost && <span style={{ background: '#3B82F6', color: 'white', fontSize: 10, fontWeight: '700', padding: '2px 6px', borderRadius: 4 }}>HOST</span>}
+            {!isCameraOn && <span className="call-stage-camera-off" title="Camera đang tắt" aria-label="Camera đang tắt" role="img"><VideoOff size={14} aria-hidden="true" /></span>}
+            <div className="call-stage-name">
+              <span className="call-stage-name-text" title={name}>{name}</span>
+              {isHost && <span className="call-stage-host" title="Chủ phòng">HOST</span>}
             </div>
 
-            <div style={{ position: 'absolute', top: 12, right: 12, display: 'flex', gap: 6, alignItems: 'center' }}>
-              <div style={{ background: isMicOn ? '#10B981' : '#EF4444', color: 'white', padding: 6, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                {isMicOn ? <Mic size={16} /> : <MicOff size={16} />}
-              </div>
+            <div className="call-stage-tile-actions">
+              <span className="call-stage-tile-mic" data-enabled={isMicOn || undefined} title={isMicOn ? 'Micro đang bật' : 'Micro đang tắt'} aria-label={isMicOn ? 'Micro đang bật' : 'Micro đang tắt'} role="img">
+                {isMicOn ? <Mic size={15} aria-hidden="true" /> : <MicOff size={15} aria-hidden="true" />}
+              </span>
               {showModeration && (
                 <button type="button" aria-label={`Điều hành ${name}`} title={`Điều hành ${name}`}
                   onClick={() => { setSelectedId(p.identity); setConfirmKick(false); setModerationError(null); setModerationNotice(null); }}
-                  style={{ display: 'flex', padding: 7, border: '1px solid #64748B', borderRadius: 8, background: '#1E293B', color: 'white', cursor: 'pointer' }}>
+                  className="call-stage-tile-menu">
                   <MoreVertical size={17} />
                 </button>
               )}
@@ -300,6 +282,9 @@ function ConnectedGrid({ members, currentUserId, currentUserName, currentUserAva
         );
       })}
       </div>
+      {participants.length === 1 && participants[0].identity === currentUserId && (
+        <div className="call-stage-solo-note"><Users size={16} aria-hidden="true" /><span>Bạn đang ở trong phòng. Khi bạn học vào, họ sẽ hiện ở đây.</span></div>
+      )}
       {moderationNotice && (
         <div role="status" style={{ color: '#BBF7D0', fontSize: 13, padding: 8 }}>
           {moderationNotice}
@@ -335,7 +320,7 @@ function ConnectedGrid({ members, currentUserId, currentUserName, currentUserAva
           </div>
         </div>
       )}
-    </div>
+    </section>
   );
 }
 

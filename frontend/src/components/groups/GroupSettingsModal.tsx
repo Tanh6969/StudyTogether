@@ -1,3 +1,4 @@
+import '../ui/responsive-dialog.css';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -175,7 +176,7 @@ export function GroupSettingsModal({
 
   return createPortal(
     <div
-      role="presentation"
+      role="presentation" className="responsive-dialog-backdrop"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && !busy) onClose();
       }}
@@ -194,7 +195,7 @@ export function GroupSettingsModal({
       <section
         role="dialog"
         aria-modal="true"
-        aria-labelledby="group-settings-title"
+        aria-labelledby="group-settings-title" className="responsive-dialog group-settings-dialog"
         style={{
           width: 'min(960px, 96vw)',
           height: 'min(700px, 92vh)',
@@ -206,7 +207,7 @@ export function GroupSettingsModal({
         }}
       >
         <nav
-          aria-label="Danh mục cài đặt nhóm"
+          className="group-settings-nav" aria-label="Danh mục cài đặt nhóm"
           style={{
             width: 232,
             flexShrink: 0,
@@ -221,7 +222,7 @@ export function GroupSettingsModal({
             <div style={{ color: '#64748B', fontSize: 10, fontWeight: 800, letterSpacing: 1.1 }}>CÀI ĐẶT NHÓM</div>
             <div style={{ marginTop: 7, color: '#0F172A', fontSize: 16, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{group.name}</div>
           </div>
-          <div role="tablist" aria-orientation="vertical" style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+          <div role="tablist" className="group-settings-tabs" style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
             {TABS.map(({ id, label, icon: Icon }) => {
               const selected = activeTab === id;
               return (
@@ -253,13 +254,13 @@ export function GroupSettingsModal({
               );
             })}
           </div>
-          <div style={{ marginTop: 'auto', padding: '14px 10px 0', color: '#94A3B8', fontSize: 11, lineHeight: 1.5 }}>
+          <div className="group-settings-nav-foot" style={{ marginTop: 'auto', padding: '14px 10px 0', color: '#94A3B8', fontSize: 11, lineHeight: 1.5 }}>
             Quyền truy cập được áp dụng theo vai trò của từng thành viên.
           </div>
         </nav>
 
-        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-          <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, padding: '20px 28px', borderBottom: '1px solid #E2E8F0' }}>
+        <div className="group-settings-main" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+          <header className="group-settings-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, padding: '20px 28px', borderBottom: '1px solid #E2E8F0' }}>
             <div>
               <h2 id="group-settings-title" style={{ margin: 0, color: '#0F172A', fontSize: 18, fontWeight: 700 }}>Cài đặt nhóm học</h2>
               <div style={{ marginTop: 4, color: '#64748B', fontSize: 12 }}>{TABS.find((tab) => tab.id === activeTab)?.label}</div>
@@ -270,7 +271,7 @@ export function GroupSettingsModal({
           </header>
 
           <div
-            id="group-settings-panel"
+            id="group-settings-panel" className="group-settings-panel"
             role="tabpanel"
             aria-labelledby={`group-settings-tab-${activeTab}`}
             style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '28px 34px' }}
@@ -337,7 +338,7 @@ export function GroupSettingsModal({
                     const isPending = pendingMemberId === member.id;
                     const displayName = getDisplayName(member.user);
                     return (
-                      <div key={member.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, padding: '11px 12px', border: '1px solid #E2E8F0', borderRadius: 9 }}>
+                      <div key={member.id} className="group-settings-member" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, padding: '11px 12px', border: '1px solid #E2E8F0', borderRadius: 9 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 11, minWidth: 0 }}>
                           {member.user.avatar_url ? (
                             <img src={member.user.avatar_url} alt="" style={{ width: 38, height: 38, flexShrink: 0, borderRadius: '50%', objectFit: 'cover' }} />

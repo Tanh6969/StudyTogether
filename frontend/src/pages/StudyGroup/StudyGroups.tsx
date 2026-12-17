@@ -78,9 +78,9 @@ function GroupCover({ group }: { group: Group }) {
  *  scroll bar + the ← → buttons move it. pt-1/pb-3 leave room for the hover lift/shadow and
  *  the scroll bar. Cards and StudyGroupCardSkeleton get their width from the row (`[&>*]:`). */
 const ROW_CLASSES = [
-    'flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-3 pt-1 sm:gap-5',
+    'flex min-w-0 snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain scroll-smooth pb-3 pt-1 motion-reduce:scroll-auto sm:gap-5',
     '[&>*]:shrink-0 [&>*]:snap-start',
-    '[&>*]:w-[calc((100%-1rem)/2)] sm:[&>*]:w-[calc((100%-1.25rem)/2)]',
+    '[&>*]:w-full @lg:[&>*]:w-[calc((100%-1rem)/2)] sm:@lg:[&>*]:w-[calc((100%-1.25rem)/2)]',
     '@2xl:[&>*]:w-[calc((100%-2*1.25rem)/3)]',
     '@4xl:[&>*]:w-[calc((100%-3*1.25rem)/4)]',
     '@5xl:[&>*]:w-[calc((100%-4*1.25rem)/5)]',
@@ -113,29 +113,39 @@ export function CardSlider({ label, children }: { label: string; children: React
         updateButtons();
         row?.addEventListener('scroll', updateButtons, { passive: true });
         window.addEventListener('resize', updateButtons);
+        const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(updateButtons);
+        if (row) observer?.observe(row);
         return () => {
             row?.removeEventListener('scroll', updateButtons);
             window.removeEventListener('resize', updateButtons);
+            observer?.disconnect();
         };
     }, [updateButtons, children]);
 
     const slide = (direction: -1 | 1) => {
         const row = rowRef.current;
         if (!row) return;
+        const behavior = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
         const card = row.firstElementChild as HTMLElement | null;
         const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
         if (!card) {
-            row.scrollBy?.({ left: direction * row.clientWidth, behavior: 'smooth' });
+            row.scrollBy?.({ left: direction * row.clientWidth, behavior });
             return;
         }
         const cardStep = card.offsetWidth + gap;
         const perPage = Math.max(1, Math.floor((row.clientWidth + gap) / cardStep));
-        row.scrollBy?.({ left: direction * perPage * cardStep, behavior: 'smooth' });
+        row.scrollBy?.({ left: direction * perPage * cardStep, behavior });
     };
 
     return (
-        <div className="@container mt-2">
-            <div ref={rowRef} role="region" aria-label={label} className={ROW_CLASSES}>
+        <div className="@container mt-2 min-w-0">
+            <div ref={rowRef} role="region" aria-label={label} tabIndex={canPrev || canNext ? 0 : undefined}
+                onKeyDown={(event) => {
+                    if (event.currentTarget !== event.target || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+                    event.preventDefault();
+                    slide(event.key === 'ArrowLeft' ? -1 : 1);
+                }}
+                className={ROW_CLASSES + ' focus-visible:outline-2 focus-visible:outline-blue-600'}>
                 {children}
             </div>
             {(canPrev || canNext) && (
@@ -216,22 +226,24 @@ function SectionHeader({ open, onToggle, title, subtitle }: {
 }) {
     return (
         <>
-            <div onClick={onToggle} className="flex cursor-pointer select-none items-center justify-between gap-3">
-                <div className="flex min-w-0 items-center gap-2.5">
+            <h2 className="m-0">
+            <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full cursor-pointer select-none flex-wrap items-center justify-between gap-x-3 gap-y-1 text-left focus-visible:outline-2 focus-visible:outline-blue-600">
+                <span className="flex min-w-0 items-center gap-2.5">
                     {open ? <ChevronDown size={22} className="shrink-0 text-[#0B1C30]" /> : <ChevronRight size={22} className="shrink-0 text-[#0B1C30]" />}
-                    <div className="text-xl font-semibold leading-8 text-[#0B1C30] sm:text-2xl">{title}</div>
-                </div>
-                <div className="shrink-0 text-[13px] font-medium text-slate-500">
+                    <span className="min-w-0 text-xl font-semibold wrap-anywhere leading-8 text-[#0B1C30] sm:text-2xl">{title}</span>
+                </span>
+                <span className="shrink-0 text-[13px] font-medium text-slate-500">
                     {open ? 'Ẩn danh sách' : 'Mở danh sách'}
-                </div>
-            </div>
+                </span>
+            </button>
+            </h2>
             <div className="-mt-2 pl-8 text-[13px] text-[#444651] sm:text-sm">{subtitle}</div>
         </>
     );
 }
 
-const MODAL_OVERLAY = 'fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4';
-const MODAL_PANEL = 'relative flex w-full flex-col rounded-xl bg-white p-6 shadow-xl sm:p-8';
+const MODAL_OVERLAY = 'fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto overscroll-contain bg-black/40 p-3 sm:p-4';
+const MODAL_PANEL = 'relative my-auto flex w-full min-w-0 flex-col rounded-xl bg-white p-4 shadow-xl sm:p-8';
 const MODAL_CLOSE = 'absolute right-4 top-4 border-none bg-transparent text-lg text-slate-500 hover:text-slate-700 disabled:cursor-not-allowed';
 const BTN_SECONDARY = 'rounded-md border-none bg-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:hover:bg-slate-100';
 const BTN_PRIMARY = 'rounded-md border-none bg-[#00236F] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#001a52] disabled:cursor-not-allowed disabled:bg-[#93A4C7]';
@@ -267,6 +279,7 @@ export function StudyRooms() {
     const [createError, setCreateError] = useState<string | null>(null);
 
     const menuRef = useRef<HTMLDivElement>(null);
+    const menuTrigger = useRef<HTMLButtonElement>(null);
 
     // Đóng dropdown khi click ra ngoài
     useEffect(() => {
@@ -419,7 +432,7 @@ export function StudyRooms() {
     const discoverGroups = (groups?.filter(g => !g.isMember && g.group.is_public) ?? []).sort(compareGroups);
 
     const menuItemClasses = (banned: boolean) =>
-        `flex flex-col gap-0.5 px-4 py-3 ${banned ? 'cursor-not-allowed opacity-50' : 'cursor-pointer hover:bg-slate-50'}`;
+        `flex w-full flex-col gap-0.5 px-4 py-3 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 ${banned ? 'cursor-not-allowed opacity-50' : 'cursor-pointer hover:bg-slate-50'}`;
 
     return (
         <div>
@@ -428,7 +441,7 @@ export function StudyRooms() {
 
                 {/* TOP HEADER CONTROLS (Thanh điều hướng & nút Tạo nhóm ở đầu trang) */}
                 <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-6">
-                    <div className="flex flex-col gap-1">
+                    <div className="flex min-w-0 flex-col gap-1">
                         <h1 className="m-0 text-2xl font-semibold leading-9 text-[#0B1C30] sm:text-[28px]">
                             Quản lý & Khám phá nhóm học
                         </h1>
@@ -436,29 +449,30 @@ export function StudyRooms() {
                             Tham gia, khởi tạo và theo dõi tiến độ các nhóm học tập của bạn.
                         </p>
                     </div>
-                    <div className="flex items-center gap-3">
+                    <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:gap-3">
                         <select aria-label="Sắp xếp nhóm học" value={sortOrder}
                             onChange={event => setSortOrder(event.target.value as typeof sortOrder)}
-                            className="min-w-0 cursor-pointer rounded-md border border-slate-200 bg-[#F8F9FF] px-3 py-2 text-sm leading-5 text-[#0B1C30]">
+                            className="min-h-11 max-w-full min-w-0 flex-auto cursor-pointer rounded-md border border-slate-200 bg-[#F8F9FF] px-3 py-2 text-sm leading-5 text-[#0B1C30]">
                             <option value="newest">Sắp xếp: Mới nhất</option>
                             <option value="oldest">Sắp xếp: Cũ nhất</option>
                             <option value="members">Sắp xếp: Đông thành viên</option>
                             <option value="name">Sắp xếp: Tên A–Z</option>
                             <option value="role">Sắp xếp: Vai trò của tôi</option>
                         </select>
-                        <div className="relative" ref={menuRef}>
-                            <div
+                        <div className="relative max-w-full flex-auto sm:flex-initial" ref={menuRef}
+                            onKeyDown={(event) => { if (event.key === 'Escape' && isMenuOpen) { event.preventDefault(); setIsMenuOpen(false); menuTrigger.current?.focus(); } }}>
+                            <button type="button" ref={menuTrigger} aria-expanded={isMenuOpen}
                                 onClick={() => setIsMenuOpen(!isMenuOpen)}
-                                className="flex cursor-pointer items-center gap-2 rounded-md bg-[#00236F] px-4 py-2 text-white hover:bg-[#001a52]"
+                                className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-md bg-[#00236F] px-3 py-2 text-left text-white hover:bg-[#001a52] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
                             >
-                                <UserPlus size={16} />
+                                <UserPlus size={16} aria-hidden="true" className="shrink-0" />
                                 <span className="text-sm font-semibold leading-5">Tham gia hoặc tạo nhóm</span>
-                            </div>
+                            </button>
 
                             {/* Dropdown Menu */}
                             {isMenuOpen && (
-                                <div className="absolute right-0 top-full z-50 mt-2 flex w-56 flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg">
-                                    <div
+                                <div className="absolute right-0 top-full z-50 mt-2 flex w-[min(14rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg">
+                                    <button type="button" disabled={!!createGroupBan}
                                         onClick={() => {
                                             if (createGroupBan) return;
                                             setIsMenuOpen(false);
@@ -468,13 +482,13 @@ export function StudyRooms() {
                                         title={createGroupBan ? 'Bạn đang bị hạn chế tạo nhóm học tập' : undefined}
                                         className={`${menuItemClasses(!!createGroupBan)} border-b border-slate-100`}
                                     >
-                                        <div className="flex items-center gap-3">
+                                        <span className="flex items-center gap-3">
                                             <UserPlus size={18} className="text-slate-600" />
                                             <span className="text-sm font-medium text-slate-900">Tạo nhóm</span>
-                                        </div>
+                                        </span>
                                         {createGroupBan && <span className="pl-7.5 text-[11px] text-amber-700">Đang bị hạn chế</span>}
-                                    </div>
-                                    <div
+                                    </button>
+                                    <button type="button" disabled={!!joinGroupBan}
                                         onClick={() => {
                                             if (joinGroupBan) return;
                                             setIsMenuOpen(false);
@@ -483,12 +497,12 @@ export function StudyRooms() {
                                         title={joinGroupBan ? 'Bạn đang bị hạn chế tham gia nhóm học tập' : undefined}
                                         className={menuItemClasses(!!joinGroupBan)}
                                     >
-                                        <div className="flex items-center gap-3">
+                                        <span className="flex items-center gap-3">
                                             <UserPlus size={18} className="text-slate-600" />
                                             <span className="text-sm font-medium text-slate-900">Tham gia nhóm</span>
-                                        </div>
+                                        </span>
                                         {joinGroupBan && <span className="pl-7.5 text-[11px] text-amber-700">Đang bị hạn chế</span>}
-                                    </div>
+                                    </button>
                                 </div>
                             )}
                         </div>
@@ -513,7 +527,7 @@ export function StudyRooms() {
                 )}
 
                 {!isLoading && loadError && (
-                    <div role="alert" className="flex items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+                    <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
                         <span>{loadError}</span>
                         <button
                             type="button"
@@ -586,7 +600,7 @@ export function StudyRooms() {
                                         membershipStatus === 'banned' ? (
                                             <span className="text-xs font-semibold text-red-600">Đã bị cấm</span>
                                         ) : (
-                                        <div
+                                        <button type="button" disabled={!!joinGroupBan}
                                             onClick={() => { if (joinGroupBan) return; setJoinActionError(null); setGroupToJoin(group); }}
                                             title={joinGroupBan ? 'Bạn đang bị hạn chế tham gia nhóm học tập' : undefined}
                                             className={`${CTA_LINK_CLASSES} ${joinGroupBan
@@ -594,7 +608,7 @@ export function StudyRooms() {
                                                 : 'cursor-pointer text-[#00236F] [&>span]:border-[#00236F] hover:opacity-80'}`}
                                         >
                                             <span className="flex items-center gap-1 sm:gap-1.5"><Users className="h-3.5 w-3.5 sm:h-4 sm:w-4" /> Tham gia</span>
-                                        </div>
+                                        </button>
                                         )
                                     }
                                 />

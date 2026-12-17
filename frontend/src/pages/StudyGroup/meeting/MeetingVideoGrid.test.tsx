@@ -79,6 +79,27 @@ describe('MeetingVideoGrid', () => {
     expect(screen.getByText('Đang xin quyền kết nối cuộc gọi...')).toBeInTheDocument();
   });
 
+  it('shows a meaningful solo stage and accessible device indicators', () => {
+    mockParticipants.push({ identity: 'user-1', name: 'Minh Anh', isMicrophoneEnabled: false, isSpeaking: false });
+    renderGrid({ status: 'ready', connected: true });
+
+    expect(screen.getByRole('region', { name: 'Sân khấu cuộc gọi' })).toBeInTheDocument();
+    expect(screen.getByText('Đã kết nối')).toBeInTheDocument();
+    expect(screen.getByText('1 người')).toBeInTheDocument();
+    expect(screen.getByText(/Khi bạn học vào/)).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Camera đang tắt' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Micro đang tắt' })).toBeInTheDocument();
+  });
+
+  it('explains when the token is ready but video is still connecting', () => {
+    renderGrid({ status: 'ready', connected: false });
+
+    const pending = screen.getByRole('status');
+    expect(pending).toHaveAttribute('aria-busy', 'true');
+    expect(pending).toHaveTextContent('Đang thiết lập kết nối...');
+    expect(pending).toHaveTextContent('Đang kết nối âm thanh và video');
+  });
+
   it('distinguishes an idle request from an in-flight token request', () => {
     renderGrid({ status: 'idle' });
     expect(screen.getByText('Chưa thể bắt đầu cuộc gọi')).toBeInTheDocument();

@@ -1,9 +1,11 @@
-import { lazy, Suspense } from 'react';
-import { Routes, Route, Navigate, Outlet, useParams } from 'react-router-dom';
+import { lazy, Suspense, useEffect, useRef } from 'react';
+import { Routes, Route, Navigate, Outlet, useLocation, useParams } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { PageLoadingSkeleton } from '../components/ui/Skeleton';
 import { ErrorBoundary } from '../components/ui/ErrorBoundary';
 import { LazyStudyRoom as StudyRoom } from '../pages/StudyGroup/studyRoomPage';
+import { WorkspaceStart } from '../pages/StudyGroup/WorkspaceStart';
+import { WORKSPACE_ENTRY_PATH } from '../lib/workspaceNavigation';
 
 const Layout = lazy(() => import('../components/layout/Layout').then(({ Layout }) => ({ default: Layout })));
 const InvitationPreviewPage = lazy(() =>
@@ -41,14 +43,26 @@ const PreviewAuthDisabled = () => (
 );
 
 const ProtectedRoute = ({ children }: { children?: React.ReactNode }) => {
-  const { isLoggedIn, loading } = useAuth();
+  const { isLoggedIn, loading, user } = useAuth();
+  const { pathname } = useLocation();
+  const currentId = user?.id;
+  const lastAuthenticatedId = useRef(currentId);
+  const accountChanged = !!currentId && !!lastAuthenticatedId.current && currentId !== lastAuthenticatedId.current;
+
+  useEffect(() => {
+    if (!loading && currentId) lastAuthenticatedId.current = currentId;
+  }, [currentId, loading]);
 
   if (loading) {
     return <PageLoadingSkeleton />;
   }
 
   if (!isLoggedIn) {
+    // Do not save a prior account's protected page as the next login destination.
     return <Navigate to="/login" replace />;
+  }
+  if (accountChanged && pathname !== '/' && pathname !== '/groups' && pathname !== WORKSPACE_ENTRY_PATH) {
+    return <Navigate to={WORKSPACE_ENTRY_PATH} replace />;
   }
   return children ? <>{children}</> : <Outlet />;
 };
@@ -87,6 +101,16 @@ function RoomRouteBoundary() {
   );
 }
 
+function WorkspaceIndex() {
+  const { user } = useAuth();
+  return user?.id ? <WorkspaceStart key={user.id} userId={user.id} /> : <Navigate to="/groups" replace />;
+}
+
+function GroupRouteBoundary() {
+  const { id } = useParams();
+  return <StudyGroupDetail key={id} />;
+}
+
 export function AppRoutes() {
   return (
     <Suspense fallback={<PageLoadingSkeleton />}>
@@ -101,9 +125,10 @@ export function AppRoutes() {
 
           {/* Protected Routes */}
           <Route element={<ProtectedRoute />}>
-            <Route index element={<Navigate to="/groups" replace />} />
+            <Route index element={<StudyRooms />} />
+            <Route path={WORKSPACE_ENTRY_PATH} element={<WorkspaceIndex />} />
             <Route path="groups" element={<StudyRooms />} />
-            <Route path="groups/:id" element={<StudyGroupDetail />} />
+            <Route path="groups/:id" element={<GroupRouteBoundary />} />
             <Route path="settings" element={PREVIEW_MODE ? <PreviewAuthDisabled /> : <AccountSettingsPage />} />
           </Route>
 

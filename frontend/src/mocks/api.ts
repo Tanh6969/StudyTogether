@@ -1,6 +1,7 @@
+
 import { getDb, newId, nowIso, saveDb } from './db';
 import { DEFAULT_MOCK_EMAIL } from './seed';
-import { MOCK_LATENCY_MS, USE_MOCK } from './config';
+import { getDemoSessionStorage, MOCK_LATENCY_MS, USE_MOCK } from './config';
 import { handleStudyRoomSubroute, mockPassiveDisconnect, MockNotHandled } from './studyRooms';
 import type { Group, GroupCreate, GroupMember } from '../lib/group.types';
 import type { Profile } from '../lib/profile.types';
@@ -80,7 +81,7 @@ type MockMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 function currentUserId(): string {
   try {
-    const raw = localStorage.getItem('dev_session');
+    const raw = getDemoSessionStorage().getItem('dev_session');
     if (raw) {
       const session = JSON.parse(raw) as { user?: { id?: string } };
       if (session.user?.id) return session.user.id;

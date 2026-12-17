@@ -1,11 +1,13 @@
 import { useEffect, useRef } from 'react';
-import type { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties, ReactNode, RefObject } from 'react';
 import { Gamepad2, Music2, Timer, Vote, X } from 'lucide-react';
 import type { RoomActivity } from '../lib/activity.types';
 import { getDisplayName } from '../utils/userDisplay';
 
 interface ActivityTrayProps {
   open: boolean;
+  id?: string;
+  triggerRef?: RefObject<HTMLButtonElement | null>;
   onClose: () => void;
   game: RoomActivity | null;
   music: RoomActivity | null;
@@ -19,7 +21,6 @@ interface ActivityTrayProps {
 }
 
 const T = {
-  bg: '#1E293B',
   line: '#334155',
   text: '#E2E8F0',
   muted: '#94A3B8',
@@ -60,7 +61,7 @@ function Card({ icon, title, subtitle, onClick, disabled, badge }: { icon: React
  * The "Hoạt động" tray that pops up above the call controls
  * (docs/design/hoat-dong-trong-call.md §1.2): what is running, and what can be started.
  */
-export function ActivityTray({ open, onClose, game, music, currentUserId, busy, error, onStartGame, onOpenGame, onStartMusic, onOpenMusic }: ActivityTrayProps) {
+export function ActivityTray({ open, id, triggerRef, onClose, game, music, currentUserId, busy, error, onStartGame, onOpenGame, onStartMusic, onOpenMusic }: ActivityTrayProps) {
   const ref = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -69,7 +70,7 @@ export function ActivityTray({ open, onClose, game, music, currentUserId, busy, 
       if (e.key === 'Escape') onClose();
     };
     const onClick = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) onClose();
+      if (e.target instanceof Node && ref.current && !ref.current.contains(e.target) && !triggerRef?.current?.contains(e.target)) onClose();
     };
     window.addEventListener('keydown', onKey);
     // Defer so the opening click doesn't immediately close it.
@@ -79,7 +80,7 @@ export function ActivityTray({ open, onClose, game, music, currentUserId, busy, 
       window.removeEventListener('mousedown', onClick);
       window.clearTimeout(id);
     };
-  }, [open, onClose]);
+  }, [open, onClose, triggerRef]);
 
   if (!open) return null;
 
@@ -92,21 +93,8 @@ export function ActivityTray({ open, onClose, game, music, currentUserId, busy, 
       ref={ref}
       role="dialog"
       aria-label="Hoạt động"
-      style={{
-        position: 'absolute',
-        bottom: 70,
-        left: '50%',
-        transform: 'translateX(-50%)',
-        width: 'min(92vw, 460px)',
-        background: T.bg,
-        border: `1px solid ${T.line}`,
-        borderRadius: 14,
-        boxShadow: '0 16px 40px rgba(0,0,0,0.45)',
-        padding: 16,
-        zIndex: 60,
-        color: T.text,
-        fontFamily: 'Inter, sans-serif',
-      }}
+      id={id}
+      className="meeting-activity-tray"
     >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
         <h3 style={{ margin: 0, fontSize: 14, fontWeight: 700 }}>Hoạt động</h3>
@@ -144,7 +132,7 @@ export function ActivityTray({ open, onClose, game, music, currentUserId, busy, 
       )}
 
       <div style={{ fontSize: 11, fontWeight: 600, color: T.muted, textTransform: 'uppercase', letterSpacing: 0.4, marginBottom: 8 }}>Bắt đầu mới</div>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+      <div className="meeting-activity-card-grid">
         <Card icon={<Gamepad2 size={18} />} title="Phấn Trắng" subtitle="Vẽ và đoán trên bảng phấn. 2 đến 10 người, một ván khoảng 7 phút." onClick={game ? onOpenGame : onStartGame} disabled={busy} />
         <Card icon={<Music2 size={18} />} title="Nghe chung" subtitle="Dán link YouTube, SoundCloud, Spotify. Cả phòng nghe cùng một lúc." onClick={music ? onOpenMusic : onStartMusic} disabled={busy} />
         <Card icon={<Timer size={18} />} title="Pomodoro chung" subtitle="Một đồng hồ 25/5 cho cả phòng." disabled badge="Sắp có" />

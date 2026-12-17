@@ -1,3 +1,4 @@
+import { USE_MOCK } from '../../mocks/config';
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, FormEvent, ReactNode } from 'react';
 import { Eraser, Flag, LogOut, Pencil, Sparkles, Trash2, Undo2, Volume2, VolumeX, X } from 'lucide-react';
@@ -7,7 +8,7 @@ import { generateWordPack } from '../../lib/activity.api';
 import { ApiError } from '../../lib/apiClient';
 import { BOARD_H, BOARD_W, ChalkCanvas } from './ChalkCanvas';
 import type { ChalkTool } from './ChalkCanvas';
-import { MIN_PLAYERS } from './engine/engine';
+import { MANUAL_PACK, MAX_MANUAL_WORD_LENGTH, MAX_MANUAL_WORDS, MIN_PLAYERS, parseManualWords } from './engine/engine';
 import type { FeedItem, PublicState, WordEntry } from './engine/engine';
 import type { ChalkGameApi } from './useChalkGame';
 import { PACK_INFO } from './words';
@@ -95,7 +96,7 @@ export function ChalkGame({ game, roomId, currentUserId, people, isManager, isPa
   const amPlaying = activePlayers.some((p) => p.userId === currentUserId);
 
   return (
-    <div className="chalk-root" style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+    <div className="chalk-root chalk-game">
       <TopBar
         state={state}
         game={game}
@@ -112,9 +113,9 @@ export function ChalkGame({ game, roomId, currentUserId, people, isManager, isPa
         onExit={onExit}
         amPlaying={amPlaying}
       />
-      <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: 'minmax(150px, 190px) 1fr minmax(220px, 280px)', gap: 16, padding: '12px 16px 16px' }}>
+      <div className="chalk-stage-grid" data-phase={state.phase}>
         <Scoreboard state={state} person={person} currentUserId={currentUserId} />
-        <div style={{ minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+        <div className="chalk-center">
           {state.phase === 'lobby' ? (
             <Lobby game={game} state={state} roomId={roomId} person={person} isParticipant={isParticipant} amPlaying={amPlaying} onJoin={onJoin} />
           ) : state.phase === 'ended' ? (
@@ -150,17 +151,15 @@ function TopBar(props: {
   const iconBtn: CSSProperties = { background: 'transparent', border: '1.5px solid rgba(244,241,232,0.25)', color: '#f4f1e8', borderRadius: 8, height: 32, padding: '0 10px', display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontSize: 13 };
 
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '10px 16px', borderBottom: '1px solid rgba(244,241,232,0.08)', background: 'rgba(0,0,0,0.18)' }}>
-      <div className="chalk-text" style={{ fontSize: 26, lineHeight: 1, whiteSpace: 'nowrap' }}>Phấn Trắng</div>
+    <div className="chalk-topbar">
+      <div className="chalk-text chalk-title">Phấn Trắng</div>
       {inTurn && (
-        <div className="chalk-hand" style={{ fontSize: 17, color: 'rgba(244,241,232,0.75)', whiteSpace: 'nowrap' }}>
-          Vòng {state.roundIndex + 1}/{state.settings.rounds} · {isDrawer ? 'Bạn đang vẽ' : `${drawerName} ${state.phase === 'choosing' ? 'đang chọn từ' : 'đang vẽ'}`}
+        <div className="chalk-hand chalk-turn-label">
+          Vòng {state.roundIndex + 1}/{state.settings.rounds} · {state.phase === 'turn_end' ? 'Xem đáp án' : `${isDrawer ? 'Bạn' : drawerName} ${state.phase === 'choosing' ? 'đang chọn từ' : 'đang vẽ'}`}
         </div>
       )}
-      <div style={{ flex: 1, display: 'flex', justifyContent: 'center', minWidth: 0 }}>
-        {state.phase === 'drawing' && <WordMask state={state} myWord={isDrawer ? game.myWord : null} />}
-      </div>
-      {(state.phase === 'drawing' || state.phase === 'choosing') && <TimerRing endsAt={game.hostToLocal(state.phaseEndsAt)} startedAt={game.hostToLocal(state.phaseStartedAt)} />}
+      {state.phase === 'drawing' ? <div className="chalk-word-area"><WordMask state={state} myWord={isDrawer ? game.myWord : null} /></div> : <div className="chalk-topbar-spacer" aria-hidden="true" />}
+      {state.phase !== 'lobby' && <TimerRing key={state.phaseStartedAt} endsAt={state.phaseEndsAt} startedAt={state.phaseStartedAt} hostToLocal={game.hostToLocal} sound={state.phase === 'drawing' || state.phase === 'choosing'} /> }
       <button type="button" onClick={onToggleMute} aria-label={muted ? 'Bật âm thanh game' : 'Tắt âm thanh game'} title={muted ? 'Bật âm thanh game' : 'Tắt âm thanh game'} style={iconBtn}>
         {muted ? <VolumeX size={15} /> : <Volume2 size={15} />}
       </button>
@@ -184,14 +183,14 @@ function TopBar(props: {
 function WordMask({ state, myWord }: { state: PublicState; myWord: string | null }) {
   if (myWord) {
     return (
-      <div className="chalk-hand" style={{ fontSize: 28, color: '#3b2f1e', background: '#f2de8a', padding: '2px 18px', borderRadius: 6, boxShadow: '0 3px 8px rgba(0,0,0,0.3)', whiteSpace: 'nowrap' }}>
+      <div className="chalk-hand chalk-secret-word">
         {myWord}
       </div>
     );
   }
   const chars = Array.from(state.mask);
   return (
-    <div className="chalk-text" aria-label={`Từ cần đoán có ${chars.filter((c) => c !== ' ').length} ký tự`} style={{ fontSize: 30, letterSpacing: 2, whiteSpace: 'nowrap' }}>
+    <div className="chalk-text chalk-word-mask" aria-label={`Từ cần đoán có ${chars.filter((c) => c !== ' ').length} ký tự`}>
       {chars.map((c, i) =>
         c === ' ' ? (
           <span key={i} className="chalk-mask-slot space">&nbsp;</span>
@@ -205,20 +204,20 @@ function WordMask({ state, myWord }: { state: PublicState; myWord: string | null
   );
 }
 
-function TimerRing({ endsAt, startedAt }: { endsAt: number; startedAt: number }) {
+function TimerRing({ endsAt, startedAt, hostToLocal, sound }: { endsAt: number; startedAt: number; hostToLocal: (ts: number) => number; sound: boolean }) {
   const now = useNow(200);
   const total = Math.max(1, endsAt - startedAt);
-  const left = Math.max(0, endsAt - now);
+  const left = Math.max(0, Math.min(total, hostToLocal(endsAt) - now));
   const seconds = Math.ceil(left / 1000);
   const ratio = Math.min(1, left / total);
   const urgent = seconds <= 10 && left > 0;
   const lastTickRef = useRef<number>(-1);
   useEffect(() => {
-    if (urgent && seconds !== lastTickRef.current) {
+    if (sound && urgent && seconds !== lastTickRef.current) {
       lastTickRef.current = seconds;
       chalkSounds.tick();
     }
-  }, [urgent, seconds]);
+  }, [sound, urgent, seconds]);
   const r = 18;
   const c = 2 * Math.PI * r;
   const color = urgent ? '#f0b6c6' : '#f4f1e8';
@@ -241,7 +240,7 @@ function Scoreboard({ state, person, currentUserId }: { state: PublicState; pers
   const players = [...state.players.filter((p) => !p.left)].sort((a, b) => b.score - a.score || a.joinedAt - b.joinedAt);
   const correct = new Set(state.correctGuessers.map((g) => g.userId));
   return (
-    <div className="chalk-scroll" aria-label="Bảng điểm" style={{ overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 14, paddingTop: 8 }}>
+    <div className="chalk-scroll chalk-scoreboard" aria-label="Bảng điểm">
       {players.map((p, idx) => {
         const who = person(p.userId);
         const gain = state.phase === 'turn_end' ? state.turnGains[p.userId] : undefined;
@@ -278,16 +277,14 @@ function Scoreboard({ state, person, currentUserId }: { state: PublicState; pers
 
 /** `fill` = take the whole stage (lobby / podium); otherwise keep the drawing board at 4:3. */
 function BoardFrame({ children, overlay, fill = false }: { children: ReactNode; overlay?: ReactNode; fill?: boolean }) {
-  const boardStyle: CSSProperties = fill
-    ? { width: '100%', flex: 1, minHeight: 0, overflow: 'hidden', boxSizing: 'border-box' }
-    : { width: '100%', maxWidth: `calc((100vh - 290px) * ${BOARD_W / BOARD_H})`, aspectRatio: `${BOARD_W} / ${BOARD_H}`, overflow: 'hidden' };
+  const frameStyle = { '--chalk-board-ratio': BOARD_W / BOARD_H } as CSSProperties;
   return (
-    <div style={{ width: '100%', height: fill ? '100%' : undefined, maxHeight: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-      <div className="chalk-board" style={boardStyle}>
+    <div className="chalk-board-viewport" data-fill={fill || undefined} style={frameStyle}>
+      <div className="chalk-board">
         {children}
-        {overlay && <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(15, 30, 22, 0.55)' }}>{overlay}</div>}
+        {overlay && <div className="chalk-board-overlay">{overlay}</div>}
       </div>
-      <div className="chalk-tray" style={{ width: fill ? 'calc(100% - 16px)' : '100%', maxWidth: fill ? undefined : `calc((100vh - 290px) * ${BOARD_W / BOARD_H})`, flexShrink: 0 }} />
+      <div className="chalk-tray" />
     </div>
   );
 }
@@ -327,7 +324,7 @@ function BoardStage({ game, state, currentUserId, person }: { game: ChalkGameApi
   }
 
   return (
-    <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'center', justifyContent: 'center' }}>
+    <div className="chalk-draw-stage">
       <BoardFrame overlay={overlay}>
         <ChalkCanvas
           strokes={game.strokes}
@@ -403,7 +400,7 @@ function BoardStage({ game, state, currentUserId, person }: { game: ChalkGameApi
 
 function WordCard({ option, onPick }: { option: WordEntry; onPick: () => void }) {
   return (
-    <button type="button" onClick={onPick} className="chalk-note" style={{ padding: '14px 18px 10px', minWidth: 150, cursor: 'pointer', border: 'none', borderBottom: '3px solid #e6c95a', font: 'inherit', transform: `rotate(${option.difficulty - 2}deg)` }}>
+    <button type="button" onClick={onPick} className="chalk-note chalk-word-card" style={{ padding: '12px 14px 9px', cursor: 'pointer', border: 'none', borderBottom: '3px solid #e6c95a', font: 'inherit', transform: `rotate(${option.difficulty - 2}deg)` }}>
       <div className="chalk-hand" style={{ fontSize: 24, color: '#3b2f1e' }}>{option.word}</div>
       <div aria-label={`Độ khó ${option.difficulty}`} style={{ marginTop: 4, display: 'flex', gap: 4, justifyContent: 'center' }}>
         {[1, 2, 3].map((d) => (
@@ -417,9 +414,9 @@ function WordCard({ option, onPick }: { option: WordEntry; onPick: () => void })
 function TurnSummary({ state, person, currentUserId }: { state: PublicState; person: (id: string) => ChalkPerson; currentUserId: string }) {
   const drawer = state.drawerId;
   return (
-    <div className="chalk-paper" style={{ padding: '22px 28px', minWidth: 300, maxWidth: '80%', transform: 'rotate(-1.5deg)' }}>
+    <div className="chalk-paper chalk-turn-summary">
       <div style={{ fontSize: 13, opacity: 0.6, textAlign: 'center' }}>{state.turnCancelled ? 'Lượt bị hủy' : 'Đáp án'}</div>
-      <div className="chalk-hand" style={{ fontSize: 40, textAlign: 'center', lineHeight: 1.1, margin: '4px 0 12px' }}>{state.lastAnswer ?? 'không rõ'}</div>
+      <div className="chalk-hand chalk-turn-answer">{state.lastAnswer ?? 'không rõ'}</div>
       {state.correctGuessers.length === 0 ? (
         <div className="chalk-hand" style={{ fontSize: 18, textAlign: 'center', opacity: 0.7 }}>Chưa ai đoán ra lượt này</div>
       ) : (
@@ -451,6 +448,21 @@ function Lobby({ game, state, roomId, person, isParticipant, amPlaying, onJoin }
   const [packPreview, setPackPreview] = useState<{ topic: string; words: WordEntry[] } | null>(null);
   const [generating, setGenerating] = useState(false);
   const [packError, setPackError] = useState<string | null>(null);
+  const [manualDraft, setManualDraft] = useState<string | null>(null);
+  const manualWords = manualDraft === null ? [] : parseManualWords(manualDraft);
+  const editManualPack = () => setManualDraft((game.manualWords ?? []).map((entry) => entry.word).join('\n'));
+  const saveManualPack = (event: FormEvent) => {
+    event.preventDefault();
+    if (!isHost || !manualWords.length) return;
+    game.updateSettings({ manualWords, packs: [MANUAL_PACK] });
+    setManualDraft(null);
+  };
+  const removeManualPack = () => {
+    if (!isHost) return;
+    const packs = s.packs.filter((id) => id !== MANUAL_PACK);
+    game.updateSettings({ manualWords: [], packs: packs.length ? packs : ['sinhvien'] });
+    setManualDraft(null);
+  };
 
   const togglePack = (id: string) => {
     if (!isHost) return;
@@ -485,8 +497,20 @@ function Lobby({ game, state, roomId, person, isParticipant, amPlaying, onJoin }
     <BoardFrame
       fill
       overlay={
-        packPreview ? (
-          <div className="chalk-paper" style={{ padding: 20, width: 'min(90%, 520px)', maxHeight: '90%', display: 'flex', flexDirection: 'column', gap: 10 }}>
+        isHost && manualDraft !== null ? (
+          <form className="chalk-paper chalk-pack-editor" onSubmit={saveManualPack}>
+            <label className="chalk-hand" htmlFor="chalk-manual-words" style={{ fontSize: 26 }}>Bộ từ tự nhập</label>
+            <p id="chalk-manual-help" style={{ fontSize: 13, margin: 0 }}>Mỗi từ hoặc cụm từ một dòng, hoặc cách nhau bằng dấu phẩy. Tối đa {MAX_MANUAL_WORDS} mục, {MAX_MANUAL_WORD_LENGTH} ký tự mỗi mục. Không phân biệt có dấu khi đoán.</p>
+            <textarea id="chalk-manual-words" aria-describedby="chalk-manual-help" maxLength={MAX_MANUAL_WORDS * (MAX_MANUAL_WORD_LENGTH + 2)} rows={5} value={manualDraft} onChange={(event) => setManualDraft(event.target.value)} style={{ width: '100%', boxSizing: 'border-box', minHeight: 72, border: '1px solid #b3a88d', borderRadius: 6, padding: 8, background: '#fffdf4', color: '#3b2f1e' }} />
+            <p aria-live="polite" style={{ fontSize: 13, margin: 0 }}>{manualWords.length} mục hợp lệ sau khi bỏ mục trùng hoặc sai định dạng.</p>
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+              {!!game.manualWords?.length && <button type="button" onClick={removeManualPack}>Xóa bộ từ</button>}
+              <button type="button" onClick={() => setManualDraft(null)}>Hủy</button>
+              <button type="submit" className="chalk-btn primary" disabled={!manualWords.length}>Dùng {manualWords.length} từ này</button>
+            </div>
+          </form>
+        ) : packPreview ? (
+          <div className="chalk-paper chalk-pack-editor">
             <div className="chalk-hand" style={{ fontSize: 26 }}>Bộ từ Ôn bài ✨</div>
             <div style={{ fontSize: 12, opacity: 0.65, whiteSpace: 'pre-line', maxHeight: 40, overflow: 'hidden' }}>Từ chủ đề: {packPreview.topic}</div>
             <div className="chalk-scroll" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, overflowY: 'auto', minHeight: 0 }}>
@@ -499,7 +523,7 @@ function Lobby({ game, state, roomId, person, isParticipant, amPlaying, onJoin }
                 </span>
               ))}
             </div>
-            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
               <button type="button" onClick={() => setPackPreview(null)} style={{ padding: '6px 14px', borderRadius: 8, border: '1px solid #c9bfa6', background: 'transparent', cursor: 'pointer' }}>
                 Hủy
               </button>
@@ -507,7 +531,7 @@ function Lobby({ game, state, roomId, person, isParticipant, amPlaying, onJoin }
                 type="button"
                 disabled={packPreview.words.length < 6}
                 onClick={() => {
-                  game.updateSettings({ customWords: packPreview.words, packs: Array.from(new Set([...s.packs, 'onbai'])) });
+                  game.updateSettings({ customWords: packPreview.words, packs: ['onbai'] });
                   setPackPreview(null);
                 }}
                 style={{ padding: '6px 14px', borderRadius: 8, border: 'none', background: '#3b2f1e', color: '#fbf8f0', cursor: 'pointer' }}
@@ -519,12 +543,12 @@ function Lobby({ game, state, roomId, person, isParticipant, amPlaying, onJoin }
         ) : undefined
       }
     >
-      <div style={{ position: 'absolute', inset: 0, padding: '4% 5%', display: 'flex', flexDirection: 'column', gap: '3%', overflow: 'auto' }} className="chalk-scroll">
+      <div className="chalk-scroll chalk-lobby-content">
         <div style={{ textAlign: 'center' }}>
           <div className="chalk-text" style={{ fontSize: 'clamp(32px, 4vw, 54px)', lineHeight: 1 }}>PHẤN TRẮNG</div>
           <div className="chalk-hand" style={{ fontSize: 20, opacity: 0.7 }}>vẽ · đoán · cười</div>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.4fr', gap: 24, flex: 1, minHeight: 0 }}>
+        <div className="chalk-lobby-options">
           <div>
             <div className="chalk-hand" style={{ fontSize: 20, marginBottom: 10 }}>Người chơi ({players.length}/10)</div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
@@ -558,7 +582,7 @@ function Lobby({ game, state, roomId, person, isParticipant, amPlaying, onJoin }
                   {chip(p.label, s.packs.includes(p.id), () => togglePack(p.id), p.id)}
                 </span>
               ))}
-              <button type="button" className="chalk-chip" aria-pressed={s.packs.includes('onbai')} disabled={!isHost || generating} onClick={() => togglePack('onbai')} title="Sinh từ chủ đề học của nhóm bằng AI">
+              <button type="button" className="chalk-chip" aria-pressed={s.packs.includes('onbai')} disabled={!isHost || generating} onClick={() => togglePack('onbai')} title={USE_MOCK ? "Bộ từ mẫu, không gọi AI trong demo" : "Sinh từ chủ đề học của nhóm bằng AI"}>
                 <Sparkles size={12} style={{ verticalAlign: -1 }} /> {generating ? 'Đang sinh…' : s.customWords.length ? `Ôn bài (${s.customWords.length})` : 'Ôn bài'}
               </button>
               {isHost && s.customWords.length > 0 && (
@@ -566,6 +590,8 @@ function Lobby({ game, state, roomId, person, isParticipant, amPlaying, onJoin }
                   Sinh lại
                 </button>
               )}
+              <button type="button" className="chalk-chip" aria-pressed={s.packs.includes(MANUAL_PACK)} disabled={!isHost} onClick={() => game.manualWords?.length ? togglePack(MANUAL_PACK) : editManualPack()}>Tự nhập{game.manualWords?.length ? ` (${game.manualWords.length})` : ''}</button>
+              {isHost && !!game.manualWords?.length && <button type="button" className="chalk-chip" onClick={editManualPack}>Sửa danh sách</button>}
             </Row>
             {packError && <div style={{ color: '#f0b6c6', fontSize: 13 }}>{packError}</div>}
           </div>
@@ -587,7 +613,7 @@ function Lobby({ game, state, roomId, person, isParticipant, amPlaying, onJoin }
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-      <span style={{ fontSize: 13, opacity: 0.7, width: 92 }}>{label}</span>
+      <span className="chalk-option-label">{label}</span>
       {children}
     </div>
   );
@@ -610,14 +636,14 @@ function Podium({ game, state, person, onExit }: { game: ChalkGameApi; state: Pu
 
   const scoreOf = (id?: string) => state.players.find((p) => p.userId === id)?.score ?? 0;
   const step = (id: string | undefined, place: 1 | 2 | 3, height: number, delay: number) => {
-    if (!id) return <div style={{ width: 130 }} />;
+    if (!id) return <div aria-hidden="true" />;
     const who = person(id);
     return (
-      <div className="chalk-podium-step" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, animationDelay: `${delay}ms` }}>
+      <div className="chalk-podium-step" style={{ animationDelay: `${delay}ms` }}>
         <FramedAvatar size={place === 1 ? 64 : 52} initials={who.initial} color={who.color} avatarUrl={who.avatarUrl} frame={who.frame} />
-        <div className="chalk-hand" style={{ fontSize: 20, maxWidth: 130, textAlign: 'center', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{who.name}</div>
+        <div className="chalk-hand chalk-podium-name" title={who.name}>{who.name}</div>
         <div className="chalk-hand" style={{ fontSize: 16, opacity: 0.75 }}>{scoreOf(id)} điểm</div>
-        <div style={{ width: 130, height, background: 'linear-gradient(#b07a42, #6b4320)', borderRadius: '6px 6px 0 0', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', paddingTop: 8, boxShadow: 'inset 0 2px 0 rgba(255,255,255,0.2)' }}>
+        <div style={{ width: '100%', height, background: 'linear-gradient(#b07a42, #6b4320)', borderRadius: '6px 6px 0 0', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', paddingTop: 8, boxShadow: 'inset 0 2px 0 rgba(255,255,255,0.2)' }}>
           <span className="chalk-hand" style={{ fontSize: 34, color: '#fbf8f0' }}>{place}</span>
         </div>
       </div>
@@ -625,14 +651,14 @@ function Podium({ game, state, person, onExit }: { game: ChalkGameApi; state: Pu
   };
   return (
     <BoardFrame fill>
-      <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 18, padding: '4% 4% 0' }}>
-        <div className="chalk-text" style={{ fontSize: 40, position: 'absolute', top: '6%' }}>Hết giờ ra chơi!</div>
-        <div style={{ display: 'flex', alignItems: 'flex-end', gap: 14 }}>
+      <div className="chalk-podium-layout">
+        <div className="chalk-text chalk-podium-title">Hết giờ ra chơi!</div>
+        <div className="chalk-podium-steps">
           {step(second, 2, 90, 400)}
           {step(first, 1, 130, 800)}
           {step(third, 3, 60, 0)}
         </div>
-        <div style={{ position: 'absolute', bottom: 16, right: 16, display: 'flex', gap: 10 }}>
+        <div className="chalk-podium-actions">
           {game.isHost && (
             <button type="button" className="chalk-btn primary" onClick={game.restart}>
               Chơi lại
@@ -683,7 +709,7 @@ function GuessPanel({ game, state, currentUserId, person, amPlaying }: { game: C
           : 'Đợi lượt vẽ…';
 
   return (
-    <div style={{ minHeight: 0, display: 'flex', flexDirection: 'column', background: 'rgba(0,0,0,0.18)', borderRadius: 10, border: '1px solid rgba(244,241,232,0.08)', overflow: 'hidden' }}>
+    <div className="chalk-guess-panel">
       <div className="chalk-hand" style={{ fontSize: 20, padding: '10px 12px 6px' }}>Đoán</div>
       <div ref={listRef} className="chalk-scroll" aria-live="polite" style={{ flex: 1, overflowY: 'auto', padding: '0 12px 8px', display: 'flex', flexDirection: 'column', gap: 4 }}>
         {state.feed.map((f) => (

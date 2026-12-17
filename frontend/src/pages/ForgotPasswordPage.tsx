@@ -1,3 +1,4 @@
+import './AuthResponsive.css';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Mail, ArrowRight, ArrowLeft } from 'lucide-react';
@@ -35,10 +36,10 @@ export function ForgotPasswordPage() {
   };
 
   return (
-    <div style={{minHeight: '100vh', width: '100%', background: 'linear-gradient(135deg, #F8FAFC 0%, #E2E8F0 100%)', display: 'flex', justifyContent: 'center', alignItems: 'center', padding: 24}}>
-      <div style={{width: '100%', maxWidth: 420, background: 'white', borderRadius: 24, boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)', overflow: 'hidden'}}>
+    <div role="main" className="auth-responsive-page">
+      <div className="auth-responsive-card" style={{width: '100%', maxWidth: 420, background: 'white', borderRadius: 24, boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)', overflow: 'hidden'}}>
         
-        <div style={{padding: '40px 40px 32px'}}>
+        <div className="auth-responsive-content">
           <div style={{textAlign: 'center', marginBottom: 32}}>
             <h1 style={{fontSize: 28, fontWeight: '800', color: '#00236F', margin: '0 0 8px 0'}}>Quên mật khẩu</h1>
             <p style={{color: '#64748B', fontSize: 15, margin: 0}}>Nhập email của bạn để nhận liên kết khôi phục</p>
@@ -58,11 +59,11 @@ export function ForgotPasswordPage() {
           ) : (
             <form onSubmit={handleReset} style={{display: 'flex', flexDirection: 'column', gap: 20}}>
               <div>
-                <label style={{display: 'block', fontSize: 14, fontWeight: '600', color: '#334155', marginBottom: 8}}>Email</label>
+                <label style={{display: 'block', fontSize: 14, fontWeight: '600', color: '#334155', marginBottom: 8}} htmlFor="forgot-email">Email</label>
                 <div style={{position: 'relative'}}>
                   <Mail size={18} color="#94A3B8" style={{position: 'absolute', left: 16, top: '50%', transform: 'translateY(-50%)'}} />
                   <input
-                    type="email"
+                    id="forgot-email" type="email"
                     autoComplete="email"
                     disabled={isSubmitting}
                     required

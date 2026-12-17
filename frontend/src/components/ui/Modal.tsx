@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import './responsive-dialog.css';
 
 export interface ModalProps {
   isOpen: boolean;
@@ -13,13 +14,14 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children }
   // Hover state inline — không import từ file khác để giữ independence
   const [isCloseHovered, setIsCloseHovered] = useState(false);
 
+  const titleId = useId();
   if (!isOpen) return null;
 
   // Render qua portal vào document.body: nếu không, position:fixed sẽ bị "nhốt" trong bất kỳ
   // ancestor nào có content-visibility/contain/transform (VD: PostCard dùng content-visibility:auto
   // để tối ưu hiệu năng scroll) khiến modal bị cắt cụt thay vì phủ toàn màn hình.
   return createPortal(
-    <div
+    <div className="responsive-dialog-backdrop"
       style={{
         position: 'fixed',
         inset: 0,
@@ -34,7 +36,7 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children }
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div
+      <div className="responsive-dialog" role="dialog" aria-modal="true" aria-labelledby={title ? titleId : undefined} aria-label={title ? undefined : 'Hộp thoại'}
         style={{
           background: 'white',
           borderRadius: 16,
@@ -52,13 +54,15 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children }
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           {title && (
-            <h3 style={{ margin: 0, fontSize: 18, color: '#0F172A', fontWeight: 600 }}>
+            <h3 id={titleId} style={{ margin: 0, fontSize: 18, color: '#0F172A', fontWeight: 600 }}>
               {title}
             </h3>
           )}
           <button
             onMouseEnter={() => setIsCloseHovered(true)}
             onMouseLeave={() => setIsCloseHovered(false)}
+            type="button"
+            aria-label="Đóng hộp thoại"
             onClick={onClose}
             style={{
               background: isCloseHovered ? '#F1F5F9' : 'transparent',

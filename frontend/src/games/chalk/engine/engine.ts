@@ -21,6 +21,8 @@ export interface ChalkSettings {
   packs: string[];
   /** The AI "Ôn bài" words, when that pack is selected. */
   customWords: WordEntry[];
+  /** User-entered words stay in the host engine, never in the room snapshot. */
+  manualWords: WordEntry[];
 }
 
 export interface Player {
@@ -81,6 +83,10 @@ export interface GameState {
 
 export type PublicState = Omit<GameState, 'currentWord' | 'wordOptions'>;
 
+export const MANUAL_PACK = 'manual';
+export const MAX_MANUAL_WORDS = 50;
+export const MAX_MANUAL_WORD_LENGTH = 40;
+
 export type EngineEvent =
   | { type: 'join'; userId: string; at: number }
   | { type: 'leave'; userId: string; at: number }
@@ -108,16 +114,18 @@ export interface ReduceResult {
 
 export const CHOOSE_SECONDS = 10;
 export const TURN_END_SECONDS = 5;
+export const RESULTS_SECONDS = 10;
 export const MIN_PLAYERS = 2;
 export const MAX_PLAYERS = 10;
 const FEED_LIMIT = 60;
 
 export const DEFAULT_SETTINGS: ChalkSettings = {
-  rounds: 3,
+  rounds: 1,
   drawSeconds: 60,
   chalkLimited: true,
   packs: ['sinhvien'],
   customWords: [],
+  manualWords: [],
 };
 
 export function createInitialState(settings: Partial<ChalkSettings> = {}): GameState {
@@ -155,7 +163,8 @@ export function toPublic(state: GameState): PublicState {
   const { currentWord: _w, wordOptions: _o, ...rest } = state;
   void _w;
   void _o;
-  return rest;
+  const usedWords = state.phase === 'drawing' ? [...rest.usedWords.slice(0, -1), ''] : rest.usedWords;
+  return { ...rest, usedWords, settings: { ...rest.settings, manualWords: [] } };
 }
 
 // --- text helpers ------------------------------------------------------------------------------
@@ -170,6 +179,28 @@ export function normalize(text: string): string {
     .replace(/[^a-z0-9\s]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+/** Validate entered terms at the engine boundary, including transport input. */
+export function sanitizeManualWords(words: unknown): WordEntry[] {
+  if (!Array.isArray(words)) return [];
+  const seen = new Set<string>();
+  const result: WordEntry[] = [];
+  for (const entry of words.slice(0, MAX_MANUAL_WORDS * 2)) {
+    const raw = typeof entry?.word === 'string' ? entry.word : '';
+    const word = raw.normalize('NFC').trim().replace(/\s+/gu, ' ');
+    const key = normalize(word);
+    if (word.length > MAX_MANUAL_WORD_LENGTH || !key || seen.has(key)
+        || !/^[\p{Script=Latin}\p{N} .’'-]+$/u.test(word)) continue;
+    seen.add(key);
+    result.push({ word, difficulty: 2 });
+    if (result.length === MAX_MANUAL_WORDS) break;
+  }
+  return result;
+}
+
+export function parseManualWords(input: string): WordEntry[] {
+  return sanitizeManualWords(input.split(/[\r\n,;]+/u).map((word) => ({ word })));
 }
 
 export function levenshtein(a: string, b: string): number {
@@ -237,7 +268,7 @@ function pushFeed(state: GameState, item: Omit<FeedItem, 'id'>): GameState {
 function pickOptions(pool: WordEntry[], used: string[], random: () => number): WordEntry[] {
   const usedSet = new Set(used.map((w) => normalize(w)));
   const available = pool.filter((w) => !usedSet.has(normalize(w.word)));
-  const source = available.length >= 3 ? available : pool;
+  const source = available.length ? available : pool;
   const byDifficulty: Record<Difficulty, WordEntry[]> = { 1: [], 2: [], 3: [] };
   for (const w of source) byDifficulty[w.difficulty].push(w);
   const take = (list: WordEntry[]) => (list.length ? list.splice(Math.floor(random() * list.length), 1)[0] : null);
@@ -338,7 +369,7 @@ function finishGame(state: GameState, at: number): ReduceResult {
     wordOptions: null,
     podium: ranked.slice(0, 3).map((p) => p.userId),
     phaseStartedAt: at,
-    phaseEndsAt: at + 30_000,
+    phaseEndsAt: at + RESULTS_SECONDS * 1000,
   };
   return { state: bump(next), effects: [{ type: 'sound', name: 'win' }] };
 }
@@ -377,9 +408,12 @@ export function wordPool(settings: ChalkSettings, packs: Record<string, WordEntr
   const pool: WordEntry[] = [];
   for (const id of settings.packs) {
     if (id === 'onbai') pool.push(...settings.customWords);
+    else if (id === MANUAL_PACK) pool.push(...(settings.manualWords ?? []));
     else pool.push(...(packs[id] ?? []));
   }
-  return pool.length ? pool : packs['sinhvien'] ?? [];
+  const deduped = new Map<string, WordEntry>();
+  for (const entry of pool) if (!deduped.has(normalize(entry.word))) deduped.set(normalize(entry.word), entry);
+  return deduped.size ? [...deduped.values()] : packs['sinhvien'] ?? [];
 }
 
 // --- reducer -------------------------------------------------------------------------------------
@@ -417,12 +451,15 @@ export function reduce(state: GameState, event: EngineEvent, packs: Record<strin
     case 'settings': {
       if (event.userId !== event.hostId || state.phase !== 'lobby') return noop;
       const s = event.settings;
+      const manualWords = s.manualWords === undefined ? state.settings.manualWords : sanitizeManualWords(s.manualWords);
+      const selected = (s.packs?.length ? s.packs : state.settings.packs).filter((id) => id !== MANUAL_PACK || manualWords.length > 0);
       const settings: ChalkSettings = {
         rounds: clampInt(s.rounds ?? state.settings.rounds, 1, 5),
         drawSeconds: [40, 60, 90].includes(s.drawSeconds ?? -1) ? (s.drawSeconds as number) : state.settings.drawSeconds,
         chalkLimited: s.chalkLimited ?? state.settings.chalkLimited,
-        packs: s.packs && s.packs.length ? s.packs : state.settings.packs,
+        packs: selected.length ? selected : DEFAULT_SETTINGS.packs,
         customWords: s.customWords ?? state.settings.customWords,
+        manualWords,
       };
       return { state: bump({ ...state, settings }), effects: [] };
     }
@@ -431,7 +468,7 @@ export function reduce(state: GameState, event: EngineEvent, packs: Record<strin
     case 'restart': {
       if (event.userId !== event.hostId) return noop;
       if (event.type === 'start' && state.phase !== 'lobby') return noop;
-      if (event.type === 'restart' && state.phase !== 'ended') return noop;
+      if (event.type === 'restart' && (state.phase !== 'ended' || event.at >= state.phaseEndsAt)) return noop;
       if (activePlayers(state).length < MIN_PLAYERS) return noop;
       const fresh: GameState = {
         ...createInitialState(state.settings),
@@ -451,14 +488,14 @@ export function reduce(state: GameState, event: EngineEvent, packs: Record<strin
     }
 
     case 'pick_word': {
-      if (state.phase !== 'choosing' || event.userId !== state.drawerId || !state.wordOptions) return noop;
+      if (state.phase !== 'choosing' || event.userId !== state.drawerId || !state.wordOptions || event.at >= state.phaseEndsAt) return noop;
       const choice = state.wordOptions[event.index] ?? state.wordOptions[1] ?? state.wordOptions[0];
       if (!choice) return noop;
       return startDrawing(state, choice, event.at);
     }
 
     case 'guess': {
-      if (state.phase !== 'drawing' || !state.currentWord) return noop;
+      if (state.phase !== 'drawing' || !state.currentWord || event.at >= state.phaseEndsAt) return noop;
       const player = state.players.find((p) => p.userId === event.userId && !p.left);
       if (!player) return noop;
       if (event.userId === state.drawerId) return { state, effects: [{ type: 'guess_blocked', userId: event.userId, reason: 'Người vẽ không được đoán.' }] };
@@ -507,7 +544,7 @@ export function reduce(state: GameState, event: EngineEvent, packs: Record<strin
     }
 
     case 'report_text': {
-      if (state.phase !== 'drawing' || event.userId === state.drawerId) return noop;
+      if (state.phase !== 'drawing' || event.userId === state.drawerId || event.at >= state.phaseEndsAt) return noop;
       if (state.textReports.includes(event.userId)) return noop;
       const reports = [...state.textReports, event.userId];
       const guessers = activePlayers(state).filter((p) => p.userId !== state.drawerId).length;

@@ -6,7 +6,7 @@ import type { Group } from '../lib/group.types';
 describe('mock API', () => {
   beforeEach(() => {
     resetMockDb();
-    localStorage.setItem('dev_session', JSON.stringify({ user: { id: 'u-minhanh' } }));
+    sessionStorage.setItem('dev_session', JSON.stringify({ user: { id: 'u-minhanh' } }));
   });
 
   it('lists seeded public groups and supports searching', async () => {

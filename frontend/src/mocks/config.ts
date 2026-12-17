@@ -14,5 +14,8 @@ export const USE_MOCK = mockSetting === 'true' || (mockSetting !== 'false' && !h
 /** Độ trễ giả lập mạng (ms) để UI loading/skeleton vẫn hiện như thật. */
 export const MOCK_LATENCY_MS = 150;
 
+// Separate demo identities across tabs at the same origin; real auth is unchanged.
+export const getDemoSessionStorage = () => USE_MOCK ? sessionStorage : localStorage;
+
 /** Mật khẩu chung cho mọi tài khoản mẫu (xem seed.ts). */
 export const MOCK_PASSWORD = '123456';
