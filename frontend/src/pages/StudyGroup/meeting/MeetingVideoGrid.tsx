@@ -1,3 +1,4 @@
+import { DialogSurface } from '../../../components/ui/Modal';
 import { useEffect, useMemo, useState } from 'react';
 import { FramedAvatar } from '../../../components/ui/FramedAvatar';
 import type { ReactNode } from 'react';
@@ -150,14 +151,6 @@ function ConnectedGrid({ members, currentUserId, currentUserName, currentUserAva
   const selectedMember = selectedId ? memberByUserId.get(selectedId) : null;
   const canModerateSelected = !!selectedMember && !selectedMember.left_at && !!selectedId && selectedId !== currentUserId && !!rankOf && !!currentUserId && canActOn(rankOf(currentUserId), rankOf(selectedId));
   useEffect(() => {
-    if (!selectedId || busy) return;
-    const onEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') { setSelectedId(null); setConfirmKick(false); }
-    };
-    window.addEventListener('keydown', onEscape);
-    return () => window.removeEventListener('keydown', onEscape);
-  }, [selectedId, busy]);
-  useEffect(() => {
     if (selectedId && (!selectedParticipant || !canModerateSelected) && !busy) {
       setSelectedId(null);
       setConfirmKick(false);
@@ -292,10 +285,7 @@ function ConnectedGrid({ members, currentUserId, currentUserName, currentUserAva
         </div>
       )}
       {selectedParticipant && canModerateSelected && (
-        <div role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) setSelectedId(null); }}
-          style={{ position: 'fixed', inset: 0, zIndex: 80, background: 'rgba(2, 6, 23, 0.78)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-          <div role="dialog" aria-modal="true" aria-label="Điều hành thành viên" style={{ width: '100%', maxWidth: 380, background: '#1E293B', color: 'white', border: '1px solid #475569', padding: 20, borderRadius: 14, boxShadow: '0 16px 45px #020617' }}>
-            <div style={{ fontWeight: 700, marginBottom: 8, fontSize: 16 }}>
+        <DialogSurface onClose={() => { setSelectedId(null); setConfirmKick(false); }} dismissible={!busy} labelledBy="room-moderation-title" tone="room" className="room-moderator-dialog" style={{ padding: 20, border: '1px solid var(--dialog-border)', borderRadius: 14 }}>            <div id="room-moderation-title" style={{ fontWeight: 700, marginBottom: 8, fontSize: 16 }}>
               {confirmKick ? 'Xác nhận mời ra khỏi phòng' : 'Điều hành thành viên'}
             </div>
             <p style={{ color: '#CBD5E1', fontSize: 14, margin: '0 0 16px' }}>
@@ -317,8 +307,7 @@ function ConnectedGrid({ members, currentUserId, currentUserName, currentUserAva
                 <button type="button" disabled={busy} onClick={() => setSelectedId(null)} style={{ ...moderationButtonStyle, background: 'transparent' }}>Đóng</button>
               </div>
             )}
-          </div>
-        </div>
+        </DialogSurface>
       )}
     </section>
   );

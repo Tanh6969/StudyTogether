@@ -92,7 +92,8 @@ describe('independent preview devices', () => {
     expect(preview).toBeVisible();
     expect(preview.srcObject).toBe(video);
     await waitFor(() => expect(getUserMedia).toHaveBeenLastCalledWith({ audio: true, video: false }));
-    fireEvent.change(screen.getByRole('combobox', { name: 'Chọn micro' }), { target: { value: 'mic-b' } });
+    fireEvent.click(screen.getByRole('combobox', { name: 'Chọn micro' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Micro B' }));
     await waitFor(() => expect(getUserMedia).toHaveBeenLastCalledWith({ audio: { deviceId: { exact: 'mic-b' } }, video: false }));
     fireEvent.click(microphone);
     expect(preview).toBeVisible();
@@ -109,7 +110,8 @@ describe('independent preview devices', () => {
     const camera = screen.getByRole('button', { name: 'Camera' });
     fireEvent.click(camera);
     await waitFor(() => expect(screen.getByLabelText('Xem trước camera')).toBeVisible());
-    fireEvent.change(screen.getByRole('combobox', { name: 'Chọn camera' }), { target: { value: 'cam-b' } });
+    fireEvent.click(screen.getByRole('combobox', { name: 'Chọn camera' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Camera B' }));
     await waitFor(() => expect(getUserMedia).toHaveBeenLastCalledWith({ video: { deviceId: { exact: 'cam-b' } }, audio: false }));
     fireEvent.click(camera);
     expect(microphone.stop).not.toHaveBeenCalled();

@@ -30,7 +30,10 @@ describe('WorkspaceSwitcher', () => {
     fireEvent.click(screen.getByRole('button', { name: triggerName }));
     expect(await screen.findByText('Đang ở nhóm này')).toHaveAttribute('aria-current', 'page');
     expect(screen.queryByRole('button', {name: 'Mở không gian nhóm'})).not.toBeInTheDocument();
-    fireEvent.change(screen.getByRole('combobox'), {target: {value: 'b'}});
+    fireEvent.click(screen.getByRole('combobox'));
+    const alternative = screen.getByRole('option', { name: 'Group B' });
+    fireEvent.pointerDown(alternative);
+    fireEvent.click(alternative);
     expect(screen.queryByText('Đang ở nhóm này')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', {name: 'Mở không gian nhóm'}));
     expect(onNavigate).toHaveBeenCalledExactlyOnceWith('/groups/b');
@@ -51,7 +54,11 @@ describe('WorkspaceSwitcher', () => {
     const current = await screen.findByRole('button', { name: /Current room/ });
     expect(current).toBeDisabled();
     expect(current).toHaveAttribute('aria-current', 'location');
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'b' } });
+    const groupPicker = screen.getByRole('combobox');
+    groupPicker.focus();
+    fireEvent.keyDown(groupPicker, { key: 'ArrowDown' });
+    fireEvent.keyDown(groupPicker, { key: 'ArrowDown' });
+    fireEvent.keyDown(groupPicker, { key: 'Enter' });
     expect(screen.queryByRole('button', { name: /Other room/ })).not.toBeInTheDocument();
     expect(onNavigate).not.toHaveBeenCalled();
     fireEvent.click(await screen.findByRole('button', { name: 'Room in B' }));
@@ -66,6 +73,11 @@ describe('WorkspaceSwitcher', () => {
     fireEvent.click(trigger);
     const picker = await screen.findByRole('combobox');
     picker.focus();
+    fireEvent.click(picker);
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+    fireEvent.keyDown(picker, { key: 'Escape' });
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
     fireEvent.keyDown(picker, { key: 'Escape' });
     expect(trigger).toHaveFocus();
     expect(trigger).toHaveAttribute('aria-expanded', 'false');

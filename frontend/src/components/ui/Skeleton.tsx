@@ -40,10 +40,10 @@ export const PostSkeleton: React.FC = () => {
   return (
     <div
       style={{
-        background: 'white',
+        background: 'light-dark(white, var(--ui-surface))',
         borderRadius: 16,
         padding: 24,
-        border: '1px solid #E2E8F0',
+        border: '1px solid light-dark(#E2E8F0, var(--ui-border))',
         boxShadow: '0 2px 4px rgba(0,0,0,0.02)',
         display: 'flex',
         flexDirection: 'column',
@@ -73,7 +73,7 @@ export const PostSkeleton: React.FC = () => {
       </div>
 
       {/* Actions */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: 14, borderTop: '1px solid #F1F5F9' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: 14, borderTop: '1px solid light-dark(#F1F5F9, var(--ui-border))' }}>
         <div style={{ display: 'flex', gap: 24 }}>
           <Skeleton width={50} height={16} />
           <Skeleton width={90} height={16} />
@@ -214,15 +214,15 @@ export const PageLoadingSkeleton: React.FC = () => {
         minHeight: '100vh',
         display: 'flex',
         flexDirection: 'column',
-        background: '#F8FAFC',
+        background: 'light-dark(#F8FAFC, var(--ui-canvas))',
       }}
     >
       {/* Nav bar skeleton */}
       <div
         style={{
           height: 64,
-          background: 'white',
-          borderBottom: '1px solid #E2E8F0',
+          background: 'light-dark(white, var(--ui-surface))',
+          borderBottom: '1px solid light-dark(#E2E8F0, var(--ui-border))',
           display: 'flex',
           alignItems: 'center',
           padding: '0 32px',
@@ -257,9 +257,9 @@ export const PageLoadingSkeleton: React.FC = () => {
             <div
               key={i}
               style={{
-                background: 'white',
+                background: 'light-dark(white, var(--ui-surface))',
                 borderRadius: 8,
-                border: '1px solid #E2E8F0',
+                border: '1px solid light-dark(#E2E8F0, var(--ui-border))',
                 overflow: 'hidden',
               }}
             >
@@ -280,7 +280,7 @@ export const PageLoadingSkeleton: React.FC = () => {
 /** DmPageSkeleton — Skeleton toàn trang Direct Messages */
 export const DmPageSkeleton: React.FC = () => {
   return (
-    <div style={{ display: 'flex', height: 'calc(100vh - 64px)', background: 'white' }}>
+    <div style={{ display: 'flex', height: 'calc(100vh - 64px)', background: 'light-dark(white, var(--ui-surface))' }}>
       {/* Sidebar list */}
       <div
         style={{
@@ -288,11 +288,11 @@ export const DmPageSkeleton: React.FC = () => {
           flexShrink: 0,
           display: 'flex',
           flexDirection: 'column',
-          background: '#F8FAFC',
-          borderRight: '1px solid #E2E8F0',
+          background: 'light-dark(#F8FAFC, var(--ui-canvas))',
+          borderRight: '1px solid light-dark(#E2E8F0, var(--ui-border))',
         }}
       >
-        <div style={{ padding: '16px 20px', borderBottom: '1px solid #E2E8F0', background: 'white' }}>
+        <div style={{ padding: '16px 20px', borderBottom: '1px solid light-dark(#E2E8F0, var(--ui-border))', background: 'light-dark(white, var(--ui-surface))' }}>
           <Skeleton width={100} height={20} borderRadius={6} />
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 2, paddingTop: 8 }}>

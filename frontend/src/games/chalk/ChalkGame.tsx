@@ -1,8 +1,9 @@
 import { USE_MOCK } from '../../mocks/config';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { CSSProperties, FormEvent, ReactNode } from 'react';
 import { Eraser, Flag, LogOut, Pencil, Sparkles, Trash2, Undo2, Volume2, VolumeX, X } from 'lucide-react';
 import { FramedAvatar } from '../../components/ui/FramedAvatar';
+import { DialogSurface } from '../../components/ui/Modal';
 import { playCheer } from '../../utils/cheerSounds';
 import { generateWordPack } from '../../lib/activity.api';
 import { ApiError } from '../../lib/apiClient';
@@ -450,7 +451,26 @@ function Lobby({ game, state, roomId, person, isParticipant, amPlaying, onJoin }
   const [packError, setPackError] = useState<string | null>(null);
   const [manualDraft, setManualDraft] = useState<string | null>(null);
   const manualWords = manualDraft === null ? [] : parseManualWords(manualDraft);
-  const editManualPack = () => setManualDraft((game.manualWords ?? []).map((entry) => entry.word).join('\n'));
+  const manualInputId = useId();
+  const manualHelpId = manualInputId + '-help';
+  const generation = useRef(0);
+  const reviewList = useRef<HTMLUListElement>(null);
+  const reviewCancel = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    setGenerating(false);
+    setManualDraft(null);
+    setPackPreview(null);
+    setPackError(null);
+    return () => { generation.current++; };
+  }, [isHost, roomId]);
+  const editManualPack = () => {
+    if (!isHost) return;
+    generation.current++;
+    setGenerating(false);
+    setPackError(null);
+    setPackPreview(null);
+    setManualDraft((game.manualWords ?? []).map((entry) => entry.word).join('\n'));
+  };
   const saveManualPack = (event: FormEvent) => {
     event.preventDefault();
     if (!isHost || !manualWords.length) return;
@@ -475,15 +495,17 @@ function Lobby({ game, state, roomId, person, isParticipant, amPlaying, onJoin }
   };
 
   const generate = async () => {
+    if (!isHost || generating) return;
+    const request = ++generation.current;
     setGenerating(true);
     setPackError(null);
     try {
       const res = await generateWordPack(roomId);
-      setPackPreview({ topic: res.topic, words: res.words });
+      if (request === generation.current) setPackPreview({ topic: res.topic, words: res.words });
     } catch (err) {
-      setPackError(err instanceof ApiError ? err.message : 'Chưa sinh được bộ từ, thử lại.');
+      if (request === generation.current) setPackError(err instanceof ApiError ? err.message : 'Chưa sinh được bộ từ, thử lại.');
     } finally {
-      setGenerating(false);
+      if (request === generation.current) setGenerating(false);
     }
   };
 
@@ -493,56 +515,25 @@ function Lobby({ game, state, roomId, person, isParticipant, amPlaying, onJoin }
     </button>
   );
 
+  const removeReviewWord = (word: string, index: number) => {
+    if (!isHost) return;
+    setPackPreview(previous => previous && { ...previous, words: previous.words.filter(entry => entry.word !== word) });
+    window.requestAnimationFrame(() => {
+      const buttons = reviewList.current?.querySelectorAll('button');
+      (buttons?.[Math.min(index, buttons.length - 1)] ?? reviewCancel.current)?.focus({ preventScroll: true });
+    });
+  };
+
+  const confirmReviewPack = () => {
+    if (!isHost || !packPreview || packPreview.words.length < 6) return;
+    game.updateSettings({ customWords: packPreview.words, packs: ['onbai'] });
+    setPackPreview(null);
+  };
+
   return (
-    <BoardFrame
-      fill
-      overlay={
-        isHost && manualDraft !== null ? (
-          <form className="chalk-paper chalk-pack-editor" onSubmit={saveManualPack}>
-            <label className="chalk-hand" htmlFor="chalk-manual-words" style={{ fontSize: 26 }}>Bộ từ tự nhập</label>
-            <p id="chalk-manual-help" style={{ fontSize: 13, margin: 0 }}>Mỗi từ hoặc cụm từ một dòng, hoặc cách nhau bằng dấu phẩy. Tối đa {MAX_MANUAL_WORDS} mục, {MAX_MANUAL_WORD_LENGTH} ký tự mỗi mục. Không phân biệt có dấu khi đoán.</p>
-            <textarea id="chalk-manual-words" aria-describedby="chalk-manual-help" maxLength={MAX_MANUAL_WORDS * (MAX_MANUAL_WORD_LENGTH + 2)} rows={5} value={manualDraft} onChange={(event) => setManualDraft(event.target.value)} style={{ width: '100%', boxSizing: 'border-box', minHeight: 72, border: '1px solid #b3a88d', borderRadius: 6, padding: 8, background: '#fffdf4', color: '#3b2f1e' }} />
-            <p aria-live="polite" style={{ fontSize: 13, margin: 0 }}>{manualWords.length} mục hợp lệ sau khi bỏ mục trùng hoặc sai định dạng.</p>
-            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
-              {!!game.manualWords?.length && <button type="button" onClick={removeManualPack}>Xóa bộ từ</button>}
-              <button type="button" onClick={() => setManualDraft(null)}>Hủy</button>
-              <button type="submit" className="chalk-btn primary" disabled={!manualWords.length}>Dùng {manualWords.length} từ này</button>
-            </div>
-          </form>
-        ) : packPreview ? (
-          <div className="chalk-paper chalk-pack-editor">
-            <div className="chalk-hand" style={{ fontSize: 26 }}>Bộ từ Ôn bài ✨</div>
-            <div style={{ fontSize: 12, opacity: 0.65, whiteSpace: 'pre-line', maxHeight: 40, overflow: 'hidden' }}>Từ chủ đề: {packPreview.topic}</div>
-            <div className="chalk-scroll" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, overflowY: 'auto', minHeight: 0 }}>
-              {packPreview.words.map((w) => (
-                <span key={w.word} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '3px 8px', borderRadius: 999, background: '#ffe98a', fontSize: 13 }}>
-                  {w.word} <span style={{ opacity: 0.5 }}>{'•'.repeat(w.difficulty)}</span>
-                  <button type="button" aria-label={`Bỏ từ ${w.word}`} onClick={() => setPackPreview({ ...packPreview, words: packPreview.words.filter((x) => x.word !== w.word) })} style={{ border: 'none', background: 'transparent', cursor: 'pointer', padding: 0, display: 'flex', color: '#3b2f1e' }}>
-                    <X size={12} />
-                  </button>
-                </span>
-              ))}
-            </div>
-            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
-              <button type="button" onClick={() => setPackPreview(null)} style={{ padding: '6px 14px', borderRadius: 8, border: '1px solid #c9bfa6', background: 'transparent', cursor: 'pointer' }}>
-                Hủy
-              </button>
-              <button
-                type="button"
-                disabled={packPreview.words.length < 6}
-                onClick={() => {
-                  game.updateSettings({ customWords: packPreview.words, packs: ['onbai'] });
-                  setPackPreview(null);
-                }}
-                style={{ padding: '6px 14px', borderRadius: 8, border: 'none', background: '#3b2f1e', color: '#fbf8f0', cursor: 'pointer' }}
-              >
-                Dùng {packPreview.words.length} từ này
-              </button>
-            </div>
-          </div>
-        ) : undefined
-      }
-    >
+    <>
+      <BoardFrame fill>
+
       <div className="chalk-scroll chalk-lobby-content">
         <div style={{ textAlign: 'center' }}>
           <div className="chalk-text" style={{ fontSize: 'clamp(32px, 4vw, 54px)', lineHeight: 1 }}>PHẤN TRẮNG</div>
@@ -582,16 +573,16 @@ function Lobby({ game, state, roomId, person, isParticipant, amPlaying, onJoin }
                   {chip(p.label, s.packs.includes(p.id), () => togglePack(p.id), p.id)}
                 </span>
               ))}
-              <button type="button" className="chalk-chip" aria-pressed={s.packs.includes('onbai')} disabled={!isHost || generating} onClick={() => togglePack('onbai')} title={USE_MOCK ? "Bộ từ mẫu, không gọi AI trong demo" : "Sinh từ chủ đề học của nhóm bằng AI"}>
+              <button type="button" className="chalk-chip" aria-haspopup="dialog" aria-pressed={s.packs.includes('onbai')} disabled={!isHost || generating} onClick={() => togglePack('onbai')} title={USE_MOCK ? "Bộ từ mẫu, không gọi AI trong demo" : "Sinh từ chủ đề học của nhóm bằng AI"}>
                 <Sparkles size={12} style={{ verticalAlign: -1 }} /> {generating ? 'Đang sinh…' : s.customWords.length ? `Ôn bài (${s.customWords.length})` : 'Ôn bài'}
               </button>
               {isHost && s.customWords.length > 0 && (
-                <button type="button" className="chalk-chip" onClick={() => void generate()} disabled={generating}>
+                <button type="button" className="chalk-chip" aria-haspopup="dialog" onClick={() => void generate()} disabled={generating}>
                   Sinh lại
                 </button>
               )}
-              <button type="button" className="chalk-chip" aria-pressed={s.packs.includes(MANUAL_PACK)} disabled={!isHost} onClick={() => game.manualWords?.length ? togglePack(MANUAL_PACK) : editManualPack()}>Tự nhập{game.manualWords?.length ? ` (${game.manualWords.length})` : ''}</button>
-              {isHost && !!game.manualWords?.length && <button type="button" className="chalk-chip" onClick={editManualPack}>Sửa danh sách</button>}
+              <button type="button" className="chalk-chip" aria-haspopup={game.manualWords?.length ? undefined : "dialog"} aria-pressed={s.packs.includes(MANUAL_PACK)} disabled={!isHost} onClick={() => game.manualWords?.length ? togglePack(MANUAL_PACK) : editManualPack()}>Tự nhập{game.manualWords?.length ? ` (${game.manualWords.length})` : ''}</button>
+              {isHost && !!game.manualWords?.length && <button type="button" className="chalk-chip" aria-haspopup="dialog" onClick={editManualPack}>Sửa danh sách</button>}
             </Row>
             {packError && <div style={{ color: '#f0b6c6', fontSize: 13 }}>{packError}</div>}
           </div>
@@ -606,9 +597,71 @@ function Lobby({ game, state, roomId, person, isParticipant, amPlaying, onJoin }
           )}
         </div>
       </div>
-    </BoardFrame>
+      </BoardFrame>
+      {isHost && manualDraft !== null && (
+        <ChalkDeckDialog title="Bộ từ tự nhập" onClose={() => setManualDraft(null)}>
+          <form className="chalk-deck-form" onSubmit={saveManualPack}>
+            <label htmlFor={manualInputId}>Danh sách từ</label>
+            <p id={manualHelpId}>Mỗi từ hoặc cụm từ một dòng, hoặc cách nhau bằng dấu phẩy. Tối đa {MAX_MANUAL_WORDS} mục, {MAX_MANUAL_WORD_LENGTH} ký tự mỗi mục. Không phân biệt có dấu khi đoán.</p>
+            <textarea id={manualInputId} aria-describedby={manualHelpId} data-dialog-initial-focus
+              maxLength={MAX_MANUAL_WORDS * (MAX_MANUAL_WORD_LENGTH + 2)} rows={5} value={manualDraft}
+              onChange={(event) => setManualDraft(event.target.value)} />
+            <p aria-live="polite">{manualWords.length} mục hợp lệ sau khi bỏ mục trùng hoặc sai định dạng.</p>
+            <div className="chalk-deck-actions">
+              {!!game.manualWords?.length && <button type="button" className="chalk-deck-danger" onClick={removeManualPack}>Xóa bộ từ</button>}
+              <button type="button" onClick={() => setManualDraft(null)}>Hủy</button>
+              <button type="submit" className="chalk-deck-primary" disabled={!manualWords.length}>
+                Dùng {manualWords.length} từ này
+              </button>
+            </div>
+          </form>
+        </ChalkDeckDialog>
+      )}
+      {isHost && manualDraft === null && packPreview && (
+        <ChalkDeckDialog title="Bộ từ Ôn bài" onClose={() => setPackPreview(null)}>
+          <div className="chalk-deck-form">
+            <p className="chalk-deck-topic">Từ chủ đề: {packPreview.topic}</p>
+            {packPreview.words.length ? (
+              <ul ref={reviewList} className="chalk-deck-words" aria-label="Danh sách từ Ôn bài">
+                {packPreview.words.map((word, index) => (
+                  <li key={word.word}>
+                    <span>{word.word}</span>
+                    <span className="chalk-deck-difficulty" aria-label={`Độ khó ${word.difficulty}`}>{'•'.repeat(word.difficulty)}</span>
+                    <button type="button" aria-label={`Bỏ từ ${word.word}`}
+                      onClick={() => removeReviewWord(word.word, index)}>
+                      <X size={14} aria-hidden="true" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : <p>Không còn từ trong danh sách.</p>}
+            <p aria-live="polite">{packPreview.words.length < 6 ? 'Cần ít nhất 6 từ để dùng bộ Ôn bài.' : `${packPreview.words.length} từ sẵn sàng.`}</p>
+            <div className="chalk-deck-actions">
+              <button type="button" ref={reviewCancel} data-dialog-initial-focus onClick={() => setPackPreview(null)}>Hủy</button>
+              <button type="button" className="chalk-deck-primary" disabled={packPreview.words.length < 6} onClick={confirmReviewPack}>
+                Dùng {packPreview.words.length} từ này
+              </button>
+            </div>
+          </div>
+        </ChalkDeckDialog>
+      )}
+    </>
   );
 }
+
+function ChalkDeckDialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const titleId = useId();
+  return (
+    <DialogSurface onClose={onClose} tone="room" labelledBy={titleId} className="app-dialog chalk-deck-dialog">
+      <div className="app-dialog-header">
+        <h2 id={titleId}>{title}</h2>
+        <button type="button" className="app-dialog-close" aria-label="Đóng hộp thoại" onClick={onClose}><X size={18} aria-hidden="true" /></button>
+      </div>
+      {children}
+    </DialogSurface>
+  );
+}
+
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (

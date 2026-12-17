@@ -93,7 +93,7 @@ export function JoinByCodeModal({ isOpen, onClose, expectedTarget }: JoinByCodeM
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         {!preview && !mismatch && (
           <>
-            <label style={{ fontSize: 13, fontWeight: 600, color: '#0F172A', display: 'flex', alignItems: 'center', gap: 6 }}>
+            <label style={{ fontSize: 13, fontWeight: 600, color: 'light-dark(#0F172A, var(--ui-text))', display: 'flex', alignItems: 'center', gap: 6 }}>
               <Ticket size={16} /> {expectedTarget === 'group' ? 'Mã nhóm hoặc mã mời' : 'Mã mời'}
             </label>
             <input
@@ -102,16 +102,15 @@ export function JoinByCodeModal({ isOpen, onClose, expectedTarget }: JoinByCodeM
               onChange={(e) => { setCode(e.target.value); setResolveError(null); }}
               placeholder={expectedTarget === 'group' ? 'VD: N4ND8RJ' : 'VD: K9XR-7P2M'}
               autoFocus
-              style={{ padding: '10px 12px', border: '1px solid #E2E8F0', borderRadius: 8, fontSize: 14, outline: 'none' }}
+              style={{ padding: '10px 12px', border: '1px solid light-dark(#E2E8F0, var(--ui-border))', borderRadius: 8, fontSize: 14, outline: 'none' }}
             />
-            {resolveError && <div style={{ color: '#EF4444', fontSize: 13 }}>{resolveError}</div>}
+            {resolveError && <div style={{ color: 'light-dark(#EF4444, var(--ui-danger))', fontSize: 13 }}>{resolveError}</div>}
             <button
               onClick={handleContinue}
               disabled={!code.trim() || resolving}
               style={{
                 padding: '10px',
-                background: !code.trim() || resolving ? '#94A3B8' : '#00236F',
-                color: 'white',
+                background: (!code.trim() || resolving) ? 'var(--ui-raised)' : 'var(--ui-accent)', color: (!code.trim() || resolving) ? 'var(--ui-muted)' : 'var(--ui-accent-text)',
                 border: 'none',
                 borderRadius: 8,
                 fontWeight: 600,
@@ -125,13 +124,13 @@ export function JoinByCodeModal({ isOpen, onClose, expectedTarget }: JoinByCodeM
 
         {mismatch && (
           <>
-            <div style={{ color: '#B91C1C', fontSize: 13, background: '#FEF2F2', border: '1px solid #FECACA', borderRadius: 8, padding: 12 }}>
+            <div style={{ color: 'light-dark(#B91C1C, var(--ui-danger))', fontSize: 13, background: 'light-dark(#FEF2F2, var(--ui-danger-soft))', border: '1px solid light-dark(#FECACA, var(--ui-danger))', borderRadius: 8, padding: 12 }}>
               Mã này dùng cho {TARGET_TYPE_LABEL[mismatch.type]}, không phải {TARGET_TYPE_LABEL[expectedTarget]}. Vui
               lòng dùng chức năng "{JOIN_ACTION_LABEL[mismatch.type]}".
             </div>
             <button
               onClick={() => { setMismatch(null); setCode(''); }}
-              style={{ padding: '10px', background: 'white', color: '#00236F', border: '1px solid #00236F', borderRadius: 8, fontWeight: 600, cursor: 'pointer' }}
+              style={{ padding: '10px', background: 'light-dark(white, var(--ui-surface))', color: 'light-dark(#00236F, var(--ui-accent-ink))', border: '1px solid var(--ui-accent)', borderRadius: 8, fontWeight: 600, cursor: 'pointer' }}
             >
               Nhập mã khác
             </button>
@@ -140,35 +139,34 @@ export function JoinByCodeModal({ isOpen, onClose, expectedTarget }: JoinByCodeM
 
         {preview && (
           <>
-            <div style={{ fontSize: 13, color: '#64748B' }}>{TARGET_TYPE_LABEL[preview.target.type]}</div>
-            <div style={{ fontSize: 18, fontWeight: 700, color: '#0F172A' }}>{preview.target.name}</div>
+            <div style={{ fontSize: 13, color: 'light-dark(#64748B, var(--ui-subtle))' }}>{TARGET_TYPE_LABEL[preview.target.type]}</div>
+            <div style={{ fontSize: 18, fontWeight: 700, color: 'light-dark(#0F172A, var(--ui-text))' }}>{preview.target.name}</div>
             {preview.target.type !== 'group' && (
-              <div style={{ fontSize: 12, color: '#94A3B8' }}>Thuộc nhóm: {preview.target.group_name}</div>
+              <div style={{ fontSize: 12, color: 'light-dark(#94A3B8, var(--ui-subtle))' }}>Thuộc nhóm: {preview.target.group_name}</div>
             )}
-            <div style={{ fontSize: 12, color: '#94A3B8' }}>Được mời bởi {preview.inviter_name}</div>
+            <div style={{ fontSize: 12, color: 'light-dark(#94A3B8, var(--ui-subtle))' }}>Được mời bởi {preview.inviter_name}</div>
 
             {groupRequired && (
-              <div style={{ color: '#92400E', fontSize: 13, background: '#FEF3C7', border: '1px solid #FDE68A', borderRadius: 8, padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div style={{ color: 'light-dark(#92400E, var(--ui-warning))', fontSize: 13, background: 'light-dark(#FEF3C7, var(--ui-warning-soft))', border: '1px solid light-dark(#FDE68A, var(--ui-warning))', borderRadius: 8, padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <span>
                   Bạn cần tham gia nhóm "{groupRequired.group_name}" trước khi có thể vào đây.
                 </span>
                 <button
                   onClick={() => { onClose(); navigate(`/groups/${groupRequired.group_id}`); }}
-                  style={{ alignSelf: 'flex-start', padding: '6px 12px', background: '#00236F', color: 'white', border: 'none', borderRadius: 6, fontWeight: 600, fontSize: 12, cursor: 'pointer' }}
+                  style={{ alignSelf: 'flex-start', padding: '6px 12px', background: 'var(--ui-accent)', color: 'var(--ui-accent-text)', border: 'none', borderRadius: 6, fontWeight: 600, fontSize: 12, cursor: 'pointer' }}
                 >
                   Đến trang Nhóm học
                 </button>
               </div>
             )}
-            {redeemError && <div style={{ color: '#EF4444', fontSize: 13 }}>{redeemError}</div>}
+            {redeemError && <div style={{ color: 'light-dark(#EF4444, var(--ui-danger))', fontSize: 13 }}>{redeemError}</div>}
 
             <button
               onClick={handleJoin}
               disabled={redeeming}
               style={{
                 padding: '10px',
-                background: redeeming ? '#94A3B8' : '#00236F',
-                color: 'white',
+                background: (redeeming) ? 'var(--ui-raised)' : 'var(--ui-accent)', color: (redeeming) ? 'var(--ui-muted)' : 'var(--ui-accent-text)',
                 border: 'none',
                 borderRadius: 8,
                 fontWeight: 600,

@@ -9,7 +9,7 @@
   display: flex; flex-direction: column; overflow: hidden;
   background: var(--room-bg);
   color: var(--room-text);
-  font-family: Inter, system-ui, sans-serif;
+  font-family: var(--app-font);
 }
 .room-workspace-header {
   display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between;
@@ -37,16 +37,16 @@
   position: absolute; z-index: 70; right: 0; top: calc(100% + 10px);
   width: min(244px, calc(100vw - 24px)); max-height: min(64dvh, 360px); overflow: auto;
   display: flex; flex-direction: column; gap: 3px; padding: 7px;
-  background: #17253b; border: 1px solid #354b68; border-radius: 14px; box-shadow: 0 16px 45px #030918b3;
+  background: var(--ui-surface, #17253b); border: 1px solid var(--ui-border, #354b68); border-radius: .8rem; box-shadow: var(--ui-shadow, 0 16px 45px #030918b3);
 }
-.room-workspace-menu-label { padding: 7px 9px; color: var(--room-muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+.room-workspace-menu-label { padding: 7px 9px; color: var(--ui-muted, var(--room-muted)); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
 .room-workspace-menu > button {
   display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 8px 10px;
-  border: 0; border-radius: 9px; background: transparent; color: var(--room-text); text-align: left;
+  border: 0; border-radius: 9px; background: transparent; color: var(--ui-text, var(--room-text)); text-align: left;
   font: inherit; font-size: 13px; cursor: pointer;
 }
-.room-workspace-menu > button:hover { background: #263955; }
-.room-workspace-menu > button[data-danger] { color: #ffb4be; border-top: 1px solid #354b68; }
+.room-workspace-menu > button:hover { background: var(--ui-raised, #263955); }
+.room-workspace-menu > button[data-danger] { color: var(--ui-danger, #b91c1c); border-top: 1px solid var(--ui-border, #354b68); }
 .room-workspace :where(button, a, select, input):focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
 .room-workspace-modebar { flex: 0 0 auto; display: flex; justify-content: center; padding: 8px 12px; border-bottom: 1px solid var(--room-line); background: #101b2e; position: relative; z-index: 21; }
 .room-workspace-modes { display: flex; gap: 4px; padding: 4px; min-width: 0; border-radius: 12px; background: #0b1527; border: 1px solid var(--room-line); }
@@ -118,3 +118,10 @@
   .room-workspace-video { min-height: 280px; }
   .room-workspace-body > [data-recording-surface="game"] { min-height: 350px !important; }
 }
+/* Dark in-call chrome is independent from the user's overall appearance setting. */
+.room-workspace-loading { padding: 20px; color: var(--ui-muted, #52637a); }
+.room-workspace .room-workspace-loading { color: var(--room-muted, #a9b8cf); }
+.room-workspace-board .room-workspace-loading { color: #52637a; }
+.room-workspace-chat-time { color: var(--room-muted, #a9b8cf); font-size: 11px; font-variant-numeric: tabular-nums; }
+.room-workspace-chat-input { border: 1px solid #637b9a; color: var(--room-text, #f1f5ff); background: var(--room-panel, #142035); }
+.room-workspace-chat-input::placeholder { color: var(--room-muted, #a9b8cf); opacity: 1; }

@@ -1,3 +1,4 @@
+import { DialogSurface } from '../../components/ui/Modal';
 import { FramedAvatar } from '../../components/ui/FramedAvatar';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -75,7 +76,7 @@ const WhiteboardPanel = lazy(() => import('./meeting/WhiteboardPanel').then(m =>
 const PresentationViewer = lazy(() => import('./meeting/PresentationViewer').then(m => ({ default: m.PresentationViewer })));
 
 function FeatureLoading() {
-  return <div role="status" style={{ padding: 20, color: '#64748B' }}>{'\u0110ang t\u1ea3i\u2026'}</div>;
+  return <div role="status" className="room-workspace-loading">{'\u0110ang t\u1ea3i\u2026'}</div>;
 }
 
 function CenteredRoomMessage({ title, subtitle, onBack, children }: CenteredRoomMessageProps) {
@@ -642,9 +643,7 @@ export function StudyRoom() {
 
       {/* Modal: Xác nhận xóa phòng học */}
       {isDeleteRoomModalOpen && (
-        <div className="room-workspace-delete-scrim">
-          <div role="dialog" aria-modal="true" aria-labelledby="room-workspace-delete-title" className="room-workspace-delete-dialog" style={{ background: '#1E293B', borderRadius: 12, boxSizing: 'border-box', padding: isMobile ? 20 : 32, display: 'flex', flexDirection: 'column', position: 'relative', boxShadow: '0px 10px 25px rgba(0, 0, 0, 0.3)', border: '1px solid #334155' }}>
-            <button
+        <DialogSurface onClose={() => { setIsDeleteRoomModalOpen(false); clearActionError(); }} dismissible={!isDeletingRoom} labelledBy="room-workspace-delete-title" tone="room" className="room-workspace-delete-dialog" style={{ borderRadius: 12, padding: isMobile ? 20 : 32, display: 'flex', flexDirection: 'column', position: 'relative', border: '1px solid var(--dialog-border)' }}>            <button
               onClick={() => { if (!isDeletingRoom) { setIsDeleteRoomModalOpen(false); clearActionError(); } }}
               disabled={isDeletingRoom}
               aria-label="Đóng xác nhận"
@@ -686,8 +685,7 @@ export function StudyRoom() {
                 {isDeletingRoom ? 'Đang xóa...' : 'Xóa phòng học'}
               </button>
             </div>
-          </div>
-        </div>
+        </DialogSurface>
       )}
 
       {/* Main Workspace Body */}
@@ -827,13 +825,13 @@ export function StudyRoom() {
                               avatarUrl={display.avatarUrl} frame={display.frame} />
                             <div style={{maxWidth: '75%', display: 'flex', flexDirection: 'column', alignItems: display.isSelf ? 'flex-end' : 'flex-start'}}>
                               <div style={{display: 'flex', gap: 6, alignItems: 'baseline', marginBottom: 4}}>
-                                <span style={{color: '#94A3B8', fontSize: 11, fontWeight: '600'}}>{display.name}</span>
-                                <span style={{color: '#64748B', fontSize: 10}}>{formatMessageTime(m.created_at)}</span>
+                                <span style={{color: 'var(--room-muted)', fontSize: 11, fontWeight: '600'}}>{display.name}</span>
+                                <span className="room-workspace-chat-time">{formatMessageTime(m.created_at)}</span>
                               </div>
                               <div style={{
                                 padding: '10px 14px',
                                 borderRadius: display.isSelf ? '14px 2px 14px 14px' : '2px 14px 14px 14px',
-                                background: display.isSelf ? '#2563EB' : '#334155',
+                                background: display.isSelf ? '#1f56bd' : '#263951',
                                 color: 'white',
                                 fontSize: 13,
                                 lineHeight: '1.4',
@@ -897,7 +895,8 @@ export function StudyRoom() {
                       onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
                       disabled={!room?.conversation_id || isSendingMessage || !!messageBan}
                       // 16px on phones: iOS Safari zooms the whole page into any smaller input.
-                      style={{flex: 1, minWidth: 0, padding: '10px 14px', background: '#1E293B', border: '1px solid #334155', borderRadius: 8, outline: 'none', color: 'white', fontSize: isMobile ? 16 : 13, opacity: !room?.conversation_id || isSendingMessage || messageBan ? 0.6 : 1}}
+                      className="room-workspace-chat-input"
+                      style={{flex: 1, minWidth: 0, padding: '10px 14px', borderRadius: 8, fontSize: isMobile ? 16 : 13, opacity: !room?.conversation_id || isSendingMessage || messageBan ? 0.6 : 1}}
                     />
                     <button
                       onClick={handleSendMessage}

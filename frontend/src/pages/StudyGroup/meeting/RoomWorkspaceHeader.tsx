@@ -1,3 +1,4 @@
+import { ThemeToggle } from '../../../components/ui/ThemeToggle';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Clock3, Ellipsis, PanelRight, Trash2, UserPlus, UsersRound } from 'lucide-react';
@@ -61,6 +62,7 @@ export function RoomWorkspaceHeader({
         </div>
       </div>
       <div className="room-workspace-actions">
+        <ThemeToggle />
         <div className="room-workspace-clock" title="Thời gian bạn đã học trong phòng lần này">
           <Clock3 size={16} aria-hidden="true" />{elapsed}
         </div>
@@ -77,7 +79,7 @@ export function RoomWorkspaceHeader({
               title="Tùy chọn phòng" aria-expanded={open} aria-controls={open ? panelId : undefined}
               onClick={() => setOpen(value => !value)}><Ellipsis size={20} aria-hidden="true" /></button>
             {open && (
-              <div className="room-workspace-menu" id={panelId} role="group" aria-label="Tùy chọn phòng">
+              <div className="room-workspace-menu ui-popover" id={panelId} role="group" aria-label="Tùy chọn phòng">
                 <span className="room-workspace-menu-label">Quản lý phòng</span>
                 {onInvite && <button type="button" onClick={() => run(onInvite)}><UserPlus size={17} aria-hidden="true" />Mời thêm người</button>}
                 {onPermissions && <button type="button" onClick={() => run(onPermissions)}><UsersRound size={17} aria-hidden="true" />Quyền trong phòng</button>}

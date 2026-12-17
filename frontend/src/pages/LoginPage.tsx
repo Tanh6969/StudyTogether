@@ -1,3 +1,4 @@
+import { ThemeToggle } from '../components/ui/ThemeToggle';
 import './AuthResponsive.css';
 import { WORKSPACE_ENTRY_PATH } from '../lib/workspaceNavigation';
 import { useEffect, useState } from 'react';
@@ -164,14 +165,15 @@ export function LoginPage() {
 
   return (
     <div role="main" className="auth-responsive-page">
-      <div className="auth-responsive-card" style={{width: '100%', maxWidth: 420, background: 'white', borderRadius: 24, boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)', overflow: 'hidden'}}>
+      <ThemeToggle className="ui-auth-appearance" />
+      <div className="auth-responsive-card" style={{width: '100%', maxWidth: 420, background: 'light-dark(white, var(--ui-surface))', borderRadius: 24, boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)', overflow: 'hidden'}}>
         
         <div className="auth-responsive-content">
           <div style={{textAlign: 'center', marginBottom: 32}}>
-            <h1 style={{fontSize: 28, fontWeight: '800', color: '#00236F', margin: '0 0 8px 0'}}>Chào mừng trở lại</h1>
-            <p style={{color: '#64748B', fontSize: 15, margin: 0}}>Đăng nhập để tiếp tục học tập và thảo luận</p>
+            <h1 style={{fontSize: 28, fontWeight: '800', color: 'light-dark(#00236F, var(--ui-accent-ink))', margin: '0 0 8px 0'}}>Chào mừng trở lại</h1>
+            <p style={{color: 'light-dark(#64748B, var(--ui-subtle))', fontSize: 15, margin: 0}}>Đăng nhập để tiếp tục học tập và thảo luận</p>
             {USE_MOCK && (
-              <p style={{color: '#475569', fontSize: 13, margin: '12px 0 0'}}>
+              <p style={{color: 'light-dark(#475569, var(--ui-muted))', fontSize: 13, margin: '12px 0 0'}}>
                 Demo: <strong>{DEFAULT_MOCK_EMAIL}</strong> / <strong>{MOCK_PASSWORD}</strong>
               </p>
             )}
@@ -179,9 +181,9 @@ export function LoginPage() {
 
           <form onSubmit={handleLogin} style={{display: 'flex', flexDirection: 'column', gap: 20}}>
             <div>
-              <label style={{display: 'block', fontSize: 14, fontWeight: '600', color: '#334155', marginBottom: 8}} htmlFor="login-email">Email</label>
+              <label style={{display: 'block', fontSize: 14, fontWeight: '600', color: 'light-dark(#334155, var(--ui-muted))', marginBottom: 8}} htmlFor="login-email">Email</label>
               <div style={{position: 'relative'}}>
-                <Mail size={18} color="#94A3B8" style={{position: 'absolute', left: 16, top: '50%', transform: 'translateY(-50%)'}} />
+                <Mail size={18} color="var(--ui-subtle)" style={{position: 'absolute', left: 16, top: '50%', transform: 'translateY(-50%)'}} />
                 <input
                   id="login-email" type="email"
                   required
@@ -190,20 +192,20 @@ export function LoginPage() {
                   autoComplete="email"
                   disabled={isSubmitting || isResending}
                   placeholder="nhapemail@example.com"
-                  style={{width: '100%', padding: '12px 16px 12px 42px', background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 12, outline: 'none', fontSize: 15, color: '#0F172A', boxSizing: 'border-box', transition: 'border-color 0.2s'}}
-                  onFocus={e => e.currentTarget.style.borderColor = '#3B82F6'}
-                  onBlur={e => e.currentTarget.style.borderColor = '#E2E8F0'}
+                  style={{width: '100%', padding: '12px 16px 12px 42px', background: 'light-dark(#F8FAFC, var(--ui-canvas))', border: '1px solid light-dark(#E2E8F0, var(--ui-border))', borderRadius: 12, outline: 'none', fontSize: 15, color: 'light-dark(#0F172A, var(--ui-text))', boxSizing: 'border-box', transition: 'border-color 0.2s'}}
+                  onFocus={e => e.currentTarget.style.borderColor = 'var(--ui-focus)'}
+                  onBlur={e => e.currentTarget.style.borderColor = 'var(--ui-border-strong)'}
                 />
               </div>
             </div>
 
             <div>
               <div style={{display: 'flex', flexWrap: 'wrap', gap: '4px 12px', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8}}>
-                <label style={{fontSize: 14, fontWeight: '600', color: '#334155'}} htmlFor="login-password">Mật khẩu</label>
-                {import.meta.env.VITE_PREVIEW_MODE !== 'true' && <Link to="/forgot-password" style={{fontSize: 13, fontWeight: '600', color: '#3B82F6', textDecoration: 'none'}}>Quên mật khẩu?</Link>}
+                <label style={{fontSize: 14, fontWeight: '600', color: 'light-dark(#334155, var(--ui-muted))'}} htmlFor="login-password">Mật khẩu</label>
+                {import.meta.env.VITE_PREVIEW_MODE !== 'true' && <Link to="/forgot-password" style={{fontSize: 13, fontWeight: '600', color: 'var(--ui-accent-ink)', textDecoration: 'none'}}>Quên mật khẩu?</Link>}
               </div>
               <div style={{position: 'relative'}}>
-                <Lock size={18} color="#94A3B8" style={{position: 'absolute', left: 16, top: '50%', transform: 'translateY(-50%)'}} />
+                <Lock size={18} color="var(--ui-subtle)" style={{position: 'absolute', left: 16, top: '50%', transform: 'translateY(-50%)'}} />
                 <input
                   id="login-password" type="password"
                   autoComplete="current-password"
@@ -212,18 +214,18 @@ export function LoginPage() {
                   value={password}
                   onChange={e => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  style={{width: '100%', padding: '12px 16px 12px 42px', background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 12, outline: 'none', fontSize: 15, color: '#0F172A', boxSizing: 'border-box', transition: 'border-color 0.2s'}}
-                  onFocus={e => e.currentTarget.style.borderColor = '#3B82F6'}
-                  onBlur={e => e.currentTarget.style.borderColor = '#E2E8F0'}
+                  style={{width: '100%', padding: '12px 16px 12px 42px', background: 'light-dark(#F8FAFC, var(--ui-canvas))', border: '1px solid light-dark(#E2E8F0, var(--ui-border))', borderRadius: 12, outline: 'none', fontSize: 15, color: 'light-dark(#0F172A, var(--ui-text))', boxSizing: 'border-box', transition: 'border-color 0.2s'}}
+                  onFocus={e => e.currentTarget.style.borderColor = 'var(--ui-focus)'}
+                  onBlur={e => e.currentTarget.style.borderColor = 'var(--ui-border-strong)'}
                 />
               </div>
             </div>
 
             {error && (
-              <p role="alert" style={{color: '#EF4444', fontSize: 14, margin: 0}}>{error}</p>
+              <p role="alert" style={{color: 'light-dark(#EF4444, var(--ui-danger))', fontSize: 14, margin: 0}}>{error}</p>
             )}
             {resendInfo && (
-              <p style={{color: '#16A34A', fontSize: 14, margin: 0}}>{resendInfo}</p>
+              <p style={{color: 'var(--ui-success)', fontSize: 14, margin: 0}}>{resendInfo}</p>
             )}
 
             {(needsConfirmation || (initialUrlError && email.trim())) && (
@@ -231,7 +233,7 @@ export function LoginPage() {
                 type="button"
                 onClick={handleResend}
                 disabled={isResending || isSubmitting || resendCooldown > 0}
-                style={{width: '100%', padding: '10px', background: 'transparent', color: '#00236F', border: '1px solid #CBD5E1', borderRadius: 12, fontSize: 14, fontWeight: '600', cursor: isResending || resendCooldown > 0 ? 'default' : 'pointer', opacity: isResending || resendCooldown > 0 ? 0.6 : 1}}
+                style={{width: '100%', padding: '10px', background: 'transparent', color: 'light-dark(#00236F, var(--ui-accent-ink))', border: '1px solid light-dark(#CBD5E1, var(--ui-border-strong))', borderRadius: 12, fontSize: 14, fontWeight: '600', cursor: isResending || resendCooldown > 0 ? 'default' : 'pointer', opacity: isResending || resendCooldown > 0 ? 0.6 : 1}}
               >
                 {isResending
                   ? 'Đang gửi lại...'
@@ -241,7 +243,7 @@ export function LoginPage() {
               </button>
             )}
 
-            <button type="submit" disabled={isSubmitting || isResending} style={{width: '100%', marginTop: 8, padding: '14px', background: '#00236F', color: 'white', border: 'none', borderRadius: 12, fontSize: 16, fontWeight: '600', cursor: isSubmitting ? 'default' : 'pointer', opacity: isSubmitting ? 0.7 : 1, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 8, transition: 'background 0.2s'}} onMouseOver={e => e.currentTarget.style.background = '#1E3A8A'} onMouseOut={e => e.currentTarget.style.background = '#00236F'}>
+            <button type="submit" disabled={isSubmitting || isResending} style={{width: '100%', marginTop: 8, padding: '14px', background: 'var(--ui-accent)', color: 'var(--ui-accent-text)', border: 'none', borderRadius: 12, fontSize: 16, fontWeight: '600', cursor: isSubmitting ? 'default' : 'pointer', opacity: isSubmitting ? 0.7 : 1, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 8, transition: 'background 0.2s'}} className="auth-responsive-primary">
               {isSubmitting ? 'Đang đăng nhập...' : 'Đăng nhập'}
               <ArrowRight size={18} />
             </button>
@@ -249,10 +251,10 @@ export function LoginPage() {
 
           {SHOW_DEMO_ACCOUNTS && (
             <div style={{marginTop: 24}}>
-              <div style={{display: 'flex', alignItems: 'center', gap: 10, color: '#94A3B8', fontSize: 12, fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.4}}>
-                <span style={{flex: 1, height: 1, background: '#E2E8F0'}} />
+              <div style={{display: 'flex', alignItems: 'center', gap: 10, color: 'light-dark(#94A3B8, var(--ui-subtle))', fontSize: 12, fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.4}}>
+                <span style={{flex: 1, height: 1, background: 'light-dark(#E2E8F0, var(--ui-raised))'}} />
                 Tài khoản test nhanh
-                <span style={{flex: 1, height: 1, background: '#E2E8F0'}} />
+                <span style={{flex: 1, height: 1, background: 'light-dark(#E2E8F0, var(--ui-raised))'}} />
               </div>
               {/* minmax(0, 1fr): without it the nowrap email line sets the track's min width and overflows the card. */}
               <div style={{display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 8, marginTop: 12}}>
@@ -262,30 +264,30 @@ export function LoginPage() {
                     type="button"
                     onClick={() => loginAsDemo(account)}
                     disabled={isSubmitting}
-                    style={{display: 'flex', alignItems: 'center', gap: 12, width: '100%', minWidth: 0, boxSizing: 'border-box', padding: '10px 12px', background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 12, cursor: isSubmitting ? 'default' : 'pointer', textAlign: 'left', opacity: isSubmitting ? 0.6 : 1}}
+                    style={{display: 'flex', alignItems: 'center', gap: 12, width: '100%', minWidth: 0, boxSizing: 'border-box', padding: '10px 12px', background: 'light-dark(#F8FAFC, var(--ui-canvas))', border: '1px solid light-dark(#E2E8F0, var(--ui-border))', borderRadius: 12, cursor: isSubmitting ? 'default' : 'pointer', textAlign: 'left', opacity: isSubmitting ? 0.6 : 1}}
                   >
-                    <span style={{width: 34, height: 34, flexShrink: 0, borderRadius: '50%', background: '#DBEAFE', color: '#1D4ED8', display: 'grid', placeItems: 'center', fontSize: 13, fontWeight: 700}}>
+                    <span style={{width: 34, height: 34, flexShrink: 0, borderRadius: '50%', background: 'light-dark(#DBEAFE, var(--ui-hover))', color: 'light-dark(#1D4ED8, var(--ui-accent-ink))', display: 'grid', placeItems: 'center', fontSize: 13, fontWeight: 700}}>
                       {account.name.split(' ').map(part => part[0]).join('').slice(0, 2)}
                     </span>
                     <span style={{minWidth: 0, flex: 1}}>
-                      <span style={{display: 'block', color: '#0F172A', fontSize: 14, fontWeight: 600}}>{account.name}</span>
-                      <span style={{display: 'block', color: '#64748B', fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}}>{account.email} · {account.hint}</span>
+                      <span style={{display: 'block', color: 'light-dark(#0F172A, var(--ui-text))', fontSize: 14, fontWeight: 600}}>{account.name}</span>
+                      <span style={{display: 'block', color: 'light-dark(#64748B, var(--ui-subtle))', fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}}>{account.email} · {account.hint}</span>
                     </span>
-                    <ArrowRight size={16} color="#94A3B8" />
+                    <ArrowRight size={16} color="var(--ui-subtle)" />
                   </button>
                 ))}
               </div>
-              <p style={{color: '#94A3B8', fontSize: 12, margin: '8px 0 0', textAlign: 'center'}}>
-                Mật khẩu chung: <strong style={{color: '#475569'}}>{DEMO_PASSWORD}</strong>
+              <p style={{color: 'light-dark(#94A3B8, var(--ui-subtle))', fontSize: 12, margin: '8px 0 0', textAlign: 'center'}}>
+                Mật khẩu chung: <strong style={{color: 'light-dark(#475569, var(--ui-muted))'}}>{DEMO_PASSWORD}</strong>
               </p>
             </div>
           )}
 
           <div style={{marginTop: 32, textAlign: 'center'}}>
-            <p style={{color: '#64748B', fontSize: 14, margin: 0}}>
+            <p style={{color: 'light-dark(#64748B, var(--ui-subtle))', fontSize: 14, margin: 0}}>
               {import.meta.env.VITE_PREVIEW_MODE === 'true'
                 ? 'Bản nghiệm thu dùng tài khoản hiện có; chức năng đăng ký và đổi mật khẩu đang tạm khóa.'
-                : <>Chưa có tài khoản? <Link to="/register" style={{color: '#00236F', fontWeight: '700', textDecoration: 'none'}}>Đăng ký ngay</Link></>}
+                : <>Chưa có tài khoản? <Link to="/register" style={{color: 'light-dark(#00236F, var(--ui-accent-ink))', fontWeight: '700', textDecoration: 'none'}}>Đăng ký ngay</Link></>}
             </p>
           </div>
         </div>

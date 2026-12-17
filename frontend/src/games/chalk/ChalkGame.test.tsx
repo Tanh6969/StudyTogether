@@ -1,7 +1,8 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import { ChalkGame } from './ChalkGame';
+import { generateWordPack } from '../../lib/activity.api';
 import { createInitialState, toPublic } from './engine/engine';
 import type { ChalkGameApi } from './useChalkGame';
 
@@ -26,13 +27,50 @@ it('lets the host save a manual deck without replacing the AI deck', async () =>
   const game = gameApi();
   const user = userEvent.setup();
   render(<ChalkGame game={game} {...props} />);
-  await user.click(screen.getByRole('button', { name: 'Tự nhập' }));
-  expect(screen.getByRole('button', { name: 'Dùng 0 từ này' })).toBeDisabled();
-  await user.type(screen.getByRole('textbox', { name: 'Bộ từ tự nhập' }), 'Hình học, hinh hoc;{enter}Tích phân');
+  const trigger = screen.getByRole('button', { name: 'Tự nhập' });
+  await user.click(trigger);
+  const dialog = screen.getByRole('dialog', { name: 'Bộ từ tự nhập' });
+  const draft = within(dialog).getByRole('textbox', { name: 'Danh sách từ' });
+  expect(draft).toHaveFocus();
+  expect(within(dialog).getByRole('button', { name: 'Dùng 0 từ này' })).toBeDisabled();
+  await user.type(draft, 'Bản chưa lưu');
+  await user.keyboard('{Escape}');
+  expect(game.updateSettings).not.toHaveBeenCalled();
+  expect(trigger).toHaveFocus();
+  await user.click(trigger);
+  expect(screen.getByRole('textbox', { name: 'Danh sách từ' })).toHaveValue('');
+  await user.type(screen.getByRole('textbox', { name: 'Danh sách từ' }), 'Hình học, hinh hoc;{enter}Tích phân');
   await user.click(screen.getByRole('button', { name: 'Dùng 2 từ này' }));
   expect(game.updateSettings).toHaveBeenCalledWith({ manualWords: [
     { word: 'Hình học', difficulty: 2 }, { word: 'Tích phân', difficulty: 2 },
   ], packs: ['manual'] });
+});
+
+it('previews AI words in a separate dialog with focus and enforces the six-term minimum', async () => {
+  const words = ['Hình học', 'Gia tốc', 'Hàm số', 'Tích phân', 'Đại số', 'Xác suất', 'Đạo hàm']
+    .map(word => ({ word, difficulty: 2 as const }));
+  vi.mocked(generateWordPack).mockResolvedValueOnce({ topic: 'Ôn tập Toán', words });
+  const game = gameApi();
+  const user = userEvent.setup();
+  render(<ChalkGame game={game} {...props} />);
+  const trigger = screen.getByRole('button', { name: 'Ôn bài' });
+  await user.click(trigger);
+  const dialog = await screen.findByRole('dialog', { name: 'Bộ từ Ôn bài' });
+  expect(within(dialog).getByRole('button', { name: 'Hủy' })).toHaveFocus();
+  await user.click(within(dialog).getByRole('button', { name: 'Bỏ từ Hình học' }));
+  expect(within(dialog).getByRole('button', { name: 'Dùng 6 từ này' })).toBeEnabled();
+  await user.click(within(dialog).getByRole('button', { name: 'Bỏ từ Gia tốc' }));
+  expect(within(dialog).getByRole('button', { name: 'Dùng 5 từ này' })).toBeDisabled();
+  await user.keyboard('{Escape}');
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(game.updateSettings).not.toHaveBeenCalled();
+});
+
+it('prevents guests from opening either deck editor', () => {
+  render(<ChalkGame game={{ ...gameApi(), isHost: false }} {...props} />);
+  expect(screen.getByRole('button', { name: 'Tự nhập' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Ôn bài' })).toBeDisabled();
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });
 
 it('counts down from the host-aligned deadline through answer reveal', () => {

@@ -10,6 +10,7 @@ import { NotificationBell } from '../notifications/NotificationBell';
 import { USE_MOCK } from '../../mocks/config';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { WorkspaceSwitcher } from '../groups/WorkspaceSwitcher';
+import { ThemeToggle } from '../ui/ThemeToggle';
 import './Header.css';
 
 /** Phones: below Tailwind's `sm` breakpoint. Layout.tsx pads the page by the same rule. */
@@ -18,8 +19,8 @@ export const PHONE_MEDIA_QUERY = '(max-width: 639.98px)';
 /** One evenly sized slot of the phone bottom bar: icon on top, short label under it. */
 const TAB_CLASSES =
   'flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl border-none bg-transparent py-1.5 text-[10px] font-semibold no-underline transition-colors';
-const TAB_IDLE = 'text-slate-500 active:bg-slate-100';
-const TAB_ACTIVE = 'bg-[#00236F]/10 text-[#00236F]';
+const TAB_IDLE = 'study-header-tab-idle';
+const TAB_ACTIVE = 'study-header-tab-active';
 
 function BottomTab({ icon, label, className = '' }: { icon: ReactNode; label: string; className?: string }) {
   return (
@@ -79,36 +80,35 @@ function MobileSearchPanel({ value, onChange, onSubmit, onClose }: {
       <div
         aria-hidden="true"
         onClick={onClose}
-        className="fixed inset-0 z-60 bg-slate-900/40 backdrop-blur-sm animate-[search-backdrop-in_150ms_ease-out] motion-reduce:animate-none"
+        className="study-search-backdrop animate-[search-backdrop-in_150ms_ease-out] motion-reduce:animate-none"
       />
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label="Tìm nhóm học"
-        className="fixed inset-x-0 top-0 z-61 max-h-dvh overflow-y-auto overscroll-contain rounded-b-3xl bg-white px-4 pb-4 pt-[calc(12px+env(safe-area-inset-top))] shadow-2xl animate-[search-sheet-in_200ms_ease-out] motion-reduce:animate-none"
+        className="study-search-sheet animate-[search-sheet-in_200ms_ease-out] motion-reduce:animate-none"
       >
-        <form role="search" onSubmit={submit} className="flex items-center gap-2">
-          <div className="relative flex h-12 min-w-0 flex-1 items-center rounded-2xl border border-slate-200 bg-slate-100 transition focus-within:border-[#00236F]/40 focus-within:bg-white focus-within:ring-4 focus-within:ring-[#00236F]/10">
-            <Search size={20} className="pointer-events-none absolute left-3.5 text-slate-400" />
+        <form role="search" onSubmit={submit} className="study-search-sheet__form">
+          <div className="study-header__search study-search-sheet__field">
+            <Search size={20} aria-hidden="true" className="study-header__search-icon" />
             <input
               ref={inputRef}
               type="search"
               enterKeyHint="search"
               id="header-search-input"
               aria-label="Tìm nhóm học"
-              placeholder="Tìm nhóm học..."
+              placeholder="Tìm theo tên nhóm"
               value={value}
               onChange={(e) => onChange(e.target.value)}
               // 16px text: iOS Safari zooms the page into smaller inputs.
-              className="h-full w-full min-w-0 rounded-2xl border-none bg-transparent pl-11 pr-10 text-base text-slate-800 outline-none placeholder:text-slate-400 [&::-webkit-search-cancel-button]:hidden"
             />
             {value && (
               <button
                 type="button"
                 aria-label="Xóa nội dung tìm kiếm"
                 onClick={() => { onChange(''); inputRef.current?.focus(); }}
-                className="absolute right-2 flex h-7 w-7 items-center justify-center rounded-full border-none bg-slate-300/70 text-white active:bg-slate-400"
+                className="study-header__search-clear"
               >
                 <X size={15} strokeWidth={3} />
               </button>
@@ -117,7 +117,7 @@ function MobileSearchPanel({ value, onChange, onSubmit, onClose }: {
           <button
             type="button"
             onClick={onClose}
-            className="shrink-0 border-none bg-transparent px-1 text-[15px] font-semibold text-[#00236F]"
+            className="study-search-sheet__action"
           >
             Hủy
           </button>
@@ -128,22 +128,22 @@ function MobileSearchPanel({ value, onChange, onSubmit, onClose }: {
             <button
               type="button"
               onClick={() => onSubmit(query)}
-              className="flex w-full items-center gap-3 rounded-xl border-none bg-[#00236F]/5 px-3 py-3 text-left active:bg-[#00236F]/10"
+              className="study-search-sheet__suggestion"
             >
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#00236F] text-white">
-                <Search size={17} />
+              <span className="study-search-sheet__suggestion-icon">
+                <Search size={17} aria-hidden="true" />
               </span>
-              <span className="min-w-0 text-sm text-slate-700">
-                Tìm nhóm có tên “<strong className="break-all font-semibold text-[#00236F]">{query}</strong>”
+              <span className="min-w-0 text-sm">
+                Tìm nhóm có tên “<strong className="wrap-anywhere font-semibold">{query}</strong>”
               </span>
             </button>
           ) : (
-            <div className="flex items-center justify-between gap-3 px-1">
-              <p className="m-0 text-[13px] text-slate-500">Nhập tên nhóm, ví dụ: IELTS, Giải tích…</p>
+            <div className="study-search-sheet__hint">
+              <p className="study-search-sheet__hint-text">Nhập tên nhóm, ví dụ: IELTS, Giải tích…</p>
               <button
                 type="button"
                 onClick={() => onSubmit('')}
-                className="shrink-0 border-none bg-transparent text-[13px] font-semibold text-[#00236F]"
+                className="study-search-sheet__action"
               >
                 Xem tất cả
               </button>
@@ -240,7 +240,7 @@ export function Header() {
     return (
       <>
         <header className="study-header">
-          <div className="study-header__mobile">{logo}{workspaceSwitcher}{frameShortcut}</div>
+          <div className="study-header__mobile">{logo}{workspaceSwitcher}{frameShortcut}<ThemeToggle /></div>
           {signOutAlert}
         </header>
 
@@ -249,7 +249,7 @@ export function Header() {
             in red, away from the thumb's most-used middle slots. */}
         <nav
           aria-label="Điều hướng chính"
-          className="fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom))] z-50 flex h-15 items-stretch gap-1 rounded-2xl border border-slate-200 bg-white/95 p-1 shadow-[0_8px_30px_rgba(15,23,42,0.18)] backdrop-blur"
+          className="study-header__island fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom))] z-50 flex h-15 items-stretch gap-1 rounded-2xl border p-1"
         >
           <NavLink
             to="/groups"
@@ -304,7 +304,7 @@ export function Header() {
               >
                 <BottomTab icon={<LogIn size={21} strokeWidth={2.2} />} label="Đăng nhập" />
               </NavLink>
-              <NavLink to="/register" aria-label="Đăng ký" className={`${TAB_CLASSES} bg-[#00236F] text-white`}>
+              <NavLink to="/register" aria-label="Đăng ký" className={`${TAB_CLASSES} study-header-tab-active`}>
                 <BottomTab icon={<UserPlus size={21} strokeWidth={2.2} />} label="Đăng ký" />
               </NavLink>
             </>
@@ -363,6 +363,7 @@ export function Header() {
         {isLoggedIn ? (
           <nav aria-label="Tài khoản và thông báo" className="study-header__account">
             <NotificationBell />
+            <ThemeToggle />
             {frameShortcut}
             <NavLink to="/settings" aria-label="Trang cài đặt" title="Cài đặt tài khoản" className="study-header__profile">
               {avatar(32)}
@@ -375,6 +376,7 @@ export function Header() {
           </nav>
         ) : (
           <nav aria-label="Tài khoản" className="study-header__account">
+            <ThemeToggle />
             <NavLink to="/login" className="study-header__login">Đăng nhập</NavLink>
             <NavLink to="/register" className="study-header__register">Đăng ký</NavLink>
           </nav>

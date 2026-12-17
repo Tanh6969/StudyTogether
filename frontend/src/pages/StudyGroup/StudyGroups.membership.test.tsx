@@ -118,12 +118,14 @@ describe('home sorting', () => {
       expect(within(region).getByText(first).compareDocumentPosition(within(region).getByText(second)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const select = screen.getByRole('combobox', { name: 'Sắp xếp nhóm học' });
     order(mine, 'Beta', 'Alpha'); order(discovery, 'Delta', 'Charlie');
-    for (const value of ['oldest', 'members', 'name', 'role']) {
-      fireEvent.change(select, { target: { value } });
+    for (const value of ['Cũ nhất', 'Đông thành viên', 'Tên A–Z', 'Vai trò của tôi']) {
+      fireEvent.click(select);
+      fireEvent.click(screen.getByRole('option', { name: value }));
       order(mine, 'Alpha', 'Beta');
-      if (value !== 'role') order(discovery, 'Charlie', 'Delta');
+      if (value !== 'Vai trò của tôi') order(discovery, 'Charlie', 'Delta');
     }
-    fireEvent.change(select, { target: { value: 'newest' } });
+    fireEvent.click(select);
+    fireEvent.click(screen.getByRole('option', { name: 'Mới nhất' }));
     order(mine, 'Beta', 'Alpha'); order(discovery, 'Delta', 'Charlie');
     expect(within(discovery).queryByText('Alpha')).not.toBeInTheDocument();
   });

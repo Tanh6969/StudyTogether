@@ -2,11 +2,11 @@
   min-inline-size: 0; min-block-size: 3.5rem; flex: none; display: flex; flex-wrap: wrap;
   align-items: center; gap: .45rem .9rem;
   padding: .45rem var(--workspace-gutter, clamp(.75rem, 2.5vw, 1.5rem));
-  border-block-end: 1px solid #e2e8f0; background: #fff;
+  border-block-end: 1px solid light-dark(#e2e8f0, var(--ui-border)); background: light-dark(#fff, var(--ui-surface));
 }
 .workspace-section-bar__title {
   display: flex; min-inline-size: 0; align-items: center; gap: .5rem;
-  flex: 1 1 min(100%, 24rem); color: #0f172a; font-size: .9375rem; font-weight: 700;
+  flex: 1 1 min(100%, 24rem); color: light-dark(#0f172a, var(--ui-text)); font-size: .9375rem; font-weight: 700;
 }
 .workspace-section-bar__actions { display: flex; align-items: center; justify-content: flex-end; margin-inline-start: auto; flex-wrap: wrap; gap: .25rem; min-inline-size: 0; max-inline-size: 100%; }
 .workspace-section-bar .workspace-tabs-strip { min-block-size: 2.5rem; }

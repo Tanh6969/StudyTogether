@@ -8,7 +8,7 @@
   overscroll-behavior: contain;
 }
 .responsive-dialog > * { min-inline-size: 0; flex-shrink: 0; }
-.responsive-dialog:not(.group-settings-dialog):not(.owner-leave-dialog) {
+.responsive-dialog.app-dialog {
   width: min(100%, 34rem) !important;
   padding: clamp(.85rem, 4vw, 1.5rem) !important;
 }
@@ -33,3 +33,27 @@
   .group-settings-tabs button { flex: 1 1 8rem; min-width: 0; }
   .group-settings-panel { overflow: visible !important; }
 }
+.app-dialog-backdrop { position: fixed; inset: 0; z-index: var(--ui-dialog-z, 1000); display: grid; place-items: center; background: var(--ui-overlay, #0f172a99); backdrop-filter: blur(4px); }
+.app-dialog { padding: clamp(.85rem, 4vw, 1.5rem); width: min(100%, 34rem); display: flex; flex-direction: column; gap: 1rem; overflow: auto; border: 1px solid var(--ui-border, #e2e8f0); border-radius: 1rem; background: var(--ui-surface, #fff); color: var(--ui-text, #0f172a); box-shadow: var(--ui-shadow, 0 20px 25px #0002); }
+.app-dialog:focus { outline: 0; }
+.app-dialog-header { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; }
+.app-dialog-header h2 { margin: 0; font-size: 1.15rem; }
+.app-dialog-close { display: grid; place-items: center; margin-inline-start: auto; min-width: 2.5rem; min-height: 2.5rem; border-radius: .6rem; border: 0; background: transparent; color: var(--ui-muted, #475569); cursor: pointer; }
+.app-dialog-close:hover { background: var(--ui-raised, #f1f5f9); }
+.app-dialog-form { display: grid; gap: 1rem; }
+.app-dialog-form p { margin: 0; color: var(--ui-muted, #475569); }
+.app-dialog-form input, .app-dialog-actions button { padding: .65rem .85rem; border: 1px solid var(--ui-border, #e2e8f0); color: var(--ui-text, #0f172a); background: var(--ui-raised, #f8fafc); border-radius: .6rem; }
+.app-dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .6rem; }
+.app-dialog-actions button[type=submit] { background: var(--ui-accent, #1d4ed8); color: var(--ui-accent-text, white); }
+.app-dialog-actions button:disabled { opacity: .55; }
+
+.dialog-surface { background: var(--dialog-surface, var(--ui-surface, #fff)); color: var(--dialog-text, var(--ui-text, #0f172a)); border-color: var(--dialog-border, var(--ui-border, #e2e8f0)); box-shadow: var(--ui-shadow, 0 20px 25px #0002); }
+.dialog-surface:focus { outline: none; }
+.dialog-surface[data-dialog-tone="room"] { --dialog-surface: var(--ui-room-surface, #1e293b); --dialog-text: var(--ui-room-text, #f8fafc); --dialog-border: var(--ui-room-border, #475569); }
+.dialog-surface.room-workspace-delete-dialog { width: min(100%, 28rem) !important; overflow: auto; }
+.dialog-surface.room-moderator-dialog { width: min(100%, 24rem) !important; overflow: auto; }
+.dialog-surface.room-moderator-dialog button { flex-wrap: wrap; }
+.dialog-surface.whiteboard-permissions-dialog { width: min(100%, 30rem) !important; overflow: auto; }
+.dialog-surface :is(button, a, input, select, textarea):focus-visible { outline: 2px solid var(--ui-focus, #3776c3); outline-offset: 2px; }
+.dialog-surface input::placeholder { color: var(--ui-muted); opacity: 1; }
+.app-dialog-actions button[type=submit]:disabled { color: var(--ui-muted); background: var(--ui-raised); opacity: 1; }

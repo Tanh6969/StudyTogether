@@ -79,7 +79,7 @@ export function WorkspaceTabs({ title, titleIcon, tabs, activeId, onSelect, acti
         {titleIcon}
         <div style={{flex: 1, minWidth: 0}}>{title}</div>
       </div>
-      {tabs.length > 0 && <span aria-hidden="true" style={{width: 1, height: 20, background: '#E2E8F0', flexShrink: 0}} />}
+      {tabs.length > 0 && <span aria-hidden="true" style={{width: 1, height: 20, background: 'light-dark(#E2E8F0, var(--ui-raised))', flexShrink: 0}} />}
 
       {tabs.length > 0 && <div
         ref={stripRef}
@@ -96,7 +96,7 @@ export function WorkspaceTabs({ title, titleIcon, tabs, activeId, onSelect, acti
         {loading ? (
           [0, 1, 2].map(i => <div key={i} className="skeleton-pulse" style={{alignSelf: 'center', width: 88, height: 26, borderRadius: 6, flexShrink: 0}} />)
         ) : tabs.length === 0 ? (
-          <span style={{alignSelf: 'center', color: '#94A3B8', fontSize: 13, whiteSpace: 'nowrap'}}>{emptyLabel}</span>
+          <span style={{alignSelf: 'center', color: 'light-dark(#94A3B8, var(--ui-subtle))', fontSize: 13, whiteSpace: 'nowrap'}}>{emptyLabel}</span>
         ) : (
           tabs.map((tab, index) => {
             const selected = tab.id === activeId;
@@ -114,8 +114,8 @@ export function WorkspaceTabs({ title, titleIcon, tabs, activeId, onSelect, acti
                 style={{
                   position: 'relative', flexShrink: 0, maxWidth: 220, display: 'flex', alignItems: 'center', gap: 6,
                   padding: '0 12px', border: 'none', background: 'transparent', cursor: 'pointer', fontSize: 14,
-                  fontWeight: selected ? 600 : 500, color: selected ? '#00236F' : '#64748B',
-                  boxShadow: selected ? 'inset 0 -2px 0 #00236F' : 'none',
+                  fontWeight: selected ? 600 : 500, color: selected ? 'var(--ui-accent-ink)' : 'var(--ui-muted)',
+                  boxShadow: selected ? 'inset 0 -2px 0 var(--ui-accent-ink)' : 'none',
                 }}
               >
                 {tab.icon}
@@ -150,7 +150,7 @@ export function HeaderIconButton({ label, onClick, children, active, disabled }:
       onClick={onClick}
       disabled={disabled}
       className="workspace-icon-button"
-      style={{minWidth: '2.5rem', minHeight: '2.5rem', display: 'grid', placeItems: 'center', border: 'none', borderRadius: 8, background: active ? '#E2E8F0' : 'transparent', color: '#475569', cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.5 : 1}}
+      style={{minWidth: '2.5rem', minHeight: '2.5rem', display: 'grid', placeItems: 'center', border: 'none', borderRadius: 8, background: active ? 'var(--ui-accent-soft)' : 'transparent', color: 'light-dark(#475569, var(--ui-muted))', cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.5 : 1}}
     >
       {children}
     </button>

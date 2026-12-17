@@ -1,4 +1,6 @@
-import { Award, Bell, Camera, CheckCircle2, Eye, EyeOff, Lock, ShieldCheck, UserRound } from 'lucide-react';
+import { useTheme, type AppearancePreference } from '../lib/theme';
+import { StudySelect } from '../components/ui/StudySelect';
+import { Award, Bell, Camera, CheckCircle2, Eye, EyeOff, Lock, ShieldCheck, SunMoon, UserRound } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
@@ -23,6 +25,7 @@ const BIO_MAX = 500;
  *  Phones/tablets: a row of chips that sticks under the top header. */
 const NAV_ITEMS: { id: string; label: string; icon: LucideIcon }[] = [
   { id: 'profile', label: 'Hồ sơ', icon: UserRound },
+  { id: 'appearance', label: 'Giao diện', icon: SunMoon },
   { id: 'notifications', label: 'Thông báo', icon: Bell },
   { id: 'rewards', label: 'Phần thưởng', icon: Award },
   { id: 'security', label: 'Bảo mật', icon: ShieldCheck },
@@ -42,8 +45,8 @@ function getPwStrength(pw: string): number {
   if (pw.length < 14) return 2;
   return 3;
 }
-const STRENGTH_BAR = ['bg-red-500', 'bg-amber-500', 'bg-blue-500', 'bg-green-700'];
-const STRENGTH_TEXT = ['text-red-500', 'text-amber-600', 'text-blue-600', 'text-green-700'];
+const STRENGTH_BAR = ['bg-[var(--ui-danger)]', 'bg-[var(--ui-warning)]', 'bg-[var(--ui-accent-ink)]', 'bg-[var(--ui-success)]'];
+const STRENGTH_TEXT = ['text-[var(--ui-danger)]', 'text-[var(--ui-warning)]', 'text-[var(--ui-accent-ink)]', 'text-[var(--ui-success)]'];
 const STRENGTH_LABELS = ['Quá ngắn', 'Yếu', 'Trung bình', 'Mạnh'];
 
 /** Password input with a show/hide eye button inside it. */
@@ -58,7 +61,7 @@ function PasswordField({ label, value, onChange, placeholder, autoComplete, inva
   children?: React.ReactNode;
 }) {
   const [visible, setVisible] = useState(false);
-  const stateBorder = invalid ? 'border-red-500!' : valid ? 'border-green-700!' : '';
+  const stateBorder = invalid ? 'border-[var(--ui-danger)]!' : valid ? 'border-[var(--ui-success)]!' : '';
   return (
     <label className={SETTINGS_LABEL}>
       {label}
@@ -77,7 +80,7 @@ function PasswordField({ label, value, onChange, placeholder, autoComplete, inva
           onClick={() => setVisible((v) => !v)}
           tabIndex={-1}
           aria-label={visible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-          className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center border-none bg-transparent p-0 text-slate-400 hover:text-[#00236F]"
+          className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center border-none bg-transparent p-0 text-[var(--ui-muted)] hover:text-[var(--ui-accent-ink)]"
         >
           {visible ? <EyeOff size={17} /> : <Eye size={17} />}
         </button>
@@ -88,6 +91,7 @@ function PasswordField({ label, value, onChange, placeholder, autoComplete, inva
 }
 
 export function AccountSettingsPage() {
+  const { preference, setPreference } = useTheme();
   const { currentUser, user } = useAuth();
   const { profile, refreshProfile } = useAuthContext();
   const { hash, key: locationKey } = useLocation();
@@ -244,12 +248,12 @@ export function AccountSettingsPage() {
   const displayName = name.trim() || savedName || 'Người dùng';
 
   return (
-    <main className="min-h-[calc(100vh-56px)] bg-slate-50 sm:min-h-[calc(100vh-64px)]">
+    <main className="min-h-[calc(100vh-56px)] bg-[var(--ui-canvas)] sm:min-h-[calc(100vh-64px)]">
       <div className="mx-auto w-full max-w-[1120px] px-4 pb-10 pt-5 sm:px-6 sm:pt-8 lg:px-8">
         {/* Page title */}
         <div className="mb-4 sm:mb-6">
-          <h1 className="m-0 text-xl font-semibold leading-8 text-[#0B1C30] sm:text-[26px] sm:leading-9">Cài đặt tài khoản</h1>
-          <p className="m-0 mt-0.5 text-[13px] text-[#444651] sm:text-sm">Quản lý hồ sơ, thông báo, phần thưởng và bảo mật.</p>
+          <h1 className="m-0 text-xl font-semibold leading-8 text-[var(--ui-text)] sm:text-[26px] sm:leading-9">Cài đặt tài khoản</h1>
+          <p className="m-0 mt-0.5 text-[13px] text-[var(--ui-muted)] sm:text-sm">Quản lý hồ sơ, thông báo, phần thưởng và bảo mật.</p>
         </div>
 
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-4 sm:gap-5 lg:grid-cols-[264px_minmax(0,1fr)] lg:gap-8">
@@ -258,7 +262,7 @@ export function AccountSettingsPage() {
               single-column grid, so the chip nav can stick to the top of the page. */}
           <aside className="contents lg:sticky lg:top-24 lg:flex lg:flex-col lg:gap-4">
             {/* Profile summary */}
-            <div className="flex items-center gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] lg:flex-col lg:gap-3 lg:p-6 lg:text-center">
+            <div className="flex items-center gap-4 rounded-xl border border-[var(--ui-border)] bg-[var(--ui-surface)] p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] lg:flex-col lg:gap-3 lg:p-6 lg:text-center">
               <div className="relative shrink-0">
                 <div className="h-16 w-16 lg:h-24 lg:w-24">
                   <FramedAvatar userId={currentUser.id} size={80} initials={currentUser.initials} color={currentUser.color}
@@ -271,28 +275,28 @@ export function AccountSettingsPage() {
                   title="Thay đổi ảnh đại diện"
                   onClick={() => avatarInputRef.current?.click()}
                   disabled={uploadingAvatar}
-                  className="absolute z-10 -bottom-1 -right-1 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border-2 border-white bg-[#00236F] p-0 text-white hover:bg-[#001a52] disabled:cursor-wait disabled:opacity-70"
+                  className="absolute z-10 -bottom-1 -right-1 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border-2 border-[var(--ui-surface)] bg-[var(--ui-accent)] p-0 text-[var(--ui-accent-text)] hover:brightness-110 disabled:cursor-wait disabled:opacity-70"
                 >
                   <Camera size={15} />
                 </button>
               </div>
 
               <div className="min-w-0 flex-1 lg:w-full">
-                <h2 className="m-0 truncate text-base font-semibold text-[#0B1C30] lg:text-lg">{displayName}</h2>
-                <p className="m-0 truncate text-[13px] text-[#444651]">{user?.email || 'Chưa cập nhật'}</p>
-                <span className="mt-1.5 inline-block rounded-full bg-[#EEF3FF] px-2.5 py-0.5 text-[11px] font-semibold text-[#00236F]">Sinh viên</span>
-                {avatarError && <p role="alert" className="m-0 mt-1.5 text-xs text-red-600">{avatarError}</p>}
+                <h2 className="m-0 truncate text-base font-semibold text-[var(--ui-text)] lg:text-lg">{displayName}</h2>
+                <p className="m-0 truncate text-[13px] text-[var(--ui-muted)]">{user?.email || 'Chưa cập nhật'}</p>
+                <span className="mt-1.5 inline-block rounded-full bg-[var(--ui-accent-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--ui-accent-ink)]">Sinh viên</span>
+                {avatarError && <p role="alert" className="m-0 mt-1.5 text-xs text-[var(--ui-danger)]">{avatarError}</p>}
               </div>
 
               {/* Extra details: desktop only (on phones the form right below shows them). */}
-              <dl className="m-0 hidden w-full gap-2.5 border-t border-slate-100 pt-3 text-left text-[13px] lg:grid">
+              <dl className="m-0 hidden w-full gap-2.5 border-t border-[var(--ui-border)] pt-3 text-left text-[13px] lg:grid">
                 <div>
-                  <dt className="font-semibold text-[#0B1C30]">Tổ chức</dt>
-                  <dd className="m-0 truncate text-[#444651]">{profile?.organization || 'Chưa cập nhật'}</dd>
+                  <dt className="font-semibold text-[var(--ui-text)]">Tổ chức</dt>
+                  <dd className="m-0 truncate text-[var(--ui-muted)]">{profile?.organization || 'Chưa cập nhật'}</dd>
                 </div>
                 <div>
-                  <dt className="font-semibold text-[#0B1C30]">Tham gia</dt>
-                  <dd className="m-0 text-[#444651]">{formatJoinDate(user?.created_at)}</dd>
+                  <dt className="font-semibold text-[var(--ui-text)]">Tham gia</dt>
+                  <dd className="m-0 text-[var(--ui-muted)]">{formatJoinDate(user?.created_at)}</dd>
                 </div>
               </dl>
             </div>
@@ -300,7 +304,7 @@ export function AccountSettingsPage() {
             {/* Section nav */}
             <nav
               aria-label="Mục cài đặt"
-              className="min-w-0 py-2 lg:rounded-xl lg:border lg:border-slate-200 lg:bg-white lg:p-2"
+              className="min-w-0 py-2 lg:rounded-xl lg:border lg:border-[var(--ui-border)] lg:bg-[var(--ui-surface)] lg:p-2"
             >
               <ul className="m-0 flex min-w-0 list-none flex-wrap gap-2 p-0 lg:flex-col lg:gap-0.5">
                 {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
@@ -315,10 +319,10 @@ export function AccountSettingsPage() {
                           'flex cursor-pointer items-center gap-2 whitespace-nowrap text-sm font-medium transition',
                           // phones/tablets: pill chips
                           'h-9 rounded-full border px-3.5',
-                          active ? 'border-[#00236F] bg-[#00236F] text-white' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100',
+                          active ? 'border-[var(--ui-accent)] bg-[var(--ui-accent)] text-[var(--ui-accent-text)]' : 'border-[var(--ui-border)] bg-[var(--ui-surface)] text-[var(--ui-muted)] hover:bg-[var(--ui-hover)]',
                           // desktop: plain list rows
                           'lg:h-10 lg:w-full lg:rounded-lg lg:border-transparent lg:px-3',
-                          active ? 'lg:bg-[#EEF3FF] lg:text-[#00236F]' : 'lg:bg-transparent',
+                          active ? 'lg:bg-[var(--ui-accent-soft)] lg:text-[var(--ui-accent-ink)]' : 'lg:bg-transparent',
                         ].join(' ')}
                       >
                         <Icon size={16} aria-hidden />
@@ -350,9 +354,9 @@ export function AccountSettingsPage() {
                       type="email"
                       value={user?.email || ''}
                       readOnly
-                      className={`${SETTINGS_INPUT} cursor-not-allowed bg-slate-100 pr-10 font-normal text-slate-500 focus:border-slate-300 focus:ring-0`}
+                      className={`${SETTINGS_INPUT} cursor-not-allowed bg-[var(--ui-raised)] pr-10 font-normal text-[var(--ui-muted)] focus:border-[var(--ui-border-strong)] focus:ring-0`}
                     />
-                    <Lock size={15} aria-hidden className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                    <Lock size={15} aria-hidden className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--ui-muted)]" />
                   </div>
                 </label>
                 <label className={`${SETTINGS_LABEL} md:col-span-2`}>
@@ -362,7 +366,7 @@ export function AccountSettingsPage() {
                 <label className={`${SETTINGS_LABEL} md:col-span-2`}>
                   <span className="flex items-baseline justify-between">
                     Mô tả
-                    <span className="text-xs font-normal tabular-nums text-slate-400">{bio.length}/{BIO_MAX}</span>
+                    <span className="text-xs font-normal tabular-nums text-[var(--ui-muted)]">{bio.length}/{BIO_MAX}</span>
                   </span>
                   <textarea
                     value={bio}
@@ -375,10 +379,10 @@ export function AccountSettingsPage() {
                 </label>
 
                 {/* Actions: full-width stacked on phones, right-aligned row from 640px. */}
-                <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 md:col-span-2 sm:flex-row sm:items-center sm:justify-end sm:gap-3">
+                <div className="flex flex-col-reverse gap-2 border-t border-[var(--ui-border)] pt-4 md:col-span-2 sm:flex-row sm:items-center sm:justify-end sm:gap-3">
                   <span
                     role="status"
-                    className={`text-center text-[13px] sm:mr-auto sm:text-left ${saveState === 'error' ? 'text-red-600' : 'text-green-700'}`}
+                    className={`text-center text-[13px] sm:mr-auto sm:text-left ${saveState === 'error' ? 'text-[var(--ui-danger)]' : 'text-[var(--ui-success)]'}`}
                   >
                     {saveState === 'saved' && (
                       <span className="inline-flex items-center gap-1.5"><CheckCircle2 size={15} /> Đã lưu thay đổi</span>
@@ -393,6 +397,17 @@ export function AccountSettingsPage() {
                   </button>
                 </div>
               </form>
+            </SettingsSection>
+
+            <SettingsSection id="appearance" icon={SunMoon} title="Giao diện"
+              description="Chọn chế độ sáng, tối hoặc đồng bộ theo thiết bị này.">
+              <StudySelect label="Chế độ hiển thị" value={preference}
+                onChange={(value) => setPreference(value as AppearancePreference)}
+                options={[
+                  { value: 'system', label: 'Theo thiết bị' },
+                  { value: 'light', label: 'Sáng' },
+                  { value: 'dark', label: 'Tối' },
+                ]} />
             </SettingsSection>
 
             <NotificationSettingsSection />
@@ -415,9 +430,9 @@ export function AccountSettingsPage() {
             >
               {pwOpen && (pwSuccess ? (
                 <div role="status" className="flex flex-col items-center gap-2 py-6 text-center">
-                  <CheckCircle2 size={44} className="text-green-700" />
-                  <p className="m-0 text-base font-semibold text-green-700">Đổi mật khẩu thành công!</p>
-                  <p className="m-0 text-sm text-[#444651]">Vui lòng dùng mật khẩu mới trong lần đăng nhập tiếp theo.</p>
+                  <CheckCircle2 size={44} className="text-[var(--ui-success)]" />
+                  <p className="m-0 text-base font-semibold text-[var(--ui-success)]">Đổi mật khẩu thành công!</p>
+                  <p className="m-0 text-sm text-[var(--ui-muted)]">Vui lòng dùng mật khẩu mới trong lần đăng nhập tiếp theo.</p>
                 </div>
               ) : (
                 <form onSubmit={(e) => void handleChangePassword(e)} className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2">
@@ -442,7 +457,7 @@ export function AccountSettingsPage() {
                       <span className="flex flex-col gap-1 font-normal">
                         <span className="flex gap-1">
                           {[0, 1, 2, 3].map((i) => (
-                            <span key={i} className={`h-1 flex-1 rounded-full transition-colors ${i <= pwStrength ? STRENGTH_BAR[pwStrength] : 'bg-slate-200'}`} />
+                            <span key={i} className={`h-1 flex-1 rounded-full transition-colors ${i <= pwStrength ? STRENGTH_BAR[pwStrength] : 'bg-[var(--ui-border)]'}`} />
                           ))}
                         </span>
                         <span className={`text-xs ${STRENGTH_TEXT[pwStrength]}`}>{STRENGTH_LABELS[pwStrength]}</span>
@@ -459,17 +474,17 @@ export function AccountSettingsPage() {
                     invalid={confirmMismatch}
                     valid={confirmMatch}
                   >
-                    {confirmMismatch && <span className="text-xs font-normal text-red-500">Mật khẩu không khớp</span>}
-                    {confirmMatch && <span className="text-xs font-normal text-green-700">✓ Khớp</span>}
+                    {confirmMismatch && <span className="text-xs font-normal text-[var(--ui-danger)]">Mật khẩu không khớp</span>}
+                    {confirmMatch && <span className="text-xs font-normal text-[var(--ui-success)]">✓ Khớp</span>}
                   </PasswordField>
 
                   {pwError && (
-                    <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700 md:col-span-2">
+                    <div role="alert" className="rounded-lg border border-[var(--ui-danger)] bg-[var(--ui-danger-soft)] px-3.5 py-2.5 text-sm text-[var(--ui-danger)] md:col-span-2">
                       {pwError}
                     </div>
                   )}
 
-                  <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 md:col-span-2 sm:flex-row sm:justify-end sm:gap-3">
+                  <div className="flex flex-col-reverse gap-2 border-t border-[var(--ui-border)] pt-4 md:col-span-2 sm:flex-row sm:justify-end sm:gap-3">
                     <button type="button" onClick={togglePwSection} className={SETTINGS_BTN_SECONDARY}>Hủy</button>
                     <button type="submit" disabled={pwSubmitting} className={SETTINGS_BTN_PRIMARY}>
                       {pwSubmitting ? 'Đang xác thực...' : 'Lưu mật khẩu mới'}

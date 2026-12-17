@@ -72,7 +72,7 @@ export function InvitationPreviewPage() {
 
   if (loading || authLoading) {
     return (
-      <div style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748B' }}>
+      <div style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'light-dark(#64748B, var(--ui-subtle))' }}>
         <Loader2 className="animate-spin" size={20} style={{ marginRight: 8 }} /> Đang tải lời mời...
       </div>
     );
@@ -81,8 +81,8 @@ export function InvitationPreviewPage() {
   if (loadError || !preview) {
     return (
       <div style={{ minHeight: '60vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12 }}>
-        <div style={{ color: '#B91C1C', fontSize: 15 }}>{loadError ?? 'Lời mời không tồn tại hoặc đã hết hạn.'}</div>
-        <Link to="/groups" style={{ color: '#00236F', fontSize: 14, fontWeight: 600 }}>Về danh sách nhóm học</Link>
+        <div style={{ color: 'light-dark(#B91C1C, var(--ui-danger))', fontSize: 15 }}>{loadError ?? 'Lời mời không tồn tại hoặc đã hết hạn.'}</div>
+        <Link to="/groups" style={{ color: 'light-dark(#00236F, var(--ui-accent-ink))', fontSize: 14, fontWeight: 600 }}>Về danh sách nhóm học</Link>
       </div>
     );
   }
@@ -90,30 +90,30 @@ export function InvitationPreviewPage() {
   if (declined) {
     return (
       <div style={{ minHeight: '60vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12 }}>
-        <div style={{ color: '#0F172A', fontSize: 15 }}>Bạn đã từ chối lời mời này.</div>
-        <Link to="/groups" style={{ color: '#00236F', fontSize: 14, fontWeight: 600 }}>Về danh sách nhóm học</Link>
+        <div style={{ color: 'light-dark(#0F172A, var(--ui-text))', fontSize: 15 }}>Bạn đã từ chối lời mời này.</div>
+        <Link to="/groups" style={{ color: 'light-dark(#00236F, var(--ui-accent-ink))', fontSize: 14, fontWeight: 600 }}>Về danh sách nhóm học</Link>
       </div>
     );
   }
 
   return (
     <div style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div style={{ width: 420, background: 'white', borderRadius: 16, padding: 32, boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)', display: 'flex', flexDirection: 'column', gap: 16, alignItems: 'center', textAlign: 'center' }}>
+      <div style={{ width: 420, background: 'light-dark(white, var(--ui-surface))', borderRadius: 16, padding: 32, boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)', display: 'flex', flexDirection: 'column', gap: 16, alignItems: 'center', textAlign: 'center' }}>
         {preview.method === 'email' ? <Mail size={32} color="#00236F" /> : <Ticket size={32} color="#00236F" />}
-        <div style={{ color: '#64748B', fontSize: 13 }}>{preview.inviter_name} đã mời bạn tham gia</div>
-        <div style={{ color: '#0F172A', fontSize: 20, fontWeight: 700 }}>{preview.target.name}</div>
-        <div style={{ color: '#94A3B8', fontSize: 13 }}>{TARGET_TYPE_LABEL[preview.target.type]}</div>
+        <div style={{ color: 'light-dark(#64748B, var(--ui-subtle))', fontSize: 13 }}>{preview.inviter_name} đã mời bạn tham gia</div>
+        <div style={{ color: 'light-dark(#0F172A, var(--ui-text))', fontSize: 20, fontWeight: 700 }}>{preview.target.name}</div>
+        <div style={{ color: 'light-dark(#94A3B8, var(--ui-subtle))', fontSize: 13 }}>{TARGET_TYPE_LABEL[preview.target.type]}</div>
         {preview.target.type !== 'group' && (
-          <div style={{ color: '#94A3B8', fontSize: 12 }}>Thuộc nhóm: {preview.target.group_name}</div>
+          <div style={{ color: 'light-dark(#94A3B8, var(--ui-subtle))', fontSize: 12 }}>Thuộc nhóm: {preview.target.group_name}</div>
         )}
         {preview.expires_at && (
-          <div style={{ color: '#94A3B8', fontSize: 12 }}>
+          <div style={{ color: 'light-dark(#94A3B8, var(--ui-subtle))', fontSize: 12 }}>
             Hết hạn lúc {new Date(preview.expires_at).toLocaleString()}
           </div>
         )}
 
         {actionError && (
-          <div style={{ width: '100%', background: '#FEF2F2', border: '1px solid #FECACA', borderRadius: 8, padding: 12, color: '#B91C1C', fontSize: 13, boxSizing: 'border-box' }}>
+          <div style={{ width: '100%', background: 'light-dark(#FEF2F2, var(--ui-danger-soft))', border: '1px solid light-dark(#FECACA, var(--ui-danger))', borderRadius: 8, padding: 12, color: 'light-dark(#B91C1C, var(--ui-danger))', fontSize: 13, boxSizing: 'border-box' }}>
             {actionError}
           </div>
         )}
@@ -121,7 +121,7 @@ export function InvitationPreviewPage() {
         {!isLoggedIn ? (
           <button
             onClick={() => navigate('/login')}
-            style={{ width: '100%', padding: '12px', background: '#00236F', color: 'white', border: 'none', borderRadius: 8, fontWeight: 600, cursor: 'pointer' }}
+            style={{ width: '100%', padding: '12px', background: 'var(--ui-accent)', color: 'var(--ui-accent-text)', border: 'none', borderRadius: 8, fontWeight: 600, cursor: 'pointer' }}
           >
             Đăng nhập để tham gia
           </button>
@@ -131,7 +131,7 @@ export function InvitationPreviewPage() {
               <button
                 onClick={handleDecline}
                 disabled={declining || accepting}
-                style={{ flex: 1, padding: '12px', background: 'white', color: '#64748B', border: '1px solid #E2E8F0', borderRadius: 8, fontWeight: 600, cursor: declining ? 'not-allowed' : 'pointer' }}
+                style={{ flex: 1, padding: '12px', background: 'light-dark(white, var(--ui-surface))', color: 'light-dark(#64748B, var(--ui-subtle))', border: '1px solid light-dark(#E2E8F0, var(--ui-border))', borderRadius: 8, fontWeight: 600, cursor: declining ? 'not-allowed' : 'pointer' }}
               >
                 {declining ? 'Đang từ chối...' : 'Từ chối'}
               </button>
@@ -139,7 +139,7 @@ export function InvitationPreviewPage() {
             <button
               onClick={handleAccept}
               disabled={accepting || declining}
-              style={{ flex: 1, padding: '12px', background: accepting ? '#94A3B8' : '#00236F', color: 'white', border: 'none', borderRadius: 8, fontWeight: 600, cursor: accepting ? 'not-allowed' : 'pointer' }}
+              style={{ flex: 1, padding: '12px', background: (accepting) ? 'var(--ui-raised)' : 'var(--ui-accent)', color: (accepting) ? 'var(--ui-muted)' : 'var(--ui-accent-text)', border: 'none', borderRadius: 8, fontWeight: 600, cursor: accepting ? 'not-allowed' : 'pointer' }}
             >
               {accepting ? 'Đang tham gia...' : 'Tham gia'}
             </button>

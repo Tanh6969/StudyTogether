@@ -1,98 +1,72 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { X } from 'lucide-react';
 import { getMessageAttachmentUrl } from '../../lib/attachment.api';
+import './chatOverlays.css';
 
-interface MessageAttachmentImageProps {
-  messageId: string;
-  initialUrl?: string | null;
-}
+interface Props { messageId: string; initialUrl?: string | null }
 
-/** Renders a persisted message's image attachment as a contained thumbnail, opening a
- * simple full-screen lightbox on click. Shared by Channel chat (StudyGroupDetail.tsx) and
- * Study Room chat (StudyRoom.tsx) -- both call the same `GET /messages/{id}/attachment-url`
- * endpoint, which re-runs the same `can_access_conversation` authorization as every other
- * message read, so a caller who cannot access the message never gets a usable image URL.
- *
- * The signed URL is fetched fresh per mount (not stored durably) -- attachment metadata
- * (attachment_path) is the persisted, durable part of a Message; the signed URL itself is
- * short-lived by design (settings.attachment_download_url_expires_in) and must never be
- * cached as if it were permanent. */
-export function MessageAttachmentImage({ messageId, initialUrl }: MessageAttachmentImageProps) {
+/** Image URLs stay ephemeral and are requested via the authorized message endpoint. */
+export function MessageAttachmentImage({ messageId, initialUrl }: Props) {
   const [url, setUrl] = useState<string | null>(initialUrl || null);
   const [failed, setFailed] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
+  const openButton = useRef<HTMLButtonElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const close = useCallback(() => { setIsOpen(false); openButton.current?.focus({ preventScroll: true }); }, []);
 
   useEffect(() => {
-    if (initialUrl) {
-      setUrl(initialUrl);
-      return;
-    }
-    
-    let cancelled = false;
-    setUrl(null);
     setFailed(false);
-    getMessageAttachmentUrl(messageId)
-      .then((res) => {
-        if (!cancelled) setUrl(res.url);
-      })
-      .catch(() => {
-        if (!cancelled) setFailed(true);
-      });
-    return () => {
-      cancelled = true;
-    };
+    setIsOpen(false);
+    if (initialUrl) { setUrl(initialUrl); return; }
+    let current = true;
+    setUrl(null);
+    getMessageAttachmentUrl(messageId).then(
+      (result) => { if (current) setUrl(result.url); },
+      () => { if (current) setFailed(true); },
+    );
+    return () => { current = false; };
   }, [messageId, initialUrl]);
 
-  if (failed) {
-    return <div style={{ fontSize: 12.5, color: '#94A3B8', fontStyle: 'italic' }}>Không thể tải ảnh.</div>;
-  }
+  useEffect(() => {
+    if (!isOpen || failed || !url) return;
+    closeButton.current?.focus({ preventScroll: true });
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(); }
+      else if (event.key === 'Tab') { event.preventDefault(); closeButton.current?.focus(); }
+    };
+    document.addEventListener('keydown', onKey, true);
+    return () => {
+      document.removeEventListener('keydown', onKey, true);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [isOpen, failed, url, close]);
 
-  if (!url) {
-    return (
-      <div
-        aria-label="Đang tải ảnh"
-        style={{ width: 160, height: 120, borderRadius: 10, background: 'rgba(148, 163, 184, 0.25)' }}
-      />
-    );
-  }
+  if (failed) return <p className="chat-attachment__status">Không thể tải ảnh.</p>;
+
+  if (!url) return <div className="chat-attachment__placeholder" role="status" aria-label="Đang tải ảnh" />;
 
   return (
     <>
-      <img
-        src={url}
-        alt="Hình ảnh đính kèm"
-        onClick={() => setIsOpen(true)}
-        style={{
-          maxWidth: 280,
-          maxHeight: 280,
-          borderRadius: 10,
-          cursor: 'zoom-in',
-          display: 'block',
-          objectFit: 'contain',
-        }}
-      />
-      {isOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          onClick={() => setIsOpen(false)}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(15, 23, 42, 0.85)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 2000,
-            cursor: 'zoom-out',
-            padding: 24,
-          }}
-        >
-          <img
-            src={url}
-            alt="Hình ảnh đính kèm"
-            style={{ maxWidth: '90vw', maxHeight: '90vh', borderRadius: 8, objectFit: 'contain' }}
-          />
-        </div>
+      <button ref={openButton} type="button" className="chat-attachment__thumbnail" aria-label="Mở hình ảnh đính kèm"
+        aria-haspopup="dialog" onClick={() => setIsOpen(true)}>
+        <img src={url} alt="Hình ảnh đính kèm" onError={() => { setFailed(true); setIsOpen(false); }} />
+      </button>
+      {isOpen && createPortal(
+        <div className="chat-lightbox" role="dialog" aria-modal="true" aria-label="Hình ảnh đính kèm"
+          onClick={(event) => { if (event.target === event.currentTarget) close(); }}>
+          <figure className="chat-lightbox__figure">
+            <div className="chat-lightbox__header">
+              <span>Hình ảnh đính kèm</span>
+              <button ref={closeButton} type="button" className="chat-overlay-icon" onClick={close} aria-label="Đóng ảnh">
+                <X aria-hidden="true" size={20} />
+              </button>
+            </div>
+            <img src={url} alt="Hình ảnh đính kèm" />
+          </figure>
+        </div>, document.body
       )}
     </>
   );

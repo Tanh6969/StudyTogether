@@ -2,7 +2,7 @@ import { FramedAvatar } from '../ui/FramedAvatar';
 import { getAvatarColor, getAvatarInitials } from '../../utils/avatarUtils';
 import '../ui/responsive-dialog.css';
 import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { DialogSurface } from '../ui/Modal';
 import {
   Check,
   Globe,
@@ -84,15 +84,6 @@ export function GroupSettingsModal({
     setBackgroundError(null);
   }, [isOpen, group]);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !saving && !backgroundBusy && pendingMemberId === null) onClose();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, saving, backgroundBusy, pendingMemberId, onClose]);
-
   if (!isOpen) return null;
 
   const activeMembers = members.filter((member) => member.status === 'active');
@@ -162,8 +153,8 @@ export function GroupSettingsModal({
     padding: '11px 14px',
     borderRadius: 8,
     border: `1px solid ${active ? '#4F46E5' : '#E2E8F0'}`,
-    background: active ? '#EEF2FF' : 'white',
-    color: active ? '#4338CA' : '#64748B',
+    background: active ?'light-dark(#EEF2FF, var(--ui-accent-soft))' : 'light-dark(white, var(--ui-surface))',
+    color: active ?'#4338CA' : 'light-dark(#64748B, var(--ui-subtle))',
     fontWeight: 600,
     fontSize: 13,
     cursor: saving || !isOwner ? 'not-allowed' : 'pointer',
@@ -171,44 +162,13 @@ export function GroupSettingsModal({
 
   const sectionTitle = (title: string, subtitle: string) => (
     <div style={{ marginBottom: 24 }}>
-      <h3 style={{ margin: 0, color: '#0F172A', fontSize: 20, fontWeight: 700 }}>{title}</h3>
-      <p style={{ margin: '7px 0 0', color: '#64748B', fontSize: 13, lineHeight: 1.55 }}>{subtitle}</p>
+      <h3 style={{ margin: 0, color: 'light-dark(#0F172A, var(--ui-text))', fontSize: 20, fontWeight: 700 }}>{title}</h3>
+      <p style={{ margin: '7px 0 0', color: 'light-dark(#64748B, var(--ui-subtle))', fontSize: 13, lineHeight: 1.55 }}>{subtitle}</p>
     </div>
   );
 
-  return createPortal(
-    <div
-      role="presentation" className="responsive-dialog-backdrop"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !busy) onClose();
-      }}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 1000,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: 20,
-        background: 'rgba(15, 23, 42, 0.68)',
-        backdropFilter: 'blur(4px)',
-      }}
-    >
-      <section
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="group-settings-title" className="responsive-dialog group-settings-dialog"
-        style={{
-          width: 'min(960px, 96vw)',
-          height: 'min(700px, 92vh)',
-          display: 'flex',
-          overflow: 'hidden',
-          background: 'white',
-          borderRadius: 14,
-          boxShadow: '0 24px 70px rgba(2, 6, 23, 0.35)',
-        }}
-      >
-        <nav
+  return (
+    <DialogSurface onClose={onClose} dismissible={!busy} labelledBy="group-settings-title" className="group-settings-dialog" style={{ width: 'min(960px, 96vw)', height: 'min(700px, 92vh)', display: 'flex', overflow: 'hidden', borderRadius: 14 }}>        <nav
           className="group-settings-nav" aria-label="Danh mục cài đặt nhóm"
           style={{
             width: 232,
@@ -216,13 +176,13 @@ export function GroupSettingsModal({
             display: 'flex',
             flexDirection: 'column',
             padding: '24px 14px',
-            background: '#F8FAFC',
-            borderRight: '1px solid #E2E8F0',
+            background: 'light-dark(#F8FAFC, var(--ui-canvas))',
+            borderRight: '1px solid light-dark(#E2E8F0, var(--ui-border))',
           }}
         >
           <div style={{ padding: '0 10px 24px' }}>
-            <div style={{ color: '#64748B', fontSize: 10, fontWeight: 800, letterSpacing: 1.1 }}>CÀI ĐẶT NHÓM</div>
-            <div style={{ marginTop: 7, color: '#0F172A', fontSize: 16, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{group.name}</div>
+            <div style={{ color: 'light-dark(#64748B, var(--ui-subtle))', fontSize: 10, fontWeight: 800, letterSpacing: 1.1 }}>CÀI ĐẶT NHÓM</div>
+            <div style={{ marginTop: 7, color: 'light-dark(#0F172A, var(--ui-text))', fontSize: 16, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{group.name}</div>
           </div>
           <div role="tablist" className="group-settings-tabs" style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
             {TABS.map(({ id, label, icon: Icon }) => {
@@ -243,8 +203,8 @@ export function GroupSettingsModal({
                     padding: '11px 12px',
                     border: 0,
                     borderRadius: 8,
-                    background: selected ? '#E0E7FF' : 'transparent',
-                    color: selected ? '#3730A3' : '#475569',
+                    background: selected ?'light-dark(#E0E7FF, var(--ui-violet-soft))' : 'transparent',
+                    color: selected ?'light-dark(#3730A3, var(--ui-violet))' : 'light-dark(#475569, var(--ui-muted))',
                     fontSize: 13,
                     fontWeight: selected ? 700 : 550,
                     textAlign: 'left',
@@ -256,18 +216,18 @@ export function GroupSettingsModal({
               );
             })}
           </div>
-          <div className="group-settings-nav-foot" style={{ marginTop: 'auto', padding: '14px 10px 0', color: '#94A3B8', fontSize: 11, lineHeight: 1.5 }}>
+          <div className="group-settings-nav-foot" style={{ marginTop: 'auto', padding: '14px 10px 0', color: 'light-dark(#94A3B8, var(--ui-subtle))', fontSize: 11, lineHeight: 1.5 }}>
             Quyền truy cập được áp dụng theo vai trò của từng thành viên.
           </div>
         </nav>
 
         <div className="group-settings-main" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-          <header className="group-settings-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, padding: '20px 28px', borderBottom: '1px solid #E2E8F0' }}>
+          <header className="group-settings-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, padding: '20px 28px', borderBottom: '1px solid light-dark(#E2E8F0, var(--ui-border))' }}>
             <div>
-              <h2 id="group-settings-title" style={{ margin: 0, color: '#0F172A', fontSize: 18, fontWeight: 700 }}>Cài đặt nhóm học</h2>
-              <div style={{ marginTop: 4, color: '#64748B', fontSize: 12 }}>{TABS.find((tab) => tab.id === activeTab)?.label}</div>
+              <h2 id="group-settings-title" style={{ margin: 0, color: 'light-dark(#0F172A, var(--ui-text))', fontSize: 18, fontWeight: 700 }}>Cài đặt nhóm học</h2>
+              <div style={{ marginTop: 4, color: 'light-dark(#64748B, var(--ui-subtle))', fontSize: 12 }}>{TABS.find((tab) => tab.id === activeTab)?.label}</div>
             </div>
-            <button type="button" onClick={onClose} disabled={busy} aria-label="Đóng cài đặt" style={{ display: 'flex', padding: 8, border: 0, borderRadius: 7, background: 'transparent', color: '#64748B', cursor: busy ? 'not-allowed' : 'pointer' }}>
+            <button type="button" onClick={onClose} disabled={busy} aria-label="Đóng cài đặt" style={{ display: 'flex', padding: 8, border: 0, borderRadius: 7, background: 'transparent', color: 'light-dark(#64748B, var(--ui-subtle))', cursor: busy ? 'not-allowed' : 'pointer' }}>
               <X size={20} />
             </button>
           </header>
@@ -282,12 +242,12 @@ export function GroupSettingsModal({
               <div style={{ maxWidth: 640 }}>
                 {sectionTitle('Tổng quan nhóm', 'Quản lý thông tin cơ bản và khả năng tìm thấy nhóm của bạn.')}
                 {!isOwner && (
-                  <div style={{ marginBottom: 18, padding: '11px 13px', borderRadius: 8, background: '#F8FAFC', color: '#64748B', fontSize: 12 }}>
+                  <div style={{ marginBottom: 18, padding: '11px 13px', borderRadius: 8, background: 'light-dark(#F8FAFC, var(--ui-canvas))', color: 'light-dark(#64748B, var(--ui-subtle))', fontSize: 12 }}>
                     Chỉ trưởng nhóm mới có thể chỉnh sửa thông tin và chế độ hiển thị.
                   </div>
                 )}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 7, marginBottom: 20 }}>
-                  <label htmlFor="group-settings-name" style={{ color: '#0F172A', fontSize: 13, fontWeight: 650 }}>Tên nhóm *</label>
+                  <label htmlFor="group-settings-name" style={{ color: 'light-dark(#0F172A, var(--ui-text))', fontSize: 13, fontWeight: 650 }}>Tên nhóm *</label>
                   <input
                     id="group-settings-name"
                     type="text"
@@ -295,22 +255,22 @@ export function GroupSettingsModal({
                     onChange={(e) => setName(e.target.value)}
                     disabled={saving || !isOwner}
                     maxLength={100}
-                    style={{ padding: '11px 12px', border: '1px solid #CBD5E1', borderRadius: 8, fontSize: 14, outline: 'none' }}
+                    style={{ padding: '11px 12px', border: '1px solid light-dark(#CBD5E1, var(--ui-border-strong))', borderRadius: 8, fontSize: 14, outline: 'none' }}
                   />
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 7, marginBottom: 22 }}>
-                  <label htmlFor="group-settings-description" style={{ color: '#0F172A', fontSize: 13, fontWeight: 650 }}>Mô tả</label>
+                  <label htmlFor="group-settings-description" style={{ color: 'light-dark(#0F172A, var(--ui-text))', fontSize: 13, fontWeight: 650 }}>Mô tả</label>
                   <textarea
                     id="group-settings-description"
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     disabled={saving || !isOwner}
                     placeholder="Mô tả ngắn về nhóm học (không bắt buộc)"
-                    style={{ padding: '11px 12px', border: '1px solid #CBD5E1', borderRadius: 8, fontSize: 14, outline: 'none', resize: 'vertical', minHeight: 100, fontFamily: 'inherit' }}
+                    style={{ padding: '11px 12px', border: '1px solid light-dark(#CBD5E1, var(--ui-border-strong))', borderRadius: 8, fontSize: 14, outline: 'none', resize: 'vertical', minHeight: 100, fontFamily: 'inherit' }}
                   />
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <div style={{ color: '#0F172A', fontSize: 13, fontWeight: 650 }}>Chế độ hiển thị</div>
+                  <div style={{ color: 'light-dark(#0F172A, var(--ui-text))', fontSize: 13, fontWeight: 650 }}>Chế độ hiển thị</div>
                   <div style={{ display: 'flex', gap: 10 }}>
                     <button type="button" onClick={() => isOwner && !saving && setIsPublic(true)} disabled={saving || !isOwner} style={visibilityButtonStyle(isPublic)}>
                       <Globe size={16} /> Công khai
@@ -319,11 +279,11 @@ export function GroupSettingsModal({
                       <Lock size={16} /> Riêng tư
                     </button>
                   </div>
-                  <div style={{ color: '#94A3B8', fontSize: 12, lineHeight: 1.5 }}>
+                  <div style={{ color: 'light-dark(#94A3B8, var(--ui-subtle))', fontSize: 12, lineHeight: 1.5 }}>
                     {isPublic ? 'Nhóm công khai có thể được tìm thấy và xem thông tin cơ bản.' : 'Nhóm riêng tư không xuất hiện trong danh sách khám phá.'}
                   </div>
                 </div>
-                {error && <div role="alert" style={{ marginTop: 18, color: '#DC2626', fontSize: 13 }}>{error}</div>}
+                {error && <div role="alert" style={{ marginTop: 18, color: 'light-dark(#DC2626, var(--ui-danger))', fontSize: 13 }}>{error}</div>}
                 {success && !error && <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 18, color: '#16A34A', fontSize: 13 }}><Check size={15} /> Đã lưu thay đổi</div>}
               </div>
             )}
@@ -331,7 +291,7 @@ export function GroupSettingsModal({
             {activeTab === 'members' && (
               <div style={{ maxWidth: 700 }}>
                 {sectionTitle('Thành viên & vai trò', 'Chọn những thành viên đáng tin cậy để hỗ trợ điều hành nhóm.')}
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 14, marginBottom: 18, borderRadius: 9, background: '#F5F3FF', color: '#5B21B6', fontSize: 12, lineHeight: 1.55 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 14, marginBottom: 18, borderRadius: 9, background: 'light-dark(#F5F3FF, var(--ui-violet-soft))', color: 'light-dark(#5B21B6, var(--ui-violet))', fontSize: 12, lineHeight: 1.55 }}>
                   <Shield size={18} style={{ flexShrink: 0 }} />
                   <span><b>Điều hành viên</b> có thể mời thành viên, quản lý kênh và phòng học, và thay hình nền. Chỉ trưởng nhóm được thay đổi vai trò hoặc xóa thành viên.</span>
                 </div>
@@ -340,12 +300,12 @@ export function GroupSettingsModal({
                     const isPending = pendingMemberId === member.id;
                     const displayName = getDisplayName(member.user);
                     return (
-                      <div key={member.id} className="group-settings-member" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, padding: '11px 12px', border: '1px solid #E2E8F0', borderRadius: 9 }}>
+                      <div key={member.id} className="group-settings-member" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, padding: '11px 12px', border: '1px solid light-dark(#E2E8F0, var(--ui-border))', borderRadius: 9 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 11, minWidth: 0 }}>
                           <FramedAvatar userId={member.user_id} size={38} initials={getAvatarInitials(displayName)} color={getAvatarColor(displayName)}
                             avatarUrl={member.user.avatar_url} frame={member.user.avatar_frame} />
                           <div style={{ minWidth: 0 }}>
-                            <div style={{ color: '#0F172A', fontSize: 13, fontWeight: 650, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{displayName}</div>
+                            <div style={{ color: 'light-dark(#0F172A, var(--ui-text))', fontSize: 13, fontWeight: 650, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{displayName}</div>
                             <div style={{ marginTop: 3, color: member.role === 'moderator' ? '#6D28D9' : '#64748B', fontSize: 11 }}>
                               {member.role === 'owner' ? 'Trưởng nhóm' : member.role === 'moderator' ? 'Điều hành viên' : 'Thành viên'}
                             </div>
@@ -357,7 +317,7 @@ export function GroupSettingsModal({
                             onClick={() => member.role === 'moderator' ? onDemote(member) : onPromote(member)}
                             disabled={isPending || pendingMemberId !== null}
                             title={member.role === 'moderator' ? 'Hạ xuống thành viên' : 'Cấp quyền điều hành viên'}
-                            style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0, padding: '8px 10px', border: '1px solid #DDD6FE', borderRadius: 7, background: 'white', color: '#6D28D9', fontSize: 12, fontWeight: 650, cursor: pendingMemberId !== null ? 'not-allowed' : 'pointer', opacity: isPending ? 0.6 : 1 }}
+                            style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0, padding: '8px 10px', border: '1px solid light-dark(#DDD6FE, var(--ui-violet))', borderRadius: 7, background: 'light-dark(white, var(--ui-surface))', color: 'light-dark(#6D28D9, var(--ui-violet))', fontSize: 12, fontWeight: 650, cursor: pendingMemberId !== null ? 'not-allowed' : 'pointer', opacity: isPending ? 0.6 : 1 }}
                           >
                             {member.role === 'moderator' ? <ShieldOff size={14} /> : <Shield size={14} />}
                             {isPending ? 'Đang lưu…' : member.role === 'moderator' ? 'Thu hồi quyền' : 'Cấp moderator'}
@@ -366,52 +326,50 @@ export function GroupSettingsModal({
                       </div>
                     );
                   })}
-                  {activeMembers.length === 0 && <div style={{ padding: 20, border: '1px dashed #CBD5E1', borderRadius: 9, color: '#94A3B8', textAlign: 'center', fontSize: 13 }}>Chưa có thành viên trong nhóm.</div>}
+                  {activeMembers.length === 0 && <div style={{ padding: 20, border: '1px dashed light-dark(#CBD5E1, var(--ui-border-strong))', borderRadius: 9, color: 'light-dark(#94A3B8, var(--ui-subtle))', textAlign: 'center', fontSize: 13 }}>Chưa có thành viên trong nhóm.</div>}
                 </div>
-                {!isOwner && <div style={{ marginTop: 14, color: '#94A3B8', fontSize: 12 }}>Chỉ trưởng nhóm mới có thể cấp hoặc thu hồi quyền moderator.</div>}
-                {memberActionError && <div role="alert" style={{ marginTop: 14, color: '#DC2626', fontSize: 13 }}>{memberActionError}</div>}
+                {!isOwner && <div style={{ marginTop: 14, color: 'light-dark(#94A3B8, var(--ui-subtle))', fontSize: 12 }}>Chỉ trưởng nhóm mới có thể cấp hoặc thu hồi quyền moderator.</div>}
+                {memberActionError && <div role="alert" style={{ marginTop: 14, color: 'light-dark(#DC2626, var(--ui-danger))', fontSize: 13 }}>{memberActionError}</div>}
               </div>
             )}
 
             {activeTab === 'appearance' && (
               <div style={{ maxWidth: 640 }}>
                 {sectionTitle('Giao diện nhóm', 'Tùy chỉnh hình nền để nhóm học có dấu ấn riêng.')}
-                <div style={{ marginBottom: 9, color: '#0F172A', fontSize: 13, fontWeight: 650 }}>Hình nền nhóm</div>
-                <div style={{ height: 220, overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #E2E8F0', borderRadius: 10, background: group.background_url ? '#E2E8F0' : '#F1F5F9' }}>
+                <div style={{ marginBottom: 9, color: 'light-dark(#0F172A, var(--ui-text))', fontSize: 13, fontWeight: 650 }}>Hình nền nhóm</div>
+                <div style={{ height: 220, overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid light-dark(#E2E8F0, var(--ui-border))', borderRadius: 10, background: group.background_url ?'light-dark(#E2E8F0, var(--ui-raised))' : 'light-dark(#F1F5F9, var(--ui-raised))' }}>
                   {group.background_url ? <img src={group.background_url} alt="Hình nền nhóm" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <ImageIcon size={34} color="#94A3B8" />}
                 </div>
                 <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={handleBackgroundFileChange} style={{ display: 'none' }} />
                 <div style={{ display: 'flex', gap: 9, marginTop: 12 }}>
-                  <button type="button" onClick={() => fileInputRef.current?.click()} disabled={backgroundBusy} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, padding: '9px 13px', border: '1px solid #CBD5E1', borderRadius: 8, background: 'white', color: '#334155', fontWeight: 650, fontSize: 12, cursor: backgroundBusy ? 'not-allowed' : 'pointer' }}>
+                  <button type="button" onClick={() => fileInputRef.current?.click()} disabled={backgroundBusy} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, padding: '9px 13px', border: '1px solid light-dark(#CBD5E1, var(--ui-border-strong))', borderRadius: 8, background: 'light-dark(white, var(--ui-surface))', color: 'light-dark(#334155, var(--ui-muted))', fontWeight: 650, fontSize: 12, cursor: backgroundBusy ? 'not-allowed' : 'pointer' }}>
                     <Upload size={15} /> {backgroundBusy ? 'Đang tải lên...' : 'Tải ảnh lên'}
                   </button>
                   {group.background_url && (
-                    <button type="button" onClick={handleRemoveBackground} disabled={backgroundBusy} style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '9px 13px', border: '1px solid #FECACA', borderRadius: 8, background: 'white', color: '#DC2626', fontWeight: 650, fontSize: 12, cursor: backgroundBusy ? 'not-allowed' : 'pointer' }}>
+                    <button type="button" onClick={handleRemoveBackground} disabled={backgroundBusy} style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '9px 13px', border: '1px solid light-dark(#FECACA, var(--ui-danger))', borderRadius: 8, background: 'light-dark(white, var(--ui-surface))', color: 'light-dark(#DC2626, var(--ui-danger))', fontWeight: 650, fontSize: 12, cursor: backgroundBusy ? 'not-allowed' : 'pointer' }}>
                       <Trash2 size={15} /> Xóa hình nền
                     </button>
                   )}
                 </div>
-                <div style={{ marginTop: 10, color: '#94A3B8', fontSize: 12, lineHeight: 1.5 }}>
+                <div style={{ marginTop: 10, color: 'light-dark(#94A3B8, var(--ui-subtle))', fontSize: 12, lineHeight: 1.5 }}>
                   Trưởng nhóm và điều hành viên được thay đổi hình nền. Hỗ trợ JPEG, PNG, WebP hoặc GIF, tối đa 5 MB.
                 </div>
-                {backgroundError && <div role="alert" style={{ marginTop: 12, color: '#DC2626', fontSize: 13 }}>{backgroundError}</div>}
+                {backgroundError && <div role="alert" style={{ marginTop: 12, color: 'light-dark(#DC2626, var(--ui-danger))', fontSize: 13 }}>{backgroundError}</div>}
               </div>
             )}
           </div>
 
-          <footer style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 10, padding: '14px 28px', borderTop: '1px solid #E2E8F0', background: '#F8FAFC' }}>
-            <button type="button" onClick={onClose} disabled={busy} style={{ padding: '9px 14px', border: '1px solid #CBD5E1', borderRadius: 8, background: 'white', color: '#475569', fontSize: 13, fontWeight: 600, cursor: busy ? 'not-allowed' : 'pointer' }}>
+          <footer style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 10, padding: '14px 28px', borderTop: '1px solid light-dark(#E2E8F0, var(--ui-border))', background: 'light-dark(#F8FAFC, var(--ui-canvas))' }}>
+            <button type="button" onClick={onClose} disabled={busy} style={{ padding: '9px 14px', border: '1px solid light-dark(#CBD5E1, var(--ui-border-strong))', borderRadius: 8, background: 'light-dark(white, var(--ui-surface))', color: 'light-dark(#475569, var(--ui-muted))', fontSize: 13, fontWeight: 600, cursor: busy ? 'not-allowed' : 'pointer' }}>
               Đóng
             </button>
             {activeTab === 'overview' && isOwner && (
-              <button type="button" onClick={handleSave} disabled={saving || !trimmedName} style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '9px 15px', border: 0, borderRadius: 8, background: saving || !trimmedName ? '#94A3B8' : '#4F46E5', color: 'white', fontSize: 13, fontWeight: 650, cursor: saving || !trimmedName ? 'not-allowed' : 'pointer' }}>
+              <button type="button" onClick={handleSave} disabled={saving || !trimmedName} style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '9px 15px', border: 0, borderRadius: 8, background: saving || !trimmedName ?'#94A3B8' : '#4F46E5', color: 'white', fontSize: 13, fontWeight: 650, cursor: saving || !trimmedName ? 'not-allowed' : 'pointer' }}>
                 {saving ? 'Đang lưu...' : 'Lưu thay đổi'}
               </button>
             )}
           </footer>
         </div>
-      </section>
-    </div>,
-    document.body
+    </DialogSurface>
   );
 }

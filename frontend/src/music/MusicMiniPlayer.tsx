@@ -50,7 +50,7 @@ export function MusicMiniPlayer({ controller, djName, onOpen, onDiscSlot }: Musi
       <div
         ref={onDiscSlot}
         className={state.isPlaying && current ? 'music-disc-spin' : undefined}
-        style={{ width: 36, height: 36, borderRadius: '50%', background: '#1E293B', overflow: 'hidden', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748B', border: '2px solid #334155' }}
+        style={{ width: 36, height: 36, borderRadius: '50%', background: '#1E293B', overflow: 'hidden', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#a9bad1', border: '2px solid #334155' }}
       >
         {current?.thumbnail_url ? <img src={current.thumbnail_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <Music2 size={16} />}
       </div>

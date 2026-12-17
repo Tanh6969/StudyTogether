@@ -1,0 +1,83 @@
+.study-date {
+  display: inline-block;
+  min-width: 0;
+  max-width: 100%;
+}
+.study-date__field {
+  display: flex;
+  min-width: 0;
+  align-items: stretch;
+  min-height: 41px;
+  border: 1px solid var(--ui-border, #cbd5e1);
+  border-radius: 10px;
+  background: var(--ui-surface, #fff);
+  color: var(--ui-text, #17263a);
+  transition: border-color .15s;
+}
+.study-date__field:focus-within { border-color: var(--ui-accent, #2563eb); box-shadow: 0 0 0 2px color-mix(in srgb,var(--ui-accent, #2563eb) 22%,transparent); }
+.study-date__field[data-invalid] { border-color: var(--ui-danger, #bf3852); }
+.study-date__field > input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  border: 0;
+  padding: 7px 4px 7px 11px;
+  outline: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: .875rem;
+  font-variant-numeric: tabular-nums;
+}
+.study-date__field > input::placeholder { color: var(--ui-muted, #64748b); }
+.study-date__field[data-disabled] { opacity: .65; }
+.study-date__trigger {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  flex: none;
+  background: transparent;
+  color: var(--ui-muted, #64748b);
+  border: 0;
+  border-radius: 0 9px 9px 0;
+  cursor: pointer;
+}
+.study-date__trigger:is(:hover, [aria-expanded="true"]):not(:disabled) { color: var(--ui-accent, #2456a5); background: var(--ui-raised, #edf3fb); }
+.study-date :is(button,input):disabled, .study-date__popover button:disabled { cursor: not-allowed; }
+.study-date__trigger:focus-visible { outline: 2px solid var(--ui-accent, #2563eb); outline-offset: -3px; }
+.study-date__error { display: block; margin-top: 3px; color: var(--ui-danger, #bf3852); font-size: .75rem; overflow-wrap: anywhere; }
+.study-date__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.study-date__popover {
+  box-sizing: border-box;
+  display: block;
+  z-index: var(--ui-layer-select, 400);
+  padding: 8px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--ui-text, #17263a);
+  background: var(--ui-surface, #fff);
+  border: 1px solid var(--ui-border, #cbd5e1);
+  border-radius: 14px;
+  box-shadow: var(--ui-shadow, 0 15px 42px #0003);
+}
+.study-date__popover .study-date__month { display: grid; grid-template-columns: 34px minmax(0,1fr) 34px; align-items: center; gap: 5px; text-align: center; font-size: .88rem; }
+.study-date__month > strong { min-width: 0; overflow-wrap: anywhere; }
+.study-date__popover button { background: transparent; border: 1px solid transparent; border-radius: 7px; color: inherit; font: inherit; padding: 0 5px; cursor: pointer; }
+.study-date__popover button:hover:not(:disabled) { background: var(--ui-raised, #edf3fb); }
+.study-date__popover button:disabled { opacity: .42; }
+.study-date__month > button { display: grid; place-items: center; min-height: 33px; }
+.study-date__week { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); align-items: center; gap: 2px; text-align: center; }
+.study-date__week > span[role="columnheader"] { padding-block: 5px; color: var(--ui-muted, #64748b); white-space: nowrap; font-size: clamp(.62rem, 3vw, .73rem); }
+.study-date__week button { width: 100%; min-width: 0; min-height: 30px; font-size: .8rem; font-variant-numeric: tabular-nums; }
+.study-date__week [data-active] > button { border-color: var(--ui-accent, #2563eb); }
+.study-date__week [aria-selected="true"] > button { color: var(--ui-accent, #164795); background: var(--ui-raised, #e4efff); font-weight: 700; }
+.study-date__week [aria-current="date"] > button { text-decoration: underline; text-underline-offset: 3px; }
+.study-date__footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; padding-top: 4px; border-top: 1px solid var(--ui-border, #cbd5e1); margin-top: 4px; }
+.study-date__footer > button { min-height: 32px; padding: 3px 8px; color: var(--ui-accent, #2456a5); font-size: .77rem; font-weight: 650; }
+@media (max-width: 360px) {
+  .study-date__field > input { padding-inline-start: 7px; }
+  .study-date__trigger { width: 32px; }
+  .study-date__popover { padding: 5px; }
+}

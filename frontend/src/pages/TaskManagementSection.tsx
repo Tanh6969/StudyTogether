@@ -1,3 +1,6 @@
+import { StudyDate } from '../components/ui/StudyDate';
+import { StudySelect } from '../components/ui/StudySelect';
+import { confirmAction } from '../components/ui/appDialog';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveCollectionRefresh } from '../hooks/useLiveCollectionRefresh';
 import type { FormEvent } from 'react';
@@ -8,9 +11,9 @@ import { createTasks, deleteTask, listTasks, toggleTaskComplete, updateTask, typ
 import { suggestTasks, type Roadmap } from '../lib/roadmap.api';
 
 const priorities: Array<{ value: TaskPriority; label: string; color: string }> = [
-  { value: 1, label: 'Thấp', color: '#94A3B8' },
+  { value: 1, label: 'Thấp', color: 'light-dark(#94A3B8, var(--ui-subtle))' },
   { value: 2, label: 'Trung bình', color: '#F59E0B' },
-  { value: 3, label: 'Cao', color: '#EF4444' },
+  { value: 3, label: 'Cao', color: 'light-dark(#EF4444, var(--ui-danger))' },
 ];
 
 const dateKey = (date: Date) => {
@@ -269,7 +272,7 @@ export function TaskManagementSection({ roadmaps }: { roadmaps: Roadmap[] }) {
   };
 
   const confirmDelete = async (taskId: string) => {
-    if (!window.confirm('Xóa công việc này?')) return;
+    if (!(await confirmAction('Xóa công việc này?'))) return;
     setDeletingId(taskId);
     try {
       await deleteTask(taskId);
@@ -290,11 +293,11 @@ export function TaskManagementSection({ roadmaps }: { roadmaps: Roadmap[] }) {
   };
 
   return (
-    <section style={{ background: 'white', border: '1px solid #E2E8F0', borderRadius: 16, padding: 28 }}>
+    <section style={{ background: 'light-dark(white, var(--ui-surface))', border: '1px solid light-dark(#E2E8F0, var(--ui-border))', borderRadius: 16, padding: 28 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap', marginBottom: 20 }}>
         <div>
           <h2 style={{ margin: 0, fontSize: 18 }}>Quản lý công việc chi tiết</h2>
-          <p style={{ margin: '6px 0 0', color: '#64748B', fontSize: 13 }}>Ghi nhanh từng dòng, chọn một lần để lên lịch.</p>
+          <p style={{ margin: '6px 0 0', color: 'light-dark(#64748B, var(--ui-subtle))', fontSize: 13 }}>Ghi nhanh từng dòng, chọn một lần để lên lịch.</p>
         </div>
         <button onClick={() => { setActionError(null); setComposerOpen(true); }} style={primaryButton}>
           <Plus size={17} /> Thêm công việc
@@ -303,16 +306,16 @@ export function TaskManagementSection({ roadmaps }: { roadmaps: Roadmap[] }) {
 
       {/* Lỗi khi tải dữ liệu */}
       {loadError && (
-        <div role="alert" style={{ background: '#FEF2F2', color: '#B91C1C', borderRadius: 8, padding: '10px 14px', fontSize: 13, marginBottom: 16 }}>
+        <div role="alert" style={{ background: 'light-dark(#FEF2F2, var(--ui-danger-soft))', color: 'light-dark(#B91C1C, var(--ui-danger))', borderRadius: 8, padding: '10px 14px', fontSize: 13, marginBottom: 16 }}>
           ⚠ {loadError}
-          <button onClick={() => void loadTasks()} style={{ marginLeft: 12, color: '#B91C1C', background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline', fontSize: 13 }}>
+          <button onClick={() => void loadTasks()} style={{ marginLeft: 12, color: 'light-dark(#B91C1C, var(--ui-danger))', background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline', fontSize: 13 }}>
             Thử lại
           </button>
         </div>
       )}
       {/* Lỗi từ hành động (xóa, sửa...) */}
       {actionError && (
-        <div role="alert" style={{ background: '#FEF2F2', color: '#B91C1C', borderRadius: 8, padding: '10px 12px', fontSize: 13, marginBottom: 16 }}>
+        <div role="alert" style={{ background: 'light-dark(#FEF2F2, var(--ui-danger-soft))', color: 'light-dark(#B91C1C, var(--ui-danger))', borderRadius: 8, padding: '10px 12px', fontSize: 13, marginBottom: 16 }}>
           {actionError}
         </div>
       )}
@@ -333,8 +336,8 @@ export function TaskManagementSection({ roadmaps }: { roadmaps: Roadmap[] }) {
                   style={{
                     display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px',
                     borderRadius: 10,
-                    background: task.completed_at ? '#F0FDF4' : '#F8FAFC',
-                    border: task.completed_at ? '1px solid #BBF7D0' : '1px solid #E2E8F0',
+                    background: task.completed_at ? 'light-dark(#F0FDF4, var(--ui-success-soft))' : 'light-dark(#F8FAFC, var(--ui-raised))',
+                    border: task.completed_at ? '1px solid light-dark(#BBF7D0, var(--ui-border))' : '1px solid light-dark(#E2E8F0, var(--ui-border))',
                     transition: 'all 0.2s',
                     boxShadow: task.completed_at ? 'none' : '0 1px 2px rgba(0,0,0,0.02)',
                   }}
@@ -347,8 +350,8 @@ export function TaskManagementSection({ roadmaps }: { roadmaps: Roadmap[] }) {
                     onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') toggle(task); }}
                     style={{
                       width: 20, height: 20, borderRadius: 6,
-                      border: task.completed_at ? 'none' : '2px solid #CBD5E1',
-                      background: task.completed_at ? '#22C55E' : 'white',
+                      border: task.completed_at ? 'none' : '2px solid light-dark(#CBD5E1, var(--ui-border-strong))',
+                      background: task.completed_at ? '#22C55E' : 'var(--ui-surface)',
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
                       cursor: 'pointer', flexShrink: 0,
                     }}
@@ -368,23 +371,23 @@ export function TaskManagementSection({ roadmaps }: { roadmaps: Roadmap[] }) {
                     title="Bấm để chỉnh sửa"
                     style={{ 
                       flex: 1, 
-                      color: task.completed_at ? '#15803D' : '#1E293B',
+                      color: task.completed_at ? 'light-dark(#15803D, var(--ui-success))' : 'light-dark(#1E293B, var(--ui-text))',
                       fontWeight: task.completed_at ? 500 : 400,
                       cursor: 'pointer', fontSize: 14 
                     }}
                   >
                     {task.title}
                   </span>
-                  <small style={{ color: task.completed_at ? '#16A34A' : '#64748B', flexShrink: 0, fontWeight: 500 }}>
+                  <small style={{ color: task.completed_at ? 'light-dark(#16A34A, var(--ui-success))' : 'light-dark(#64748B, var(--ui-subtle))', flexShrink: 0, fontWeight: 500 }}>
                     {priorities[task.priority - 1].label}
                   </small>
                   <button
                     aria-label={`Xóa ${task.title}`}
                     onClick={() => void confirmDelete(task.id)}
                     disabled={deletingId === task.id}
-                    style={{ border: 'none', background: 'none', cursor: 'pointer', color: task.completed_at ? '#86EFAC' : '#CBD5E1', padding: '4px', borderRadius: 6, flexShrink: 0, display: 'flex', alignItems: 'center' }}
-                    onMouseEnter={e => (e.currentTarget.style.color = '#EF4444')}
-                    onMouseLeave={e => (e.currentTarget.style.color = task.completed_at ? '#86EFAC' : '#CBD5E1')}
+                    style={{ border: 'none', background: 'none', cursor: 'pointer', color: task.completed_at ? 'light-dark(#86EFAC, var(--ui-border-strong))' : 'light-dark(#CBD5E1, var(--ui-border-strong))', padding: '4px', borderRadius: 6, flexShrink: 0, display: 'flex', alignItems: 'center' }}
+                    onMouseEnter={e => (e.currentTarget.style.color = 'light-dark(#EF4444, var(--ui-danger))')}
+                    onMouseLeave={e => (e.currentTarget.style.color = task.completed_at ? 'light-dark(#86EFAC, var(--ui-border-strong))' : 'light-dark(#CBD5E1, var(--ui-border-strong))')}
                   >
                     <Trash2 size={15} />
                   </button>
@@ -397,13 +400,13 @@ export function TaskManagementSection({ roadmaps }: { roadmaps: Roadmap[] }) {
         </div>
 
         {/* Lịch mini */}
-        <aside style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 12, padding: 18 }}>
+        <aside style={{ background: 'light-dark(#F8FAFC, var(--ui-canvas))', border: '1px solid light-dark(#E2E8F0, var(--ui-border))', borderRadius: 12, padding: 18 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
             <button onClick={() => moveMonth(-1)} style={iconButton} aria-label="Tháng trước">‹</button>
             <b>{new Intl.DateTimeFormat('vi-VN', { month: 'long', year: 'numeric' }).format(month)}</b>
             <button onClick={() => moveMonth(1)} style={iconButton} aria-label="Tháng sau">›</button>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4, textAlign: 'center', color: '#64748B', fontSize: 11 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4, textAlign: 'center', color: 'light-dark(#64748B, var(--ui-subtle))', fontSize: 11 }}>
             {['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map(day => <span key={day}>{day}</span>)}
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4, marginTop: 5 }}>
@@ -420,9 +423,9 @@ export function TaskManagementSection({ roadmaps }: { roadmaps: Roadmap[] }) {
                   style={{
                     ...calendarDay,
                     background: isSelected ? '#1E3A8A' : 'transparent',
-                    color: isSelected ? 'white' : isToday ? '#1E3A8A' : '#334155',
+                    color: isSelected ? 'white' : isToday ? 'light-dark(#1E3A8A, var(--ui-accent-ink))' : 'light-dark(#334155, var(--ui-text))',
                     fontWeight: isToday ? 700 : 400,
-                    outline: isToday && !isSelected ? '2px solid #1E3A8A' : 'none',
+                    outline: isToday && !isSelected ? '2px solid var(--ui-focus)' : 'none',
                     outlineOffset: -2,
                   }}
                 >
@@ -432,7 +435,7 @@ export function TaskManagementSection({ roadmaps }: { roadmaps: Roadmap[] }) {
               );
             })}
           </div>
-          <p style={{ margin: '14px 0 0', color: '#64748B', fontSize: 12 }}>
+          <p style={{ margin: '14px 0 0', color: 'light-dark(#64748B, var(--ui-subtle))', fontSize: 12 }}>
             Chạm vào ngày để xem nhanh. 1–3 chấm thể hiện mức bận.
           </p>
         </aside>
@@ -443,43 +446,36 @@ export function TaskManagementSection({ roadmaps }: { roadmaps: Roadmap[] }) {
         <form onSubmit={submit} style={{ display: 'grid', gap: 16 }}>
 
           {/* AI Section */}
-          <div style={{ background: '#F5F3FF', border: '1px solid #DDD6FE', borderRadius: 10, padding: 14, display: 'grid', gap: 10 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, fontSize: 13, color: '#5B21B6' }}>
+          <div style={{ background: 'light-dark(#F5F3FF, var(--ui-violet-soft))', border: '1px solid light-dark(#DDD6FE, var(--ui-violet))', borderRadius: 10, padding: 14, display: 'grid', gap: 10 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, fontSize: 13, color: 'light-dark(#5B21B6, var(--ui-violet))' }}>
               <Sparkles size={14} />
               Gợi ý công việc bằng AI
             </div>
-            <p style={{ margin: 0, fontSize: 12, color: '#6D28D9', lineHeight: 1.5 }}>
+            <p style={{ margin: 0, fontSize: 12, color: 'light-dark(#6D28D9, var(--ui-violet))', lineHeight: 1.5 }}>
               AI sẽ tạo danh sách công việc chi tiết dựa trên lộ trình của bạn, căn cứ từ roadmap.sh, Coursera, cộng đồng Reddit và kinh nghiệm thực tế.
             </p>
             {roadmaps.length > 0 && (
               <div style={{ display: 'grid', gap: 6 }}>
-                <label style={{ fontSize: 12, fontWeight: 600, color: '#4C1D95' }}>Chọn từ lộ trình của tôi:</label>
-                <select
-                  value={selectedRoadmapId}
-                  onChange={e => { setSelectedRoadmapId(e.target.value); if (e.target.value) setAiGoal(''); }}
-                  style={{ padding: '7px 10px', borderRadius: 7, border: '1px solid #C4B5FD', fontSize: 13, background: 'white', color: '#1E293B' }}
-                >
-                  <option value=''>-- Chọn lộ trình --</option>
-                  {roadmaps.map(r => (
-                    <option key={r.id} value={r.id}>{r.title}</option>
-                  ))}
-                </select>
+                <label style={{ fontSize: 12, fontWeight: 600, color: 'light-dark(#4C1D95, var(--ui-violet))' }}>Chọn từ lộ trình của tôi:</label>
+                <StudySelect label="Chọn từ lộ trình của tôi" value={selectedRoadmapId}
+                  onChange={(value) => { setSelectedRoadmapId(value); if (value) setAiGoal(''); }}
+                  options={[{ value: '', label: 'Chọn lộ trình' }, ...roadmaps.map((r) => ({ value: r.id, label: r.title }))]} />
               </div>
             )}
             {!selectedRoadmapId && (
               <div style={{ display: 'grid', gap: 6 }}>
-                <label style={{ fontSize: 12, fontWeight: 600, color: '#4C1D95' }}>{roadmaps.length > 0 ? 'Hoặc nhập mục tiêu tùy chỉnh:' : 'Nhập mục tiêu học tập:'}</label>
+                <label style={{ fontSize: 12, fontWeight: 600, color: 'light-dark(#4C1D95, var(--ui-violet))' }}>{roadmaps.length > 0 ? 'Hoặc nhập mục tiêu tùy chỉnh:' : 'Nhập mục tiêu học tập:'}</label>
                 <input
                   value={aiGoal}
                   onChange={e => setAiGoal(e.target.value)}
                   placeholder='VD: Học React để đi thực tập trong 2 tháng'
                   maxLength={300}
-                  style={{ padding: '7px 10px', borderRadius: 7, border: '1px solid #C4B5FD', fontSize: 13 }}
+                  style={{ padding: '7px 10px', borderRadius: 7, border: '1px solid light-dark(#C4B5FD, var(--ui-border-strong))', fontSize: 13 }}
                   disabled={aiLoading}
                 />
               </div>
             )}
-            {aiError && <p role='alert' style={{ margin: 0, color: '#B91C1C', fontSize: 12 }}>{aiError}</p>}
+            {aiError && <p role='alert' style={{ margin: 0, color: 'light-dark(#B91C1C, var(--ui-danger))', fontSize: 12 }}>{aiError}</p>}
             <button
               type='button'
               onClick={() => void handleAiSuggest()}
@@ -493,20 +489,20 @@ export function TaskManagementSection({ roadmaps }: { roadmaps: Roadmap[] }) {
           </div>
 
           {/* Hướng dẫn cú pháp */}
-          <div style={{ background: '#EFF6FF', border: '1px solid #BFDBFE', borderRadius: 10, padding: '10px 14px', fontSize: 12.5, color: '#1E40AF', lineHeight: 1.7 }}>
+          <div style={{ background: 'light-dark(#EFF6FF, var(--ui-accent-soft))', border: '1px solid light-dark(#BFDBFE, var(--ui-border-strong))', borderRadius: 10, padding: '10px 14px', fontSize: 12.5, color: 'light-dark(#1E40AF, var(--ui-accent-ink))', lineHeight: 1.7 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, marginBottom: 4 }}>
-              <Zap size={14} /> Cú pháp thêm nhanh (tách bằng <code style={{ background: '#DBEAFE', borderRadius: 4, padding: '1px 5px' }}>|</code>&nbsp;<code style={{ background: '#DBEAFE', borderRadius: 4, padding: '1px 5px' }}>;</code>&nbsp;<code style={{ background: '#DBEAFE', borderRadius: 4, padding: '1px 5px' }}>,</code>)
+              <Zap size={14} /> Cú pháp thêm nhanh (tách bằng <code style={{ background: 'light-dark(#DBEAFE, var(--ui-hover))', borderRadius: 4, padding: '1px 5px' }}>|</code>&nbsp;<code style={{ background: 'light-dark(#DBEAFE, var(--ui-hover))', borderRadius: 4, padding: '1px 5px' }}>;</code>&nbsp;<code style={{ background: 'light-dark(#DBEAFE, var(--ui-hover))', borderRadius: 4, padding: '1px 5px' }}>,</code>)
             </div>
-            <div style={{ color: '#1D4ED8', fontFamily: 'monospace', fontSize: 12 }}>
+            <div style={{ color: 'light-dark(#1D4ED8, var(--ui-accent-ink))', fontFamily: 'monospace', fontSize: 12 }}>
               Tên công việc | ngày | độ ưu tiên
             </div>
-            <div style={{ color: '#3B82F6', marginTop: 3 }}>
+            <div style={{ color: 'light-dark(#3B82F6, var(--ui-focus))', marginTop: 3 }}>
               Ví dụ: <em>Làm bài tập toán | hôm nay | high</em> &nbsp;·&nbsp; <em>Ôn thi | 22/8/2026 | mid</em>
             </div>
-            <div style={{ color: '#60A5FA', marginTop: 2 }}>
+            <div style={{ color: 'light-dark(#60A5FA, var(--ui-focus))', marginTop: 2 }}>
               Ngày nhận: <em>hôm nay · ngày mai · 22/8 · 22/8/2026</em>
             </div>
-            <div style={{ color: '#60A5FA', marginTop: 2 }}>
+            <div style={{ color: 'light-dark(#60A5FA, var(--ui-focus))', marginTop: 2 }}>
               Priority: <em>high · mid · low · cao · trung · thấp</em>
             </div>
           </div>
@@ -523,44 +519,44 @@ export function TaskManagementSection({ roadmaps }: { roadmaps: Roadmap[] }) {
                 placeholder={'Làm bài tập toán | hôm nay | high\nThiết kế database | 22/8/2026 | mid\nÔn thi\nNộp bài tập nhóm | ngày mai'}
                 rows={6}
                 maxLength={10049}
-                style={{ resize: 'vertical', padding: 12, border: '1px solid #CBD5E1', borderRadius: 8, font: 'inherit', fontSize: 13, lineHeight: 1.6 }}
+                style={{ resize: 'vertical', padding: 12, border: '1px solid light-dark(#CBD5E1, var(--ui-border-strong))', borderRadius: 8, font: 'inherit', fontSize: 13, lineHeight: 1.6 }}
               />
             </label>
-            <small style={{ color: parsedTasks.length > 100 ? '#B91C1C' : '#64748B' }}>
+            <small style={{ color: parsedTasks.length > 100 ? 'light-dark(#B91C1C, var(--ui-danger))' : 'light-dark(#64748B, var(--ui-subtle))' }}>
               {parsedTasks.length}/100 công việc sẽ được tạo
             </small>
           </div>
 
           {/* Giá trị mặc định */}
           <div>
-            <p style={{ margin: '0 0 8px', fontSize: 12.5, color: '#64748B', fontWeight: 600 }}>Giá trị mặc định (áp dụng cho dòng không có ngày / độ ưu tiên)</p>
+            <p style={{ margin: '0 0 8px', fontSize: 12.5, color: 'light-dark(#64748B, var(--ui-subtle))', fontWeight: 600 }}>Giá trị mặc định (áp dụng cho dòng không có ngày / độ ưu tiên)</p>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-              <label style={fieldLabel}>
+              <div style={fieldLabel}>
                 Ngày mặc định
-                <input type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} style={field} />
-              </label>
-              <label style={fieldLabel}>
+                <StudyDate label="Ngày mặc định" value={dueDate} onChange={setDueDate} />
+              </div>
+              <div style={fieldLabel}>
                 Độ ưu tiên mặc định
-                <select value={priority} onChange={e => setPriority(Number(e.target.value) as TaskPriority)} style={field}>
-                  {priorities.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
-                </select>
-              </label>
+                <StudySelect label="Độ ưu tiên mặc định" value={String(priority)}
+                  onChange={(value) => setPriority(Number(value) as TaskPriority)}
+                  options={priorities.map((item) => ({ value: String(item.value), label: item.label }))} />
+              </div>
             </div>
           </div>
 
           {/* Preview table */}
           {parsedTasks.length > 0 && (
-            <div style={{ border: '1px solid #E2E8F0', borderRadius: 10, overflow: 'hidden' }}>
-              <div style={{ background: '#F8FAFC', padding: '7px 12px', fontSize: 12, fontWeight: 700, color: '#475569', borderBottom: '1px solid #E2E8F0', display: 'grid', gridTemplateColumns: '1fr 110px 80px', gap: 8 }}>
+            <div style={{ border: '1px solid light-dark(#E2E8F0, var(--ui-border))', borderRadius: 10, overflow: 'hidden' }}>
+              <div style={{ background: 'light-dark(#F8FAFC, var(--ui-canvas))', padding: '7px 12px', fontSize: 12, fontWeight: 700, color: 'light-dark(#475569, var(--ui-muted))', borderBottom: '1px solid light-dark(#E2E8F0, var(--ui-border))', display: 'grid', gridTemplateColumns: '1fr 110px 80px', gap: 8 }}>
                 <span>Công việc</span><span>Ngày</span><span>Ưu tiên</span>
               </div>
               <div style={{ maxHeight: 180, overflowY: 'auto' }}>
                 {parsedTasks.map((task, i) => {
                   const pri = priorities[task.priority - 1];
                   return (
-                    <div key={i} style={{ display: 'grid', gridTemplateColumns: '1fr 110px 80px', gap: 8, padding: '7px 12px', fontSize: 12.5, borderBottom: i < parsedTasks.length - 1 ? '1px solid #F1F5F9' : 'none', alignItems: 'center' }}>
-                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: '#0F172A' }}>{task.title}</span>
-                      <span style={{ color: '#475569' }}>{task.due_date.split('-').reverse().join('/')}</span>
+                    <div key={i} style={{ display: 'grid', gridTemplateColumns: '1fr 110px 80px', gap: 8, padding: '7px 12px', fontSize: 12.5, borderBottom: i < parsedTasks.length - 1 ? '1px solid light-dark(#F1F5F9, var(--ui-raised))' : 'none', alignItems: 'center' }}>
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'light-dark(#0F172A, var(--ui-text))' }}>{task.title}</span>
+                      <span style={{ color: 'light-dark(#475569, var(--ui-muted))' }}>{task.due_date.split('-').reverse().join('/')}</span>
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                         <i style={{ width: 8, height: 8, borderRadius: 99, background: pri.color, display: 'inline-block', flexShrink: 0 }} />
                         <span style={{ color: pri.color, fontWeight: 600 }}>{pri.label}</span>
@@ -572,7 +568,7 @@ export function TaskManagementSection({ roadmaps }: { roadmaps: Roadmap[] }) {
             </div>
           )}
 
-          {actionError && <p role="alert" style={{ margin: 0, color: '#B91C1C', fontSize: 13 }}>{actionError}</p>}
+          {actionError && <p role="alert" style={{ margin: 0, color: 'light-dark(#B91C1C, var(--ui-danger))', fontSize: 13 }}>{actionError}</p>}
 
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
             <button type="button" onClick={() => setComposerOpen(false)} disabled={submitting} style={secondaryButton}>Hủy</button>
@@ -594,24 +590,24 @@ export function TaskManagementSection({ roadmaps }: { roadmaps: Roadmap[] }) {
             <input autoFocus value={editTitle} required maxLength={200} onChange={e => setEditTitle(e.target.value)} style={field} />
           </label>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-            <label style={fieldLabel}>
+            <div style={fieldLabel}>
               Ngày
-              <input type="date" value={editDueDate} required onChange={e => setEditDueDate(e.target.value)} style={field} />
-            </label>
-            <label style={fieldLabel}>
+              <StudyDate label="Ngày" value={editDueDate} required onChange={setEditDueDate} />
+            </div>
+            <div style={fieldLabel}>
               Độ ưu tiên
-              <select value={editPriority} onChange={e => setEditPriority(Number(e.target.value) as TaskPriority)} style={field}>
-                {priorities.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
-              </select>
-            </label>
+              <StudySelect label="Độ ưu tiên" value={String(editPriority)}
+                onChange={(value) => setEditPriority(Number(value) as TaskPriority)}
+                options={priorities.map((item) => ({ value: String(item.value), label: item.label }))} />
+            </div>
           </div>
-          {actionError && <p role="alert" style={{ margin: 0, color: '#B91C1C', fontSize: 13 }}>{actionError}</p>}
+          {actionError && <p role="alert" style={{ margin: 0, color: 'light-dark(#B91C1C, var(--ui-danger))', fontSize: 13 }}>{actionError}</p>}
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
             <button
               type="button"
               onClick={() => editingTask && void confirmDelete(editingTask.id)}
               disabled={submitting || deletingId !== null}
-              style={{ ...secondaryButton, color: '#EF4444', borderColor: '#FCA5A5', display: 'flex', alignItems: 'center', gap: 6 }}
+              style={{ ...secondaryButton, color: 'light-dark(#EF4444, var(--ui-danger))', borderColor: 'light-dark(#FCA5A5, var(--ui-danger))', display: 'flex', alignItems: 'center', gap: 6 }}
             >
               <Trash2 size={14} /> Xóa
             </button>
@@ -648,9 +644,9 @@ function BusyDots({ tasks, selected }: { tasks: StudyTask[]; selected: boolean }
     <span aria-hidden="true" style={{ height: 5, display: 'flex', justifyContent: 'center', gap: 2, marginTop: 2 }}>
       {topTasks.map((task, index) => {
         const color = task.completed_at ? '#22C55E' : 
-                      selected ? '#93C5FD' : 
-                      task.priority === 3 ? '#EF4444' : 
-                      task.priority === 2 ? '#F59E0B' : '#94A3B8';
+                      selected ? 'light-dark(#93C5FD, var(--ui-border-strong))' :
+                      task.priority === 3 ? 'light-dark(#EF4444, var(--ui-danger))' :
+                      task.priority === 2 ? '#F59E0B' : 'light-dark(#94A3B8, var(--ui-subtle))';
         return <i key={index} style={{ width: 4, height: 4, borderRadius: 99, background: color }} />;
       })}
     </span>
@@ -658,9 +654,9 @@ function BusyDots({ tasks, selected }: { tasks: StudyTask[]; selected: boolean }
 }
 
 const primaryButton = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, border: 0, borderRadius: 8, padding: '9px 14px', background: '#1E3A8A', color: 'white', fontSize: 13, fontWeight: 600, cursor: 'pointer' } as const;
-const secondaryButton = { ...primaryButton, background: 'white', color: '#334155', border: '1px solid #CBD5E1' } as const;
-const iconButton = { border: 0, background: 'transparent', fontSize: 24, lineHeight: 1, color: '#334155', cursor: 'pointer' } as const;
+const secondaryButton = { ...primaryButton, background: 'light-dark(white, var(--ui-surface))', color: 'light-dark(#334155, var(--ui-muted))', border: '1px solid light-dark(#CBD5E1, var(--ui-border-strong))' } as const;
+const iconButton = { border: 0, background: 'transparent', fontSize: 24, lineHeight: 1, color: 'light-dark(#334155, var(--ui-muted))', cursor: 'pointer' } as const;
 const calendarDay = { minHeight: 42, padding: '4px 1px', border: 0, borderRadius: 7, fontSize: 12, cursor: 'pointer', display: 'grid', placeItems: 'center' } as const;
-const muted = { minHeight: 110, color: '#64748B', background: '#F8FAFC', borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 13 } as const;
-const fieldLabel = { display: 'grid', gap: 6, color: '#334155', fontSize: 13, fontWeight: 600 } as const;
-const field = { padding: '9px 10px', border: '1px solid #CBD5E1', borderRadius: 8, color: '#0F172A', background: 'white', font: 'inherit' } as const;
+const muted = { minHeight: 110, color: 'light-dark(#64748B, var(--ui-subtle))', background: 'light-dark(#F8FAFC, var(--ui-canvas))', borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 13 } as const;
+const fieldLabel = { display: 'grid', gap: 6, color: 'light-dark(#334155, var(--ui-muted))', fontSize: 13, fontWeight: 600 } as const;
+const field = { padding: '9px 10px', border: '1px solid light-dark(#CBD5E1, var(--ui-border-strong))', borderRadius: 8, color: 'light-dark(#0F172A, var(--ui-text))', background: 'light-dark(white, var(--ui-surface))', font: 'inherit' } as const;

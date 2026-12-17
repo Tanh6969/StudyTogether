@@ -98,7 +98,7 @@ export function PendingInvitationsBell() {
           <div
             style={{
               position: 'absolute', top: -4, right: -4, width: 16, height: 16, borderRadius: '50%',
-              background: '#EF4444', color: 'white', fontSize: 10, fontWeight: 700,
+              background: 'var(--ui-danger)', color: 'var(--ui-surface)', fontSize: 10, fontWeight: 700,
               display: 'flex', alignItems: 'center', justifyContent: 'center',
             }}
           >
@@ -111,31 +111,31 @@ export function PendingInvitationsBell() {
         <div
           style={{
             position: 'absolute', top: 32, right: 0, width: 320, maxHeight: 400, overflowY: 'auto',
-            background: 'white', borderRadius: 12, boxShadow: '0 10px 25px -5px rgba(0,0,0,0.15)',
-            border: '1px solid #E2E8F0', zIndex: 50, padding: 12,
+            background: 'var(--ui-surface)', borderRadius: 12, boxShadow: '0 10px 25px -5px rgba(0,0,0,0.15)',
+            border: '1px solid var(--ui-border)', zIndex: 50, padding: 12,
           }}
         >
-          <div style={{ fontSize: 13, fontWeight: 700, color: '#0F172A', marginBottom: 8 }}>Lời mời đang chờ</div>
-          {loading && <div style={{ color: '#64748B', fontSize: 13 }}>Đang tải...</div>}
-          {error && <div style={{ color: '#B91C1C', fontSize: 12, marginBottom: 8 }}>{error}</div>}
+          <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--ui-text)', marginBottom: 8 }}>Lời mời đang chờ</div>
+          {loading && <div style={{ color: 'var(--ui-muted)', fontSize: 13 }}>Đang tải...</div>}
+          {error && <div style={{ color: 'var(--ui-danger)', fontSize: 12, marginBottom: 8 }}>{error}</div>}
           {!loading && invitations.length === 0 && (
-            <div style={{ color: '#94A3B8', fontSize: 13 }}>Không có lời mời nào.</div>
+            <div style={{ color: 'var(--ui-subtle)', fontSize: 13 }}>Không có lời mời nào.</div>
           )}
           {invitations.map((invitation) => (
             <div key={invitation.id} style={{ padding: '8px 0', borderTop: '1px solid #F1F5F9', display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <div style={{ fontSize: 13, color: '#0F172A' }}>Bạn được mời tham gia {targetLabel(invitation)}</div>
+              <div style={{ fontSize: 13, color: 'var(--ui-text)' }}>Bạn được mời tham gia {targetLabel(invitation)}</div>
               <div style={{ display: 'flex', gap: 8 }}>
                 <button
                   onClick={() => handleDecline(invitation)}
                   disabled={busyId === invitation.id}
-                  style={{ flex: 1, padding: '6px', background: 'white', color: '#64748B', border: '1px solid #E2E8F0', borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: busyId === invitation.id ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}
+                  style={{ flex: 1, padding: '6px', background: 'var(--ui-surface)', color: 'var(--ui-muted)', border: '1px solid var(--ui-border)', borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: busyId === invitation.id ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}
                 >
                   <X size={12} /> Từ chối
                 </button>
                 <button
                   onClick={() => handleAccept(invitation)}
                   disabled={busyId === invitation.id}
-                  style={{ flex: 1, padding: '6px', background: '#00236F', color: 'white', border: 'none', borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: busyId === invitation.id ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}
+                  style={{ flex: 1, padding: '6px', background: 'var(--ui-accent)', color: 'var(--ui-accent-text)', border: 'none', borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: busyId === invitation.id ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}
                 >
                   <Check size={12} /> Tham gia
                 </button>
