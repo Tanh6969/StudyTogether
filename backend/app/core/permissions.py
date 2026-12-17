@@ -277,7 +277,7 @@ async def can_access_conversation(session: AsyncSession, conversation: Conversat
             return False
         room = await study_rooms_service.get_by_id(session, conversation.room_id)
         return room is not None and await can_access_room(session, room, user_id)
-    if conversation.type == ConversationType.DIRECT:
+    if conversation.type in (ConversationType.DIRECT, ConversationType.GROUP_CHAT):
         return await is_conversation_member(session, conversation.id, user_id)
     return False
 

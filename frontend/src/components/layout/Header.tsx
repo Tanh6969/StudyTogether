@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { BookOpen, Compass, LayoutGrid, ScanFace, LogIn, LogOut, Search, UserPlus, X } from 'lucide-react';
+import { BookOpen, Compass, LayoutGrid, ScanFace, MessageCircle, LogIn, LogOut, Search, UserPlus, X } from 'lucide-react';
 import { NavLink, Link, useMatch, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { useAuthContext } from '../../contexts/auth-context';
@@ -11,6 +11,7 @@ import { USE_MOCK } from '../../mocks/config';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { WorkspaceSwitcher } from '../groups/WorkspaceSwitcher';
 import { ThemeToggle } from '../ui/ThemeToggle';
+import { useInboxBadge } from './useInboxBadge';
 import './Header.css';
 
 /** Phones: below Tailwind's `sm` breakpoint. Layout.tsx pads the page by the same rule. */
@@ -158,6 +159,9 @@ function MobileSearchPanel({ value, onChange, onSubmit, onClose }: {
 export function Header() {
   const { isLoggedIn, currentUser } = useAuth();
   const { setDevSession, profile } = useAuthContext();
+  const unreadChats = useInboxBadge(isLoggedIn ? currentUser.id ?? null : null);
+  const inboxName = unreadChats ? 'Tin nhắn, ' + unreadChats + ' tin chưa đọc' : 'Tin nhắn';
+  const inboxCount = unreadChats > 0 ? <span aria-hidden="true" className="study-header__inbox-count">{unreadChats > 99 ? '99+' : unreadChats}</span> : null;
   const navigate = useNavigate();
   const workspaceGroupId = useMatch('/groups/:id')?.params.id;
   const [searchParams] = useSearchParams();
@@ -274,6 +278,10 @@ export function Header() {
 
           {isLoggedIn ? (
             <>
+              <NavLink to="/messages" aria-label={inboxName}
+                className={({ isActive }) => TAB_CLASSES + ' study-header__chat-tab ' + (isActive ? TAB_ACTIVE : TAB_IDLE)}>
+                <BottomTab icon={<MessageCircle size={21} strokeWidth={2.2} aria-hidden="true" />} label="Tin nhắn" />{inboxCount}
+              </NavLink>
               <NotificationBell placement="above" variant="tab" />
               <NavLink
                 to="/settings"
@@ -362,6 +370,9 @@ export function Header() {
 
         {isLoggedIn ? (
           <nav aria-label="Tài khoản và thông báo" className="study-header__account">
+            <NavLink to="/messages" aria-label={inboxName} title="Tin nhắn" className="study-header__inbox">
+              <MessageCircle size={19} aria-hidden="true" /><span className="study-header__inbox-label">Tin nhắn</span>{inboxCount}
+            </NavLink>
             <NotificationBell />
             <ThemeToggle />
             {frameShortcut}

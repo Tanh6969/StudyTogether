@@ -11,6 +11,7 @@ class ConversationType(str, enum.Enum):
     CHANNEL = "channel"
     ROOM = "room"
     DIRECT = "direct"
+    GROUP_CHAT = "group_chat"
 
 
 class GroupMemberRole(str, enum.Enum):

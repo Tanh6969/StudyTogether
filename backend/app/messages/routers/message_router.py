@@ -55,6 +55,7 @@ async def _authorize(session: AsyncSession, conversation: Conversation, user_id:
 
 
 async def _authorize_send(session: AsyncSession, conversation: Conversation, user_id: uuid.UUID) -> None:
+    await conversation_service.lock_private_group(session, conversation)
     if not await can_send_to_conversation(session, conversation, user_id):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "You do not have access to this conversation")
 
@@ -72,6 +73,8 @@ async def _authorize_mutation_conversation_access(
     type-dispatches to channel/room/direct and denies a deleted channel on its own. Being
     the sender never bypasses this: sender-only access to a conversation you can no longer
     reach is exactly the case this closes."""
+    if conversation is not None:
+        await conversation_service.lock_private_group(session, conversation)
     if conversation is None or not await can_access_conversation(session, conversation, user_id):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "You do not have access to this conversation")
 
@@ -132,7 +135,7 @@ async def create_message(
             valid_reference = attachments_service.validate_room_ownership(
                 data.attachment_path, room.id, current_user.id
             )
-        elif conversation.type == ConversationType.DIRECT:
+        elif conversation.type in (ConversationType.DIRECT, ConversationType.GROUP_CHAT):
             valid_reference = attachments_service.validate_direct_ownership(
                 data.attachment_path, conversation.id, current_user.id
             )
@@ -152,9 +155,15 @@ async def create_message(
         if not exists:
             raise HTTPException(status.HTTP_400_BAD_REQUEST, "Attachment was not found, upload it first")
 
+    if data.reply_to_id is not None and not await message_service.reply_target_exists(
+        session, conversation_id, data.reply_to_id
+    ):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Reply target not found in this conversation")
+
     try:
+        kwargs = {"notify_direct": False} if conversation.type == ConversationType.GROUP_CHAT else {}
         message = await message_service.create(
-            session, conversation_id=conversation_id, sender_id=current_user.id, data=data
+            session, conversation_id=conversation_id, sender_id=current_user.id, data=data, **kwargs
         )
         await session.commit()
         return message
@@ -277,7 +286,7 @@ async def set_message_reaction(
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Message not found")
 
     conversation = await _load_conversation(session, message.conversation_id)
-    await _authorize(session, conversation, current_user.id)
+    await _authorize_mutation_conversation_access(session, conversation, current_user.id)
 
     try:
         await message_service.set_reaction(session, message, current_user.id, data.emoji)
@@ -300,7 +309,7 @@ async def remove_message_reaction(
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Message not found")
 
     conversation = await _load_conversation(session, message.conversation_id)
-    await _authorize(session, conversation, current_user.id)
+    await _authorize_mutation_conversation_access(session, conversation, current_user.id)
 
     try:
         await message_service.remove_reaction(session, message_id, current_user.id)

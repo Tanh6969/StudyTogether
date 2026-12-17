@@ -4,12 +4,13 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import func, select, tuple_
+from app.profiles.entities.profile_entity import Profile
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.messages.entities.message_entity import Message, MessageReaction
-from app.messages.dto.message_dto import MessageCreate, MessageReactionSummary, MessageUpdate
+from app.messages.dto.message_dto import MessageCreate, MessageReactionSummary, MessageReplySummary, MessageUpdate
 from app.notifications.services.notification_service import NotificationsService
 from app.profiles.services.profile_service import ProfilesService
 from app.attachments.services.attachment_service import AttachmentsService
@@ -35,7 +36,8 @@ def _decode_cursor(cursor: str) -> tuple[datetime, uuid.UUID]:
 
 class MessagesService:
     async def create(
-        self, session: AsyncSession, conversation_id: uuid.UUID, sender_id: uuid.UUID, data: MessageCreate
+        self, session: AsyncSession, conversation_id: uuid.UUID, sender_id: uuid.UUID, data: MessageCreate,
+        *, notify_direct: bool = True,
     ) -> Message:
         """Only sets conversation_id -- channel_id is resolved server-side by the
         `messages_sync_conversation_id` BEFORE INSERT trigger (migration 004 §7), which is
@@ -46,6 +48,7 @@ class MessagesService:
             sender_id=sender_id,
             content=data.content,
             attachment_path=data.attachment_path,
+            reply_to_id=data.reply_to_id,
         )
         session.add(message)
         await session.flush()
@@ -54,6 +57,7 @@ class MessagesService:
         message.sender = await profiles_service.get_by_id(session, sender_id)
         # A brand-new message can't have reactions yet -- no query needed.
         message.reactions = []
+        await self._attach_replies(session, [message])
         
         message.attachment_url = None
         if message.attachment_path:
@@ -64,6 +68,8 @@ class MessagesService:
                 pass
 
         try:
+            if not notify_direct:
+                return message
             sender_name = (message.sender.display_name or message.sender.username or "Thành viên") if message.sender else "Thành viên"
             await notifications_service.notify_direct_message(
                 session,
@@ -83,6 +89,7 @@ class MessagesService:
         message = await session.get(Message, message_id, options=[selectinload(Message.sender)])
         if message is None:
             return None
+        await self._attach_replies(session, [message])
         if viewer_id is not None:
             await self._attach_reactions(session, [message], viewer_id)
         else:
@@ -118,6 +125,7 @@ class MessagesService:
             last = messages[-1]
             next_cursor = _encode_cursor(last.created_at, last.id)
         await self._attach_reactions(session, messages, viewer_id)
+        await self._attach_replies(session, messages)
         
         attachment_paths = [m.attachment_path for m in messages if m.attachment_path]
         if attachment_paths:
@@ -144,6 +152,31 @@ class MessagesService:
     async def delete(self, session: AsyncSession, message: Message) -> None:
         await session.delete(message)
         await session.flush()
+
+    async def reply_target_exists(
+        self, session: AsyncSession, conversation_id: uuid.UUID, message_id: uuid.UUID
+    ) -> bool:
+        return (await session.scalar(select(Message.id).where(
+            Message.id == message_id, Message.conversation_id == conversation_id
+        ))) is not None
+
+    async def _attach_replies(self, session: AsyncSession, messages: list[Message]) -> None:
+        target_pairs = {(m.conversation_id, m.reply_to_id) for m in messages if getattr(m, "reply_to_id", None)}
+        previews: dict[tuple[uuid.UUID, uuid.UUID], MessageReplySummary] = {}
+        if target_pairs:
+            result = await session.execute(
+                select(Message.conversation_id, Message.id, Message.content, Message.attachment_path.is_not(None),
+                       Profile.display_name, Profile.username)
+                .join(Profile, Profile.id == Message.sender_id)
+                .where(tuple_(Message.conversation_id, Message.id).in_(target_pairs))
+            )
+            for conversation_id, message_id, content, has_attachment, name, username in result.all():
+                previews[(conversation_id, message_id)] = MessageReplySummary(
+                    id=message_id, sender_name=name or username or "Thành viên",
+                    content=content, has_attachment=has_attachment,
+                )
+        for message in messages:
+            message.reply_to = previews.get((message.conversation_id, getattr(message, "reply_to_id", None)))
 
     async def _attach_reactions(self, session: AsyncSession, messages: list[Message], viewer_id: uuid.UUID) -> None:
         """Batched grouped-reaction lookup for a page of messages (avoids N+1). Sets
