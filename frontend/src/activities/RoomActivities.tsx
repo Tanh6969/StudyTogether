@@ -285,7 +285,7 @@ export function GameStage({ onExit }: { onExit: () => void }) {
   }, [roomId, game, loading, error, onExit]);
   if (!ctx) return null;
   if (!game) return (
-    <section className="flex flex-1 flex-col items-center justify-center gap-4 bg-slate-950 p-6 text-slate-100">
+    <section className="flex flex-1 flex-col items-center justify-center gap-4 bg-[var(--ui-canvas)] p-6 text-[var(--ui-text)]">
       <Gamepad2 size={40} />
       <h2 className="text-xl font-semibold">Giải lao</h2>
       <p className="text-sm text-slate-300">Phấn Trắng - vẽ và đoán cùng bạn bè.</p>

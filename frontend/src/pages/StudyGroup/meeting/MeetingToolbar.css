@@ -2,8 +2,8 @@
   flex-shrink: 0;
   position: relative;
   z-index: 35;
-  background: #101b2e;
-  border-top: 1px solid #2a3a53;
+  background: var(--ui-surface);
+  border-top: 1px solid var(--ui-border);
   padding: 8px max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
 }
 .meeting-toolbar {
@@ -22,9 +22,9 @@
   gap: 3px;
   max-width: 100%;
   padding: 3px;
-  border: 1px solid #2a3a53;
+  border: 1px solid var(--ui-border);
   border-radius: 12px;
-  background: #15233a;
+  background: var(--ui-raised);
 }
 .meeting-tool-group:empty { display: none; }
 .meeting-tool {
@@ -40,22 +40,22 @@
   border: 1px solid transparent;
   border-radius: 9px;
   background: transparent;
-  color: #e3edfc;
+  color: var(--ui-text);
   font: inherit;
   cursor: pointer;
   transition: background .15s, border-color .15s;
 }
 .meeting-tool > span:not([aria-label]) { font-size: 11px; font-weight: 600; line-height: 1.2; white-space: nowrap; }
-.meeting-tool:hover:not(:disabled) { background: #283b58; }
-.meeting-tool:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
+.meeting-tool:hover:not(:disabled) { background: var(--ui-hover); }
+.meeting-tool:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 .meeting-tool:disabled { opacity: .5; cursor: not-allowed; }
-.meeting-tool[data-tone="off"] { color: #f7c4cc; background: #342632; }
-.meeting-tool[data-tone="off"]:hover:not(:disabled) { background: #4c2d3d; }
-.meeting-tool[data-tone="selected"] { color: #e4f0ff; background: #24446d; }
-.meeting-tool[data-tone="selected"]:hover:not(:disabled) { background: #2c5488; }
-.meeting-tool[data-tone="raised"] { color: #fef3c7; background: #854d14; }
-.meeting-tool[data-tone="record"] { color: #fda4af; border-color: #9f3a4e; background: #38232e; }
-.meeting-tool[data-tone="record"]:hover:not(:disabled) { background: #542635; }
+.meeting-tool[data-tone="off"] { color: var(--ui-danger); background: var(--ui-danger-soft); }
+.meeting-tool[data-tone="off"]:hover:not(:disabled) { background: color-mix(in srgb, var(--ui-danger-soft) 85%, var(--ui-danger)); }
+.meeting-tool[data-tone="selected"] { color: var(--ui-accent-ink); background: var(--ui-accent-soft); }
+.meeting-tool[data-tone="selected"]:hover:not(:disabled) { background: var(--ui-hover); }
+.meeting-tool[data-tone="raised"] { color: var(--ui-warning); background: var(--ui-warning-soft); }
+.meeting-tool[data-tone="record"] { color: var(--ui-danger); border-color: var(--ui-danger); background: var(--ui-danger-soft); }
+.meeting-tool[data-tone="record"]:hover:not(:disabled) { background: color-mix(in srgb, var(--ui-danger-soft) 85%, var(--ui-danger)); }
 .meeting-tool[data-tone="recording"] { color: #fff1f2; background: #be123c; border-color: #fb7185; }
 .meeting-tool[data-tone="recording"]:hover:not(:disabled) { background: #9f1239; }
 .meeting-tool-record { min-width: 78px; }
@@ -91,3 +91,11 @@
     max-height: min(490px, calc(100dvh - 16px));
   }
 }
+
+.meeting-tool--captions { position: relative; }
+.meeting-caption-status {
+  position: absolute; inset-block-start: 5px; inset-inline-end: 6px;
+  width: 6px; height: 6px; border-radius: 50%; background: var(--ui-warning);
+}
+.meeting-caption-status[data-status="listening"] { background: var(--ui-success); }
+.meeting-caption-status[data-status="unavailable"] { background: var(--ui-danger); }

@@ -174,20 +174,6 @@
 :root[data-theme=light] .prejoin-lobby__toggle[aria-pressed="true"] { background: var(--ui-accent-soft); color: var(--ui-accent-ink); border-color: var(--ui-focus); }
 :root[data-theme=light] .prejoin-lobby__toggle:hover:not(:disabled) { background: var(--ui-hover); }
 :root[data-theme=light] .prejoin-lobby__alert { color: var(--ui-danger); background: var(--ui-danger-soft); }
-:root[data-theme=light] :is(.room-workspace-header,.room-workspace-modebar,.meeting-dock) {
-  --room-text: var(--ui-text); --room-muted: var(--ui-muted); --room-line: var(--ui-border); --room-panel: var(--ui-raised); --room-accent: var(--ui-accent-ink);
-  background-color: var(--ui-surface); color: var(--ui-text); border-color: var(--ui-border);
-}
-:root[data-theme=light] :is(.room-workspace-kicker,.room-workspace-clock) { color: var(--ui-accent-ink); }
-:root[data-theme=light] :is(.room-workspace-modes,.meeting-tool-group) { background-color: var(--ui-raised); border-color: var(--ui-border); }
-:root[data-theme=light] :is(.room-workspace-header .room-workspace-icon,.room-workspace-tab,.meeting-tool:not([data-tone])) { color: var(--ui-text); }
-:root[data-theme=light] :is(.room-workspace-header .room-workspace-icon,.room-workspace-tab,.meeting-tool:not([data-tone])):hover:not(:disabled) { color: var(--ui-accent-ink); background-color: var(--ui-hover); }
-:root[data-theme=light] :is(.room-workspace-tab[aria-pressed="true"],.room-workspace-header .room-workspace-icon[aria-pressed="true"],.meeting-tool[data-tone="selected"]) { color: var(--ui-accent-ink); background-color: var(--ui-accent-soft); }
-:root[data-theme=light] :is(.meeting-tool[data-tone="off"],.meeting-tool[data-tone="record"]) { color: var(--ui-danger); background: var(--ui-danger-soft); border-color: var(--ui-border); }
-:root[data-theme=light] :is(.meeting-tool[data-tone="off"],.meeting-tool[data-tone="record"]):hover:not(:disabled) { color: var(--ui-danger); background: #ffe2df; }
-:root[data-theme=light] .meeting-tool[data-tone="raised"] { color: var(--ui-warning); background: var(--ui-warning-soft); }
-
-
 .group-directory-dialog { max-inline-size: 29rem; }
 .group-directory-dialog__body { min-inline-size: 0; }
 .group-directory-dialog__body :is(input:not([type=checkbox]), textarea) {

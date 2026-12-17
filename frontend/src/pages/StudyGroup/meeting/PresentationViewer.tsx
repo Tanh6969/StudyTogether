@@ -145,7 +145,7 @@ export function PresentationViewer({ roomId, initialState, isReadonly }: Present
           alignItems: 'center',
           justifyContent: 'center',
           gap: 12,
-          color: '#64748B',
+          color: 'var(--ui-muted)',
         }}
       >
         <p style={{ margin: 0, fontSize: 14 }}>
@@ -158,8 +158,8 @@ export function PresentationViewer({ roomId, initialState, isReadonly }: Present
               alignItems: 'center',
               gap: 8,
               padding: '8px 16px',
-              background: isUploading ? '#94A3B8' : '#2563EB',
-              color: 'white',
+              background: isUploading ? 'var(--ui-raised)' : 'var(--ui-accent)',
+              color: isUploading ? 'var(--ui-muted)' : 'var(--ui-accent-text)',
               borderRadius: 8,
               fontSize: 13,
               fontWeight: 600,
@@ -176,7 +176,7 @@ export function PresentationViewer({ roomId, initialState, isReadonly }: Present
             />
           </label>
         )}
-        {uploadError && <p style={{ margin: 0, color: '#DC2626', fontSize: 13 }}>{uploadError}</p>}
+        {uploadError && <p style={{ margin: 0, color: 'var(--ui-danger)', fontSize: 13 }}>{uploadError}</p>}
       </div>
     );
   }
@@ -204,7 +204,7 @@ export function PresentationViewer({ roomId, initialState, isReadonly }: Present
         />
       </div>
       {(renderError || uploadError) && (
-        <p style={{ margin: 0, color: '#DC2626', fontSize: 13 }}>{renderError ?? uploadError}</p>
+        <p style={{ margin: 0, color: 'var(--ui-danger)', fontSize: 13 }}>{renderError ?? uploadError}</p>
       )}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <button
@@ -214,7 +214,7 @@ export function PresentationViewer({ roomId, initialState, isReadonly }: Present
         >
           ‹ Trước
         </button>
-        <span style={{ fontSize: 13, color: '#334155', fontWeight: 600 }}>
+        <span style={{ fontSize: 13, color: 'var(--ui-text)', fontWeight: 600 }}>
           Trang {presentation.page} / {presentation.page_count}
         </span>
         <button
@@ -225,7 +225,7 @@ export function PresentationViewer({ roomId, initialState, isReadonly }: Present
           Sau ›
         </button>
         {canControl && (
-          <button onClick={clearDeck} style={{ ...navButtonStyle, color: '#DC2626', borderColor: '#FCA5A5' }}>
+          <button onClick={clearDeck} style={{ ...navButtonStyle, color: 'var(--ui-danger)', borderColor: 'var(--ui-danger)' }}>
             Xóa slide
           </button>
         )}
@@ -237,9 +237,9 @@ export function PresentationViewer({ roomId, initialState, isReadonly }: Present
 const navButtonStyle: React.CSSProperties = {
   padding: '6px 14px',
   borderRadius: 6,
-  border: '1px solid #CBD5E1',
-  background: 'white',
-  color: '#334155',
+  border: '1px solid var(--ui-border-strong)',
+  background: 'var(--ui-raised)',
+  color: 'var(--ui-text)',
   fontSize: 13,
   fontWeight: 600,
   cursor: 'pointer',

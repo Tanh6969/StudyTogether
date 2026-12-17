@@ -54,9 +54,9 @@ export function RoomWorkspaceHeader({
   return (
     <header className="room-workspace-header">
       <div className="room-workspace-identity">
-        <div className="room-workspace-kicker"><span />Phòng học</div>
         <h1 title={name}>{name}</h1>
         <div className="room-workspace-meta">
+          <span className="room-workspace-kicker"><span />Phòng học</span>
           <span>{roomStatus}</span>
           <span className="room-workspace-role">{role}</span>
         </div>

@@ -87,3 +87,18 @@ it('counts down from the host-aligned deadline through answer reveal', () => {
     vi.useRealTimers();
   }
 });
+
+it('reserves the lobby for setup and shows original timestamps in the active guess log', () => {
+  const { rerender } = render(<ChalkGame game={gameApi()} {...props} />);
+  const start = screen.getByRole('button', { name: 'Vào chơi' });
+  expect(start.closest('.chalk-lobby-actions')).not.toBeNull();
+  expect(screen.queryByRole('textbox', { name: 'Câu đoán' })).not.toBeInTheDocument();
+
+  const at = Date.parse('2026-12-17T17:15:00Z');
+  const game = gameApi({ ...createInitialState(), phase: 'drawing', feed: [
+    { id: 1, userId: 'a', text: 'Quả táo', kind: 'guess', at },
+  ] });
+  rerender(<ChalkGame game={game} {...props} />);
+  expect(screen.getByText(/Quả táo/).parentElement?.querySelector('time'))
+    .toHaveAttribute('datetime', '2026-12-17T17:15:00.000Z');
+});

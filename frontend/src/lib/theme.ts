@@ -53,11 +53,11 @@ const subscribe = (callback: () => void) => {
   window.addEventListener(CHANGE, callback);
   return () => window.removeEventListener(CHANGE, callback);
 };
-const getTheme = () => document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+const getTheme = (): Exclude<AppearancePreference, 'system'> => document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
 const getPreference = () => currentPreference ?? readThemePreference();
 
 export function useTheme() {
-  const resolved = useSyncExternalStore(subscribe, getTheme, () => 'light');
+  const resolved = useSyncExternalStore(subscribe, getTheme, (): 'light' => 'light');
   const preference = useSyncExternalStore(subscribe, getPreference, () => 'system');
   return { resolved, preference, setPreference: setThemePreference };
 }

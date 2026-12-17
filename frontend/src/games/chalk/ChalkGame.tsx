@@ -1,3 +1,4 @@
+import { ConversationTimestamp } from '../../components/chat/ConversationTimestamp';
 import { USE_MOCK } from '../../mocks/config';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { CSSProperties, FormEvent, ReactNode } from 'react';
@@ -115,7 +116,7 @@ export function ChalkGame({ game, roomId, currentUserId, people, isManager, isPa
         amPlaying={amPlaying}
       />
       <div className="chalk-stage-grid" data-phase={state.phase}>
-        <Scoreboard state={state} person={person} currentUserId={currentUserId} />
+        {state.phase !== 'lobby' && state.phase !== 'ended' && <Scoreboard state={state} person={person} currentUserId={currentUserId} />}
         <div className="chalk-center">
           {state.phase === 'lobby' ? (
             <Lobby game={game} state={state} roomId={roomId} person={person} isParticipant={isParticipant} amPlaying={amPlaying} onJoin={onJoin} />
@@ -125,7 +126,7 @@ export function ChalkGame({ game, roomId, currentUserId, people, isManager, isPa
             <BoardStage game={game} state={state} currentUserId={currentUserId} person={person} />
           )}
         </div>
-        <GuessPanel game={game} state={state} currentUserId={currentUserId} person={person} amPlaying={amPlaying} />
+        {state.phase !== 'lobby' && state.phase !== 'ended' && <GuessPanel game={game} state={state} currentUserId={currentUserId} person={person} amPlaying={amPlaying} />}
       </div>
     </div>
   );
@@ -535,10 +536,6 @@ function Lobby({ game, state, roomId, person, isParticipant, amPlaying, onJoin }
       <BoardFrame fill>
 
       <div className="chalk-scroll chalk-lobby-content">
-        <div style={{ textAlign: 'center' }}>
-          <div className="chalk-text" style={{ fontSize: 'clamp(32px, 4vw, 54px)', lineHeight: 1 }}>PHẤN TRẮNG</div>
-          <div className="chalk-hand" style={{ fontSize: 20, opacity: 0.7 }}>vẽ · đoán · cười</div>
-        </div>
         <div className="chalk-lobby-options">
           <div>
             <div className="chalk-hand" style={{ fontSize: 20, marginBottom: 10 }}>Người chơi ({players.length}/10)</div>
@@ -553,11 +550,7 @@ function Lobby({ game, state, roomId, person, isParticipant, amPlaying, onJoin }
                 );
               })}
             </div>
-            {!amPlaying && isParticipant && (
-              <button type="button" className="chalk-btn primary" style={{ marginTop: 16 }} onClick={onJoin}>
-                Vào chơi
-              </button>
-            )}
+
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div className="chalk-hand" style={{ fontSize: 20 }}>Cài đặt {isHost ? '' : '(chủ game chọn)'}</div>
@@ -587,15 +580,17 @@ function Lobby({ game, state, roomId, person, isParticipant, amPlaying, onJoin }
             {packError && <div style={{ color: '#f0b6c6', fontSize: 13 }}>{packError}</div>}
           </div>
         </div>
-        <div style={{ textAlign: 'center' }}>
-          {isHost ? (
-            <button type="button" className="chalk-btn primary" disabled={players.length < MIN_PLAYERS} onClick={game.start} style={{ fontSize: 24 }}>
+      </div>
+      <div className="chalk-lobby-actions">
+          {!amPlaying && isParticipant ? (
+            <button type="button" className="chalk-btn primary" onClick={onJoin}>Vào chơi</button>
+          ) : isHost ? (
+            <button type="button" className="chalk-btn primary" disabled={players.length < MIN_PLAYERS} onClick={game.start}>
               {players.length < MIN_PLAYERS ? 'Cần ít nhất 2 người' : 'Bắt đầu'}
             </button>
           ) : (
             <div className="chalk-hand" style={{ fontSize: 20, opacity: 0.75 }}>Đang đợi chủ game bắt đầu…</div>
           )}
-        </div>
       </div>
       </BoardFrame>
       {isHost && manualDraft !== null && (
@@ -792,16 +787,14 @@ function GuessPanel({ game, state, currentUserId, person, amPlaying }: { game: C
 }
 
 function FeedLine({ item, name }: { item: FeedItem; name: string }) {
-  if (item.kind === 'system') return <div style={{ fontSize: 12.5, fontStyle: 'italic', color: 'rgba(244,241,232,0.55)' }}>{item.text}</div>;
-  if (item.kind === 'correct')
-    return (
-      <div className="chalk-correct-pop" style={{ fontSize: 13.5, color: '#7bd88f', fontWeight: 600 }}>
-        ✔ {name} {item.text}
-      </div>
-    );
   return (
-    <div style={{ fontSize: 13.5, color: '#f4f1e8', wordBreak: 'break-word' }}>
-      <span style={{ opacity: 0.6 }}>{name}:</span> {item.text}
+    <div className="chalk-feed-line" data-kind={item.kind}>
+      <div>
+        {item.kind === 'system' ? item.text : item.kind === 'correct'
+          ? <strong className="chalk-correct-pop">✔ {name} {item.text}</strong>
+          : <><strong>{name}:</strong> {item.text}</>}
+      </div>
+      <ConversationTimestamp value={item.at} />
     </div>
   );
 }

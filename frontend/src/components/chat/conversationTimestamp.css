@@ -1,0 +1,6 @@
+.conversation-timestamp {
+  color: var(--conversation-timestamp-color, var(--ui-muted));
+  font-size: .75rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+}

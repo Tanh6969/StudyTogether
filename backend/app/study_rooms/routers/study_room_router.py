@@ -981,7 +981,9 @@ async def download_meeting_transcript(
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Không tìm thấy bản chép lời.")
     capture, lines = result
     started = capture["started_at"]
-    opened = started.astimezone(ZoneInfo("Asia/Ho_Chi_Minh")).strftime("%d/%m/%Y %H:%M:%S (UTC+7)")
+    local_timezone = ZoneInfo("Asia/Ho_Chi_Minh")
+    timestamp_format = "%d/%m/%Y %H:%M:%S (UTC+7)"
+    opened = started.astimezone(local_timezone).strftime(timestamp_format)
     heading = ["BẢN CHÉP LỜI CUỘC HỌP", f"Phòng: {' '.join(room.name.split())}", f"Bắt đầu: {opened}", ""]
     transcript = []
     for line in lines:
@@ -990,7 +992,8 @@ async def download_meeting_transcript(
         minutes, seconds = divmod(rest, 60)
         timestamp = f"{hours:02d}:{minutes:02d}:{seconds:02d}"
         speaker = " ".join(line["speaker_name"].split())
-        transcript.append(f"[{timestamp}] {speaker}: {line['text']}")
+        spoken = line["spoken_at"].astimezone(local_timezone).strftime(timestamp_format)
+        transcript.append(f"[{timestamp}] [{spoken}] {speaker}: {line['text']}")
     return PlainTextResponse(
         "\n".join(heading + transcript) + "\n",
         headers={

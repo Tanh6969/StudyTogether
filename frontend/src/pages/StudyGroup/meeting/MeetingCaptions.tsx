@@ -1,3 +1,4 @@
+import { ConversationTimestamp } from '../../../components/chat/ConversationTimestamp';
 import { FramedAvatar } from '../../../components/ui/FramedAvatar';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useConnectionState, useLocalParticipant } from '@livekit/components-react';
@@ -77,7 +78,7 @@ function ConnectedCaptions({ roomId, clientSessionId, members }: MeetingCaptions
             const previous = lines.find((line) => line.id === event.id);
             if (previous?.final) return lines;
             if (!event.text) return lines.filter((line) => line.id !== event.id);
-            if (previous) return lines.map((line) => line.id === event.id ? event : line);
+            if (previous) return lines.map((line) => line.id === event.id ? { ...event, spoken_at: event.spoken_at || previous.spoken_at } : line);
             return [...lines, event].slice(-HISTORY_SIZE);
           });
           break;
@@ -113,30 +114,24 @@ function ConnectedCaptions({ roomId, clientSessionId, members }: MeetingCaptions
 
   return (
     <>
-      {!enabled && (
-        <span
-          role="status"
-          className="pointer-events-none absolute bottom-[calc(100%+8px)] left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-full bg-slate-900/90 px-3 py-1 text-xs text-slate-200"
-        >
-          {STATUS_TEXT[state]}
-        </span>
-      )}
+      {!enabled && <span role="status" className="sr-only">{STATUS_TEXT[state]}</span>}
       <button
         type="button"
-        className="meeting-tool"
+        className="meeting-tool meeting-tool--captions"
         data-tone={enabled ? 'selected' : undefined}
         onClick={toggleCaptions}
         aria-label="Phụ đề tiếng Việt"
         aria-pressed={enabled}
-        title={enabled ? 'Tắt phụ đề tiếng Việt' : 'Bật phụ đề tiếng Việt'}
+        title={enabled ? 'Tắt phụ đề tiếng Việt' : `Bật phụ đề tiếng Việt · ${STATUS_TEXT[state]}`}
       >
         <Captions size={21} aria-hidden="true" />
         <span>Phụ đề</span>
+        <i aria-hidden="true" className="meeting-caption-status" data-status={state} />
       </button>
       {enabled && (
         <aside
           aria-label="Lời thoại trong cuộc gọi"
-          className="absolute bottom-[calc(100%+10px)] left-1/2 z-10 w-[min(36rem,calc(100vw-1rem))] -translate-x-1/2 overflow-hidden rounded-xl border border-slate-600 bg-slate-900 text-slate-100 shadow-xl"
+          className="absolute bottom-[calc(100%+10px)] left-1/2 z-10 w-[min(36rem,calc(100vw-1rem))] -translate-x-1/2 overflow-hidden rounded-xl border border-[var(--ui-border)] bg-[var(--ui-surface)] text-[var(--ui-text)] shadow-xl"
         >
           <div
             ref={scrollArea}
@@ -153,21 +148,24 @@ function ConnectedCaptions({ roomId, clientSessionId, members }: MeetingCaptions
                   color={getAvatarColor(line.speaker_name)}
                   frame={members?.find((member) => member.user_id === line.speaker_id)?.user.avatar_frame} />
                 <div className="min-w-0">
-                  <div className="break-words text-xs font-semibold text-slate-300">{line.speaker_name}</div>
-                  <div className={`break-words text-sm leading-snug sm:text-base ${line.final ? '' : 'text-slate-300'}`}>
+                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                    <span className="break-all text-xs font-semibold">{line.speaker_name}</span>
+                    <ConversationTimestamp value={line.spoken_at} />
+                  </div>
+                  <div className={`break-words text-sm leading-snug sm:text-base ${line.final ? '' : 'text-[var(--ui-muted)]'}`}>
                     {line.text}
                   </div>
                 </div>
               </div>
             ))}
             {(!captions.length || state !== 'listening') && (
-              <div className="flex flex-wrap items-center gap-2 text-sm text-slate-300">
+              <div className="flex flex-wrap items-center gap-2 text-sm text-[var(--ui-muted)]">
                 <p role="status" className="m-0">{STATUS_TEXT[state]}</p>
                 {state === 'unavailable' && (
                   <button
                     type="button"
                     onClick={() => setRetry((attempt) => attempt + 1)}
-                    className="cursor-pointer rounded-md bg-slate-700 px-2.5 py-1 font-medium text-white hover:bg-slate-600"
+                    className="cursor-pointer rounded-md bg-[var(--ui-raised)] px-2.5 py-1 font-medium text-[var(--ui-text)] hover:bg-[var(--ui-hover)]"
                   >
                     Thử lại
                   </button>
