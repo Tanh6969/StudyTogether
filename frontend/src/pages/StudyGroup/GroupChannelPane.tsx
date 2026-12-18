@@ -8,7 +8,7 @@ import type { Message } from '../../lib/message.types';
 import type { BanResponse } from '../../lib/moderation.types';
 import { getDisplayName } from '../../utils/userDisplay';
 import { ChatThread } from '../Messages/ChatThread';
-import { ChannelMemberActions } from './ChannelMemberActions';
+import { ChannelMemberActions, type MemberRemovalActions } from './ChannelMemberActions';
 import './groupChannelPane.css';
 
 interface Props {
@@ -21,10 +21,12 @@ interface Props {
   actions?: ReactNode;
   membersVisible?: boolean;
   onToggleMembers?: () => void;
+  memberRemovalActions?: (userId: string) => MemberRemovalActions;
+  memberActionError?: string | null;
 }
 
 export function GroupChannelPane({
-  channel, loading, currentUserId, restriction, onMessageSent, notes, actions, membersVisible, onToggleMembers,
+  channel, loading, currentUserId, restriction, onMessageSent, notes, actions, membersVisible, onToggleMembers, memberRemovalActions, memberActionError,
 }: Props) {
   const [notesOpen, setNotesOpen] = useState(false);
   const notesId = useId();
@@ -49,6 +51,7 @@ export function GroupChannelPane({
   </div>;
   const notice = <>
     {notes && <div hidden={!notesOpen} id={notesId} className="group-channel-pane__notes">{notesOpen && notes}</div>}
+    {memberActionError && <p className="channel-member-menu__error" role="alert">{memberActionError}</p>}
     {restriction && <RestrictionBanner ban={restriction} actionLabel="nhắn tin" style={{ margin: '.35rem var(--workspace-gutter)' }} />}
   </>;
   const canOpenThread = !!channel?.conversation_id && !!currentUserId;
@@ -71,8 +74,9 @@ export function GroupChannelPane({
             const self = message.sender_id === currentUserId;
             const isStaff = author.role === 'moderator' || author.role === 'admin';
             return <>
-              <ChannelMemberActions person={{ ...author, id: message.sender_id }} currentUserId={currentUserId} />
-              <strong>{getDisplayName(author)}{self ? ' (Bạn)' : ''}</strong>
+              <ChannelMemberActions person={{ ...author, id: message.sender_id }} currentUserId={currentUserId}
+                label={<strong>{getDisplayName(author)}{self ? ' (Bạn)' : ''}</strong>}
+                {...memberRemovalActions?.(message.sender_id)} />
               {isStaff && <span className="group-channel-pane__tag"><ShieldCheck size={13} aria-hidden="true" /> Kiểm duyệt viên</span>}
             </>;
           }} />

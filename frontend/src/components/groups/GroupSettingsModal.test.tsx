@@ -63,10 +63,66 @@ describe('GroupSettingsModal', () => {
         memberActionError={null}
         onPromote={onPromote}
         onDemote={onDemote}
+        onRemove={vi.fn()}
       />
     );
     return { onUpdated, onClose, onPromote, onDemote };
   }
+
+  it('keeps the selected tab and unsaved fields on same-group refreshes', () => {
+    const group = baseGroup();
+    const props = {
+      isOpen: true, group, members: [member()], onClose: vi.fn(), onUpdated: vi.fn(),
+      isOwner: true, pendingMemberId: null, memberActionError: null, onPromote: vi.fn(), onDemote: vi.fn(), onRemove: vi.fn(),
+    };
+    const { rerender } = render(<GroupSettingsModal {...props} />);
+    fireEvent.change(screen.getByLabelText('Tên nhóm *'), { target: { value: 'Bản nháp' } });
+    fireEvent.click(screen.getByRole('tab', { name: 'Thành viên & vai trò' }));
+    rerender(<GroupSettingsModal {...props} group={{ ...group }} pendingMemberId="member-2" />);
+    expect(screen.getByRole('tab', { name: 'Thành viên & vai trò' })).toHaveAttribute('aria-selected', 'true');
+    rerender(<GroupSettingsModal {...props} group={{ ...group, description: 'Mô tả mới từ máy chủ' }} members={[member({ role: 'moderator' })]} />);
+    expect(screen.getByText('Thu hồi quyền')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'Giao diện' }));
+    rerender(<GroupSettingsModal {...props} group={{ ...group, background_url: '/new.webp', description: 'Mô tả mới từ máy chủ' }} />);
+    expect(screen.getByRole('tab', { name: 'Giao diện' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('img', { name: 'Hình nền nhóm' })).toHaveAttribute('src', '/new.webp');
+    fireEvent.click(screen.getByRole('tab', { name: 'Tổng quan' }));
+    expect(screen.getByLabelText('Tên nhóm *')).toHaveValue('Bản nháp');
+    expect(screen.getByLabelText('Mô tả')).toHaveValue('Mô tả mới từ máy chủ');
+  });
+
+  it('starts a new settings session when reopened or switched to another group', () => {
+    const props = {
+      isOpen: true, group: baseGroup(), members: [member()], onClose: vi.fn(), onUpdated: vi.fn(),
+      isOwner: true, pendingMemberId: null, memberActionError: null, onPromote: vi.fn(), onDemote: vi.fn(), onRemove: vi.fn(),
+    };
+    const { rerender } = render(<GroupSettingsModal {...props} />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Giao diện' }));
+    rerender(<GroupSettingsModal {...props} isOpen={false} />);
+    rerender(<GroupSettingsModal {...props} />);
+    expect(screen.getByRole('tab', { name: 'Tổng quan' })).toHaveAttribute('aria-selected', 'true');
+    fireEvent.click(screen.getByRole('tab', { name: 'Giao diện' }));
+    rerender(<GroupSettingsModal {...props} group={baseGroup({ id: 'other', name: 'Nhóm mới' })} />);
+    expect(screen.getByLabelText('Tên nhóm *')).toHaveValue('Nhóm mới');
+  });
+
+  it('offers removal for an active non-owner only in the owner settings', () => {
+    const onRemove = vi.fn();
+    const props = {
+      isOpen: true, group: baseGroup(), members: [member(), member({ id: 'owner', user_id: 'user-1', role: 'owner' }), member({ id: 'left', status: 'left' })],
+      onClose: vi.fn(), onUpdated: vi.fn(), isOwner: true, pendingMemberId: null, memberActionError: null, onPromote: vi.fn(), onDemote: vi.fn(), onRemove,
+    };
+    const { rerender } = render(<GroupSettingsModal {...props} />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Thành viên & vai trò' }));
+    const [kick] = screen.getAllByTitle('Xóa khỏi nhóm');
+    expect(screen.getAllByTitle('Xóa khỏi nhóm')).toHaveLength(1);
+    fireEvent.click(kick);
+    expect(onRemove).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 'member-2' }));
+    rerender(<GroupSettingsModal {...props} pendingMemberId="member-2" />);
+    expect(screen.getByTitle('Xóa khỏi nhóm')).toBeDisabled();
+    rerender(<GroupSettingsModal {...props} isOwner={false} />);
+    expect(screen.queryByTitle('Xóa khỏi nhóm')).not.toBeInTheDocument();
+  });
 
   it('loads current values into the form', () => {
     renderModal(baseGroup({ name: 'Nhóm Toán', description: 'Ôn thi', is_public: false }));

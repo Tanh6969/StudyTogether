@@ -13,7 +13,7 @@ vi.mock('../Messages/ChatThread', () => ({
   ),
 }));
 vi.mock('./ChannelMemberActions', () => ({
-  ChannelMemberActions: ({ person }: { person: { id: string } }) => <button>{person.id}</button>,
+  ChannelMemberActions: ({ person, label }: { person: { id: string }; label?: React.ReactNode }) => <button aria-label={person.id}>{label}</button>,
 }));
 const channel = { id: 'channel', name: 'chung', is_private: false, conversation_id: 'conversation' } as Channel;
 

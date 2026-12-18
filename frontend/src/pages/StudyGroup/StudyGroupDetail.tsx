@@ -33,7 +33,6 @@ import { NotesStackPanel } from './NotesStackPanel';
 import './groupWorkspace.css';
 import { TaskFlowBoard } from './TaskFlowBoard';
 import { GroupChannelPane } from './GroupChannelPane';
-import { ChannelMemberActions } from './ChannelMemberActions';
 import type { Message } from '../../lib/message.types';
 import { WorkspaceTabs, HeaderIconButton } from '../../components/groups/WorkspaceTabs';
 import { rememberWorkspace } from '../../lib/workspaceNavigation';
@@ -60,40 +59,18 @@ import type { StudyRoom } from '../../lib/studyRoom.types';
 import { getAvatarInitials, getAvatarColor } from '../../utils/avatarUtils';
 import { getDisplayName } from '../../utils/userDisplay';
 
-/** Composes the right-sidebar member list. Outside chat, and in a public channel, it shows
- * every active Group member. In a private channel chat, the accessible-user set differs:
- * explicit `channel_members` plus Group owner/moderators, who can access the channel via
- * manager authority alone without a `channel_members` row. The roster is composed from two
- * already-authorized lists; it is presentation-only and grants no new access. */
+/** A private-channel participant must still be an active group member.
+ * Explicit channel rows persist after group removal, but no longer confer access.
+ * Active group managers still have access without an explicit channel row. */
 export function composeDisplayedMembers(
   mainView: 'chat' | 'rooms' | 'documents' | 'tasks',
   isPrivateChannel: boolean,
   activeMembers: GroupMember[],
-  channelMembers: ChannelMember[],
-  groupId: string
+  channelMembers: ChannelMember[]
 ): GroupMember[] {
   if (mainView !== 'chat' || !isPrivateChannel) return activeMembers;
-  const byUserId = new Map<string, GroupMember>();
-  for (const m of activeMembers) {
-    if (m.role === 'owner' || m.role === 'moderator') byUserId.set(m.user_id, m);
-  }
-  for (const cm of channelMembers) {
-    if (byUserId.has(cm.user_id)) continue;
-    const asGroupMember = activeMembers.find((m) => m.user_id === cm.user_id);
-    byUserId.set(
-      cm.user_id,
-      asGroupMember ?? {
-        id: `channel-member-${cm.id}`,
-        group_id: groupId,
-        user_id: cm.user_id,
-        role: 'member',
-        status: 'active',
-        joined_at: cm.joined_at,
-        user: cm.user,
-      }
-    );
-  }
-  return Array.from(byUserId.values());
+  const explicit = new Set(channelMembers.map(member => member.user_id));
+  return activeMembers.filter(member => member.role === 'owner' || member.role === 'moderator' || explicit.has(member.user_id));
 }
 
 export function StudyGroupDetail() {
@@ -124,6 +101,16 @@ export function StudyGroupDetail() {
 
   // Real Group/Channel/Study Room domain state (replaces the previous hard-coded mock group).
   const [group, setGroup] = useState<Group | null>(null);
+  const groupReadVersion = useRef({ issued: 0, applied: 0 });
+  const currentScope = useRef({ groupId, currentUserId });
+  currentScope.current = { groupId, currentUserId };
+  const isCurrentScope = (id: string | undefined, userId: string | null) =>
+    currentScope.current.groupId === id && currentScope.current.currentUserId === userId;
+  const replaceGroup = (updated: Group) => {
+    if (!isCurrentScope(updated.id, currentUserId)) return;
+    groupReadVersion.current.applied = ++groupReadVersion.current.issued;
+    setGroup(updated);
+  };
   const [channels, setChannels] = useState<Channel[]>([]);
   const [studyRooms, setStudyRooms] = useState<StudyRoom[]>([]);
   const [groupMembers, setGroupMembers] = useState<GroupMember[]>([]);
@@ -131,6 +118,7 @@ export function StudyGroupDetail() {
   // groupMembers, only while the active channel is private. Left empty/unused for a public
   // channel, whose sidebar is driven by groupMembers directly (unchanged behavior).
   const [channelMembers, setChannelMembers] = useState<ChannelMember[]>([]);
+  const [loadedChannelMembersId, setLoadedChannelMembersId] = useState<string | null>(null);
   const [isChannelMembersLoading, setIsChannelMembersLoading] = useState(false);
   const [channelMembersError, setChannelMembersError] = useState<string | null>(null);
   // "Xóa khỏi kênh" mutation state -- keyed by user_id (not a GroupMember.id) since a
@@ -163,6 +151,8 @@ export function StudyGroupDetail() {
 
   // Member role-change / removal mutation state -- a single pending action at a time,
   // mirrors the single-flag pattern used by isDeletingChannel/isDeletingRoom below.
+  const memberMutation = useRef(false);
+  const channelMutation = useRef(false);
   const [memberActionPendingId, setMemberActionPendingId] = useState<string | null>(null);
   const [memberActionError, setMemberActionError] = useState<string | null>(null);
 
@@ -322,16 +312,20 @@ export function StudyGroupDetail() {
     setLoadError(null);
 
     // 1. Fetch Group Details
+    const version = ++groupReadVersion.current.issued;
     getGroup(groupId as string)
       .then((data) => {
         if (!cancelled) {
-          setGroup(data);
+          if (version > groupReadVersion.current.applied) {
+            groupReadVersion.current.applied = version;
+            setGroup(data);
+          }
           setIsGroupLoading(false);
         }
       })
       .catch((err) => {
         if (!cancelled) {
-          setLoadError({
+          if (version > groupReadVersion.current.applied) setLoadError({
             status: err instanceof ApiError ? err.status : null,
             message: err instanceof ApiError ? err.message : 'Không thể tải dữ liệu nhóm học.',
           });
@@ -352,7 +346,15 @@ export function StudyGroupDetail() {
     watchPaths: ['/groups/'],
     onRefresh: async () => {
       if (!groupId) return;
-      try { setGroup(await getGroup(groupId)); } catch { /* list error is handled by the initial load */ }
+      const version = ++groupReadVersion.current.issued;
+      try {
+        const refreshed = await getGroup(groupId);
+        if (isCurrentScope(groupId, currentUserId) && version > groupReadVersion.current.applied) {
+          groupReadVersion.current.applied = version;
+          setGroup(refreshed);
+          setLoadError(null);
+        }
+      } catch { /* keep the last good group on background failures */ }
     },
   });
 
@@ -415,6 +417,8 @@ export function StudyGroupDetail() {
   }, [currentUserId, loadedGroupId, groupId, isActiveMember, isMembersLoading, listErrors.members]);
   const ownMembership = groupMembers.find((m) => m.user_id === currentUserId);
   const isOwner = !!group && isActiveMember && group.owner_id === currentUserId;
+  const isOwnerRef = useRef(false);
+  isOwnerRef.current = isOwner;
   // Backend rule (POST /channels/ and POST /study-rooms/, both via is_group_manager): only
   // the group owner or an active moderator may create a channel or a study room -- a plain
   // member cannot (changed 2026-08-18: study room creation used to be open to any active
@@ -520,51 +524,48 @@ export function StudyGroupDetail() {
     }
   }
 
-  // Owner-only; backend independently re-checks owner authority on both endpoints
-  // (group_router.update_member_role / remove_member) -- these UI gates are UX-only.
-  async function handlePromoteMember(member: GroupMember) {
-    if (!group || memberActionPendingId) return;
+  // Serialize role/remove actions across all entry points, including the confirmation.
+  // The server independently checks that the actor is the active group owner.
+  async function mutateGroupMember(member: GroupMember, action: 'moderator' | 'member' | 'remove') {
+    const targetGroupId = group?.id;
+    if (!targetGroupId || !isOwnerRef.current || memberMutation.current || member.status !== 'active' ||
+        member.group_id !== targetGroupId || member.role === 'owner' || member.user_id === currentUserId) return;
+    memberMutation.current = true;
     setMemberActionPendingId(member.id);
     setMemberActionError(null);
     try {
-      const updated = await updateMemberRole(group.id, member.user_id, 'moderator');
-      setGroupMembers((prev) => prev.map((m) => (m.id === member.id ? updated : m)));
+      if (action === 'remove') {
+        const name = getDisplayName(member.user);
+        if (!(await confirmAction('Bạn có chắc muốn xóa "' + name + '" khỏi nhóm học?'))) return;
+      }
+      if (!isCurrentScope(targetGroupId, currentUserId) || !isOwnerRef.current) return;
+      const updated = action === 'remove'
+        ? (await removeMember(targetGroupId, member.user_id), null)
+        : await updateMemberRole(targetGroupId, member.user_id, action);
+      if (!isCurrentScope(targetGroupId, currentUserId)) return;
+      // A roster GET that started before the write must not resurrect the old state.
+      ++listLoadSeqRef.current.members;
+      if (updated) {
+        setGroupMembers(prev => prev.map(m => m.id === member.id ? updated : m));
+      } else {
+        setGroupMembers(prev => prev.filter(m => m.id !== member.id));
+        setChannelMembers(prev => prev.filter(m => m.user_id !== member.user_id));
+      }
+      void loadLists(['members'], true);
     } catch (err) {
-      setMemberActionError(err instanceof ApiError ? err.message : 'Không thể thăng cấp thành viên.');
+      if (isCurrentScope(targetGroupId, currentUserId)) {
+        const fallback = action === 'remove' ? 'Không thể xóa thành viên.' : 'Không thể thay đổi quyền thành viên.';
+        setMemberActionError(err instanceof ApiError ? err.message : fallback);
+      }
     } finally {
-      setMemberActionPendingId(null);
+      memberMutation.current = false;
+      if (isCurrentScope(targetGroupId, currentUserId)) setMemberActionPendingId(null);
     }
   }
 
-  async function handleDemoteMember(member: GroupMember) {
-    if (!group || memberActionPendingId) return;
-    setMemberActionPendingId(member.id);
-    setMemberActionError(null);
-    try {
-      const updated = await updateMemberRole(group.id, member.user_id, 'member');
-      setGroupMembers((prev) => prev.map((m) => (m.id === member.id ? updated : m)));
-    } catch (err) {
-      setMemberActionError(err instanceof ApiError ? err.message : 'Không thể hạ cấp điều hành viên.');
-    } finally {
-      setMemberActionPendingId(null);
-    }
-  }
-
-  async function handleRemoveMember(member: GroupMember) {
-    if (!group || memberActionPendingId) return;
-    const display = memberDisplay(member);
-    if (!(await confirmAction(`Bạn có chắc muốn xóa "${display.name}" khỏi nhóm học?`))) return;
-    setMemberActionPendingId(member.id);
-    setMemberActionError(null);
-    try {
-      await removeMember(group.id, member.user_id);
-      setGroupMembers((prev) => prev.filter((m) => m.id !== member.id));
-    } catch (err) {
-      setMemberActionError(err instanceof ApiError ? err.message : 'Không thể xóa thành viên.');
-    } finally {
-      setMemberActionPendingId(null);
-    }
-  }
+  const handlePromoteMember = (member: GroupMember) => void mutateGroupMember(member, 'moderator');
+  const handleDemoteMember = (member: GroupMember) => void mutateGroupMember(member, 'member');
+  const handleRemoveMember = (member: GroupMember) => void mutateGroupMember(member, 'remove');
 
   // "Xóa khỏi kênh" -- removes a member's explicit channel_members row for the active
   // private Channel (DELETE /channels/{id}/members/{user_id}; backend requires the caller to
@@ -575,18 +576,22 @@ export function StudyGroupDetail() {
   // (composeDisplayedMembers) recomputes from it, so the sidebar/count reflect the removal
   // immediately without a full refetch.
   async function handleKickFromChannel(member: GroupMember) {
-    if (!activeChannelObj || channelActionPendingUserId) return;
-    const display = memberDisplay(member);
-    if (!(await confirmAction(`Bạn có chắc muốn xóa "${display.name}" khỏi kênh riêng tư này?`))) return;
+    const targetChannelId = activeChannelObj?.id;
+    if (!targetChannelId || !isPrivateChannelContext || !isGroupManager || channelMutation.current ||
+        member.user_id === currentUserId || !explicitChannelMemberUserIds.has(member.user_id)) return;
+    channelMutation.current = true;
     setChannelActionPendingUserId(member.user_id);
     setChannelActionError(null);
+    const stillHere = () => isCurrentScope(groupId, currentUserId) && activeChannelRef.current === targetChannelId;
     try {
-      await removeChannelMember(activeChannelObj.id, member.user_id);
-      setChannelMembers((prev) => prev.filter((cm) => cm.user_id !== member.user_id));
+      if (!(await confirmAction('Bạn có chắc muốn xóa "' + getDisplayName(member.user) + '" khỏi kênh riêng tư này?')) || !stillHere()) return;
+      await removeChannelMember(targetChannelId, member.user_id);
+      if (stillHere()) setChannelMembers(prev => prev.filter(cm => cm.user_id !== member.user_id));
     } catch (err) {
-      setChannelActionError(err instanceof ApiError ? err.message : 'Không thể xóa thành viên khỏi kênh.');
+      if (stillHere()) setChannelActionError(err instanceof ApiError ? err.message : 'Không thể xóa thành viên khỏi kênh.');
     } finally {
-      setChannelActionPendingUserId(null);
+      channelMutation.current = false;
+      if (isCurrentScope(groupId, currentUserId)) setChannelActionPendingUserId(null);
     }
   }
 
@@ -703,6 +708,7 @@ export function StudyGroupDetail() {
   useEffect(() => {
     if (!activeChannelObj?.is_private) {
       setChannelMembers([]);
+      setLoadedChannelMembersId(null);
       setIsChannelMembersLoading(false);
       setChannelMembersError(null);
       return;
@@ -715,6 +721,7 @@ export function StudyGroupDetail() {
       .then((data) => {
         if (cancelled || activeChannelRef.current !== channelId) return;
         setChannelMembers(data);
+        setLoadedChannelMembersId(channelId);
       })
       .catch((err) => {
         if (cancelled || activeChannelRef.current !== channelId) return;
@@ -730,25 +737,14 @@ export function StudyGroupDetail() {
     };
   }, [activeChannelObj?.id, activeChannelObj?.is_private]);
 
-  // Right-sidebar member list: a public channel's access derives entirely from Group
-  // membership, so it keeps showing every active Group member (unchanged behavior). A
-  // private channel's accessible-user set is different -- explicit channel_members PLUS
-  // Group owner/moderators, who can access a private channel via manager authority alone
-  // (channel_router._require_channel_member_access) without ever getting a channel_members
-  // row. Composed frontend-side from the two already-authorized lists above rather than
-  // having the backend fabricate channel_members rows for managers (see channel.api.ts's
-  // listChannelMembers doc comment) -- this is presentation only, it grants no new access:
-  // every user included here already independently passed backend authorization to be
-  // countable as a participant of this channel. Deduped by user_id; when a channel member is
-  // also a tracked active Group member, the existing GroupMember object is reused as-is (so
-  // "Điều hành viên"/"Host" labels and owner-only promote/demote/remove controls keep working
-  // unchanged) rather than only surfacing a bare UserSummary.
+  // Private rosters are scoped to the selected channel and reconciled with current group membership.
   const isPrivateChannelContext = mainView === 'chat' && !!activeChannelObj?.is_private;
   const [chatMembersVisible, setChatMembersVisible] = useState(false);
   const isMemberPanelVisible = mainView !== 'tasks' && (mainView !== 'chat' || chatMembersVisible);
   const displayedMembers = useMemo(
-    () => composeDisplayedMembers(mainView, !!activeChannelObj?.is_private, activeMembers, channelMembers, group?.id ?? ''),
-    [mainView, activeChannelObj?.is_private, activeMembers, channelMembers, group?.id]
+    () => composeDisplayedMembers(mainView, !!activeChannelObj?.is_private, activeMembers,
+      loadedChannelMembersId === activeChannelObj?.id ? channelMembers : []),
+    [mainView, activeChannelObj?.id, activeChannelObj?.is_private, activeMembers, channelMembers, loadedChannelMembersId]
   );
 
   // Which `displayedMembers` rows have an explicit channel_members row for the active
@@ -757,8 +753,8 @@ export function StudyGroupDetail() {
   // in composeDisplayedMembers is deliberately NOT in this set (see GroupMembersPanel's prop
   // doc) -- there is no channel_members row to delete for them.
   const explicitChannelMemberUserIds = useMemo(
-    () => new Set(channelMembers.map((cm) => cm.user_id)),
-    [channelMembers]
+    () => new Set(loadedChannelMembersId === activeChannelObj?.id ? channelMembers.map(cm => cm.user_id) : []),
+    [channelMembers, loadedChannelMembersId, activeChannelObj?.id]
   );
 
   // Rooms have no start/end any more: every listed room is open, and a room is "live" while
@@ -870,17 +866,6 @@ export function StudyGroupDetail() {
       const current = streak.current_streak + (count === 5 && streak.today_study_minutes < 10 ? 1 : 0);
       return { ...previous, streak: { ...streak, today_messages_count: count, current_streak: current, highest_streak: Math.max(current, streak.highest_streak) } };
     });
-  };
-
-  const memberDisplay = (member: GroupMember) => {
-    const isSelf = member.user_id === currentUserId;
-    const name = isSelf ? `${currentUser.name} (Bạn)` : getDisplayName(member.user);
-    return {
-      name,
-      initials: isSelf ? currentUser.initials : getAvatarInitials(name),
-      color: isSelf ? currentUser.color : getAvatarColor(name),
-      avatarUrl: isSelf ? currentUser.avatarUrl : member.user.avatar_url,
-    };
   };
 
   // --- Loading / error states (real backend data drives all of these) ---
@@ -1148,6 +1133,22 @@ export function StudyGroupDetail() {
                     <GroupChannelPane key={groupId} channel={activeChannelObj?.group_id === groupId ? activeChannelObj : null}
                         loading={isChannelsLoading} currentUserId={currentUserId} restriction={messageBan}
                         onMessageSent={handleChannelMessageSent} notes={notesHeader}
+                        memberActionError={chatMembersVisible ? null : memberActionError ?? (isPrivateChannelContext ? channelActionError : null)}
+                        memberRemovalActions={(userId) => {
+                          if (userId === currentUserId) return {};
+                          const groupMember = activeMembers.find(member => member.user_id === userId);
+                          const channelMember = displayedMembers.find(member => member.user_id === userId);
+                          return {
+                            removeGroup: isOwner && groupMember && groupMember.role !== 'owner' ? {
+                              run: () => handleRemoveMember(groupMember), disabled: memberActionPendingId !== null,
+                              pending: memberActionPendingId === groupMember.id,
+                            } : undefined,
+                            removeChannel: isGroupManager && isPrivateChannelContext && channelMember && explicitChannelMemberUserIds.has(userId) ? {
+                              run: () => void handleKickFromChannel(channelMember), disabled: channelActionPendingUserId !== null,
+                              pending: channelActionPendingUserId === userId,
+                            } : undefined,
+                          };
+                        }}
                         membersVisible={chatMembersVisible} onToggleMembers={() => setChatMembersVisible(visible => !visible)}
                         actions={<div data-header-menu style={{position: 'relative'}}>
                             <HeaderIconButton label="Tùy chọn kênh" active={openHeaderMenu === 'channel'}
@@ -1440,10 +1441,6 @@ export function StudyGroupDetail() {
                             members={displayedMembers}
                             currentUserId={currentUserId}
                             currentUser={currentUser}
-                            renderAvatar={mainView === 'chat' && currentUserId ? (member) => (
-                                <ChannelMemberActions person={{ ...member.user, id: member.user_id }}
-                                    currentUserId={currentUserId} avatarSize={36} />
-                            ) : undefined}
                             isOwner={isOwner}
                             isGroupManager={isGroupManager}
                             isPrivateChannel={isPrivateChannelContext}
@@ -1483,7 +1480,8 @@ export function StudyGroupDetail() {
                 memberActionError={memberActionError}
                 onPromote={handlePromoteMember}
                 onDemote={handleDemoteMember}
-                onUpdated={(updated) => setGroup(updated)}
+                onRemove={handleRemoveMember}
+                onUpdated={replaceGroup}
             />
         )}
 

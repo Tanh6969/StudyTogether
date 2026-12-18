@@ -1,7 +1,7 @@
 import { FramedAvatar } from '../ui/FramedAvatar';
 import { getAvatarColor, getAvatarInitials } from '../../utils/avatarUtils';
 import '../ui/responsive-dialog.css';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { DialogSurface } from '../ui/Modal';
 import {
   Check,
@@ -33,6 +33,7 @@ export interface GroupSettingsModalProps {
   memberActionError: string | null;
   onPromote: (member: GroupMember) => void;
   onDemote: (member: GroupMember) => void;
+  onRemove: (member: GroupMember) => void;
 }
 
 type SettingsTab = 'overview' | 'members' | 'appearance';
@@ -48,8 +49,13 @@ function errorMessage(err: unknown): string {
   return 'Đã có lỗi xảy ra. Vui lòng thử lại.';
 }
 
-export function GroupSettingsModal({
-  isOpen,
+export function GroupSettingsModal(props: GroupSettingsModalProps) {
+  // A settings session belongs to an open dialog and stable group ID, not a fetched object.
+  if (!props.isOpen) return null;
+  return <GroupSettingsSession key={props.group.id} {...props} />;
+}
+
+function GroupSettingsSession({
   onClose,
   group,
   onUpdated,
@@ -59,32 +65,24 @@ export function GroupSettingsModal({
   memberActionError,
   onPromote,
   onDemote,
+  onRemove,
 }: GroupSettingsModalProps) {
   const [activeTab, setActiveTab] = useState<SettingsTab>('overview');
-  const [name, setName] = useState(group.name);
-  const [description, setDescription] = useState(group.description ?? '');
-  const [isPublic, setIsPublic] = useState(group.is_public);
+  // Only edited fields override live data; a background update cannot erase a draft
+  // or make untouched fields stale when it is later submitted.
+  const [draft, setDraft] = useState<{ name?: string; description?: string; isPublic?: boolean }>({});
+  const name = draft.name ?? group.name;
+  const description = draft.description ?? group.description ?? '';
+  const isPublic = draft.isPublic ?? group.is_public;
+  const setName = (value: string) => { setDraft(prev => ({ ...prev, name: value })); setSuccess(false); };
+  const setDescription = (value: string) => { setDraft(prev => ({ ...prev, description: value })); setSuccess(false); };
+  const setIsPublic = (value: boolean) => { setDraft(prev => ({ ...prev, isPublic: value })); setSuccess(false); };
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const [backgroundBusy, setBackgroundBusy] = useState(false);
   const [backgroundError, setBackgroundError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    setActiveTab('overview');
-    setName(group.name);
-    setDescription(group.description ?? '');
-    setIsPublic(group.is_public);
-    setSaving(false);
-    setError(null);
-    setSuccess(false);
-    setBackgroundBusy(false);
-    setBackgroundError(null);
-  }, [isOpen, group]);
-
-  if (!isOpen) return null;
 
   const activeMembers = members.filter((member) => member.status === 'active');
   const trimmedName = name.trim();
@@ -106,6 +104,7 @@ export function GroupSettingsModal({
         is_public: isPublic,
       });
       onUpdated(updated);
+      setDraft({});
       setSuccess(true);
     } catch (err) {
       setError(errorMessage(err));
@@ -311,7 +310,8 @@ export function GroupSettingsModal({
                             </div>
                           </div>
                         </div>
-                        {isOwner && member.role !== 'owner' && (
+                        {isOwner && member.role !== 'owner' && member.user_id !== group.owner_id && (
+                          <div className="group-settings-member-actions">
                           <button
                             type="button"
                             onClick={() => member.role === 'moderator' ? onDemote(member) : onPromote(member)}
@@ -320,8 +320,14 @@ export function GroupSettingsModal({
                             style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0, padding: '8px 10px', border: '1px solid light-dark(#DDD6FE, var(--ui-violet))', borderRadius: 7, background: 'light-dark(white, var(--ui-surface))', color: 'light-dark(#6D28D9, var(--ui-violet))', fontSize: 12, fontWeight: 650, cursor: pendingMemberId !== null ? 'not-allowed' : 'pointer', opacity: isPending ? 0.6 : 1 }}
                           >
                             {member.role === 'moderator' ? <ShieldOff size={14} /> : <Shield size={14} />}
-                            {isPending ? 'Đang lưu…' : member.role === 'moderator' ? 'Thu hồi quyền' : 'Cấp moderator'}
+                            {member.role === 'moderator' ? 'Thu hồi quyền' : 'Cấp quyền'}
                           </button>
+                          <button type="button" className="group-settings-kick" title="Xóa khỏi nhóm"
+                            aria-label={'Xóa ' + displayName + ' khỏi nhóm'} disabled={busy} onClick={() => onRemove(member)}>
+                            <Trash2 size={14} aria-hidden="true" /> Xóa khỏi nhóm
+                          </button>
+                          {isPending && <span className="group-settings-member-pending" role="status">Đang xử lý…</span>}
+                          </div>
                         )}
                       </div>
                     );

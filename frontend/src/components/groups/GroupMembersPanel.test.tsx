@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { GroupMembersPanel } from './GroupMembersPanel';
 import type { GroupMember } from '../../lib/group.types';
 import type { AuthUser } from '../../hooks/useAuth';
@@ -42,7 +43,7 @@ function renderPanel(overrides: Partial<React.ComponentProps<typeof GroupMembers
     onInviteClick: vi.fn(),
     ...overrides,
   };
-  render(<GroupMembersPanel {...props} />);
+  render(<MemoryRouter><GroupMembersPanel {...props} /></MemoryRouter>);
   return props;
 }
 
@@ -111,6 +112,19 @@ describe('GroupMembersPanel -- click-to-open member action menu', () => {
     expect(screen.getByText('Xóa khỏi nhóm')).toBeInTheDocument();
   });
 
+  it('uses one accessible menu for name and avatar with the same chat and removal actions', () => {
+    renderPanel();
+    const row = screen.getByRole('button', { name: 'Tùy chọn cho Carol' });
+    fireEvent.click(screen.getByText('Carol'));
+    const labels = () => screen.getAllByRole('menuitem').map(item => item.textContent?.trim());
+    expect(labels()).toEqual(['Nhắn riêng', 'Tạo nhóm chat', 'Sao chép tên đăng nhập', 'Xóa khỏi nhóm']);
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    expect(row).toHaveFocus();
+    fireEvent.click(row.querySelector('[aria-hidden="true"]') ?? row);
+    expect(labels()).toEqual(['Nhắn riêng', 'Tạo nhóm chat', 'Sao chép tên đăng nhập', 'Xóa khỏi nhóm']);
+    expect(screen.getAllByRole('menu')).toHaveLength(1);
+  });
+
   it('never offers a profile link (no public profiles in this app)', () => {
     renderPanel();
     fireEvent.click(screen.getByText('Carol'));
@@ -134,7 +148,7 @@ describe('GroupMembersPanel -- click-to-open member action menu', () => {
     renderPanel();
     fireEvent.click(screen.getByText('Carol'));
     expect(screen.getByText('Xóa khỏi nhóm')).toBeInTheDocument();
-    fireEvent.mouseDown(document.body);
+    fireEvent.pointerDown(document.body);
     expect(screen.queryByText('Xóa khỏi nhóm')).not.toBeInTheDocument();
   });
 
@@ -142,6 +156,7 @@ describe('GroupMembersPanel -- click-to-open member action menu', () => {
     renderPanel();
     fireEvent.click(screen.getByText('Carol'));
     expect(screen.getAllByText('Xóa khỏi nhóm')).toHaveLength(1);
+    fireEvent.pointerDown(screen.getByText('Bob'));
     fireEvent.click(screen.getByText('Bob'));
     // Still exactly one menu open (Bob's), Carol's own closed automatically.
     expect(screen.getAllByText('Xóa khỏi nhóm')).toHaveLength(1);

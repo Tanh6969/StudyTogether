@@ -57,3 +57,9 @@
 .dialog-surface :is(button, a, input, select, textarea):focus-visible { outline: 2px solid var(--ui-focus, #3776c3); outline-offset: 2px; }
 .dialog-surface input::placeholder { color: var(--ui-muted); opacity: 1; }
 .app-dialog-actions button[type=submit]:disabled { color: var(--ui-muted); background: var(--ui-raised); opacity: 1; }
+
+.group-settings-member-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; max-width: 100%; }
+.group-settings-kick { display: inline-flex; align-items: center; gap: .35rem; padding: 8px 10px; border: 1px solid var(--ui-border); border-radius: 7px; background: var(--ui-surface); color: var(--ui-danger); font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; }
+.group-settings-kick:not(:disabled):hover { background: var(--ui-danger-soft); }
+.group-settings-kick:disabled { opacity: .6; cursor: not-allowed; }
+.group-settings-member-pending { color: var(--ui-muted); font-size: .75rem; }
