@@ -29,8 +29,8 @@ describe('authenticated study workspace', () => {
     rememberWorkspace('manh', 'group-a');
     rememberWorkspace('other', 'group-b');
     vi.mocked(getMyGroups).mockResolvedValue([group('group-a'), group('group-b')]);
-    expect(await resolveWorkspace('other')).toBe('/groups/group-b');
-    expect(await resolveWorkspace('manh')).toBe('/groups/group-a');
+    expect(await resolveWorkspace('other')).toBe('/groups/group-b?tab=tasks');
+    expect(await resolveWorkspace('manh')).toBe('/groups/group-a?tab=tasks');
     expect(getMyMemberships).not.toHaveBeenCalled();
   });
 
@@ -43,19 +43,19 @@ describe('authenticated study workspace', () => {
       member('group-a', '2026-12-16', 'left'),
       member('removed', '2026-12-17'),
     ]);
-    expect(await resolveWorkspace('manh')).toBe('/groups/group-b');
+    expect(await resolveWorkspace('manh')).toBe('/groups/group-b?tab=tasks');
   });
 
   it('uses group update recency when history is unavailable and membership list still loads', async () => {
     vi.mocked(getMyGroups).mockResolvedValue([group('group-a'), group('group-b', '2026-12-07')]);
     vi.mocked(getMyMemberships).mockRejectedValue(new Error('history unavailable'));
-    expect(await resolveWorkspace('me')).toBe('/groups/group-b');
+    expect(await resolveWorkspace('me')).toBe('/groups/group-b?tab=tasks');
   });
 
   it('uses discovery only for no current membership, without selecting a room at startup', async () => {
     vi.mocked(getMyGroups).mockResolvedValueOnce([]).mockResolvedValueOnce([group('my-group')]);
     expect(await resolveWorkspace('me')).toBe('/groups');
-    expect(await resolveWorkspace('me')).toBe('/groups/my-group');
+    expect(await resolveWorkspace('me')).toBe('/groups/my-group?tab=tasks');
     expect(getMyMemberships).not.toHaveBeenCalled();
   });
 

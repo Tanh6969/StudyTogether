@@ -37,3 +37,23 @@
 .chat-thread__context small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ui-muted); font-weight: 500; }
 .chat-thread__error { margin: 0; color: var(--ui-danger); font-size: .85rem; overflow-wrap: anywhere; }
 @media (max-width: 35rem) { .chat-thread__item { max-inline-size: 94%; } .chat-thread__icon { min-block-size: 2.5rem; } }
+
+.chat-thread__sender { display: inline-flex; min-inline-size: 0; max-inline-size: 100%; align-items: center; }
+.chat-thread__tools { flex-wrap: wrap; }
+.chat-thread__read-only { margin: 0; padding: .7rem clamp(.7rem, 2vw, 1.5rem); color: var(--ui-muted); background: var(--ui-surface); border-block-start: 1px solid var(--ui-border); overflow-wrap: anywhere; }
+/* Channel transcripts use the same sender alignment and bubble corners as Inbox. */
+.chat-thread[data-variant="channel"] .chat-thread__history { gap: .48rem; }
+.chat-thread[data-variant="channel"] .chat-thread__item { gap: .14rem; }
+.chat-thread[data-variant="channel"] .chat-thread__bubble { padding-block: .4rem; }.chat-thread__toolbar { min-inline-size: 0; background: var(--ui-surface); }
+.chat-thread__body { min-inline-size: 0; min-block-size: 0; position: relative; display: grid; grid-template-rows: minmax(0, 1fr); }
+.chat-thread[data-variant="channel"] .chat-thread__tools { flex-wrap: nowrap; justify-content: flex-start; gap: .25rem; padding: .26rem var(--workspace-gutter, .75rem); }
+.chat-thread[data-variant="channel"] .chat-thread__tools .chat-thread__icon { min-inline-size: 2.15rem; min-block-size: 2.15rem; }
+.chat-thread__search-row { display: flex; justify-content: flex-end; padding: .3rem var(--workspace-gutter, .75rem); border-block-end: 1px solid var(--ui-border); }
+.chat-thread__jump { position: absolute; inset-inline-end: .75rem; inset-block-end: .65rem; z-index: 1; display: grid; place-items: center; inline-size: 2.65rem; block-size: 2.65rem; border: 1px solid var(--ui-border-strong); border-radius: 50%; color: var(--ui-accent-ink); background: var(--ui-surface); box-shadow: 0 3px 12px #0003; }
+.chat-thread__jump:hover { background: var(--ui-hover); }
+.chat-thread[data-variant="channel"] .chat-thread__composer { padding: .35rem var(--workspace-gutter, .75rem) max(.4rem, env(safe-area-inset-bottom)); }
+.chat-thread[data-variant="channel"] .chat-thread__compose-row textarea { min-block-size: 2.6rem; }
+@supports (field-sizing: content) {
+  .chat-thread[data-variant="channel"] .chat-thread__compose-row textarea { field-sizing: content; }
+}
+@media (max-width: 47rem) { .chat-thread[data-variant="channel"] .chat-thread__tools .chat-thread__icon { min-inline-size: 2.5rem; min-block-size: 2.5rem; } }

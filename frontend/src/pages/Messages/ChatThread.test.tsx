@@ -95,6 +95,7 @@ describe('ChatThread', () => {
     list.mockRejectedValueOnce(Object.assign(new ApiError(403, 'forbidden'), { status: 403 }));
     await act(async () => { await events.refresh?.(); });
     expect(screen.queryByText('Tin phải ẩn')).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Soạn tin nhắn' })).not.toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent('Không tải được tin nhắn');
   });
 
@@ -117,5 +118,51 @@ describe('ChatThread', () => {
     await waitFor(() => expect(screen.queryByText('Tin đã sửa')).not.toBeInTheDocument());
     expect(apiClient.delete).toHaveBeenCalledWith('/messages/owned');
     expect(screen.queryByText('Bản trích của tin bị xóa')).not.toBeInTheDocument();
+  });
+});
+
+describe('channel thread', () => {
+  it('uses the channel author slot and channel composer while the inbox defaults are unchanged', async () => {
+    list.mockResolvedValueOnce({ items: [row('two', 'Tin của bạn học', 2), row('one', 'Nội dung kênh', 1, 'thread-a', 'me')], next_cursor: null });
+    const author = vi.fn((message: Message) => <button type="button">Hồ sơ: {message.sender.display_name}</button>);
+    const { container } = render(<ChatThread conversationId="thread-a" currentUserId="me" variant="channel" channelName="chung" renderSender={author} />);
+    expect((await screen.findByText('Nội dung kênh')).closest('li')).toHaveAttribute('data-self', 'true');
+    expect(screen.getByText('Tin của bạn học').closest('li')).not.toHaveAttribute('data-self');
+    expect(screen.getAllByRole('button', { name: 'Hồ sơ: An' })).toHaveLength(2);
+    expect(screen.getByRole('textbox', { name: 'Soạn tin nhắn cho kênh #chung' })).toBeInTheDocument();
+    expect(container.querySelector('.chat-thread')).toHaveAttribute('data-variant', 'channel');
+  });
+
+  it('keeps history and search but hides all message mutations if sending is forbidden', async () => {
+    list.mockResolvedValueOnce({ items: [row('one', 'Lịch sử kênh', 1, 'thread-a', 'me')], next_cursor: null });
+    render(<ChatThread conversationId="thread-a" currentUserId="me" variant="channel" canSend={false} />);
+    expect(await screen.findByText('Lịch sử kênh')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tìm tin nhắn trong kênh' })).toBeInTheDocument();
+    expect(screen.getByText('Bạn chỉ có quyền xem tin nhắn trong kênh này.')).toBeInTheDocument();
+    for (const name of ['Gửi', 'Trả lời tin nhắn', 'Sửa tin nhắn', 'Xóa tin nhắn']) {
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+    }
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(send).not.toHaveBeenCalled();
+  });
+});
+
+describe('channel send receipts', () => {
+  it('reports one persisted send to the original caller after a channel switch', async () => {
+    let finish!: (message: Message) => void;
+    send.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+    const originalCaller = vi.fn();
+    const replacement = vi.fn();
+    const view = render(<ChatThread conversationId="thread-a" currentUserId="me" variant="channel" onMessageSent={originalCaller} />);
+    await screen.findByText(/Chưa có tin nhắn/);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Soạn tin nhắn' }), { target: { value: 'Đã gửi lúc chuyển kênh' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Gửi' }));
+    expect(send).toHaveBeenCalledTimes(1);
+    view.rerender(<ChatThread conversationId="thread-b" currentUserId="me" variant="channel" onMessageSent={replacement} />);
+    const posted = row('sent', 'Đã gửi lúc chuyển kênh', 2, 'thread-a', 'me');
+    await act(async () => { finish(posted); });
+    expect(originalCaller).toHaveBeenCalledExactlyOnceWith(posted);
+    expect(replacement).not.toHaveBeenCalled();
+    expect(screen.queryByText('Đã gửi lúc chuyển kênh')).not.toBeInTheDocument();
   });
 });

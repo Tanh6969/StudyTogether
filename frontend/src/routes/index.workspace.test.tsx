@@ -16,8 +16,8 @@ vi.mock('../components/layout/Layout', async () => {
 });
 vi.mock('../pages/StudyGroup/StudyGroups', () => ({ StudyRooms: () => <h1>Discover groups</h1> }));
 vi.mock('../pages/StudyGroup/StudyGroupDetail', async () => {
-  const { useParams } = await import('react-router-dom');
-  return { StudyGroupDetail: () => <h1>Group {useParams().id}</h1> };
+  const { useParams, useSearchParams } = await import('react-router-dom');
+  return { StudyGroupDetail: () => <h1>Group {useParams().id}{useSearchParams()[0].get('tab') === 'tasks' ? ' Task board' : ''}</h1> };
 });
 vi.mock('../pages/StudyGroup/studyRoomPage', async () => {
   const { useParams } = await import('react-router-dom');
@@ -51,7 +51,7 @@ describe('workspace entry routing', () => {
   });
   it('lands in the signed-in group workspace, not a room lobby', async () => {
     render(<MemoryRouter initialEntries={['/workspace']}><AppRoutes /></MemoryRouter>);
-    expect(await screen.findByRole('heading', { name: 'Group group-a' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Group group-a Task board' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: /^Room / })).not.toBeInTheDocument();
   });
 
@@ -61,7 +61,7 @@ describe('workspace entry routing', () => {
     expect(await screen.findByRole('heading', { name: 'Room explicit-room' })).toBeInTheDocument();
     auth.id = 'b';
     rerender(app());
-    expect(await screen.findByRole('heading', { name: 'Group group-b' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Group group-b Task board' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Room explicit-room' })).not.toBeInTheDocument();
   });
 

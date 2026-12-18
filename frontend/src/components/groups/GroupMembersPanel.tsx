@@ -51,6 +51,7 @@ export interface GroupMembersPanelProps {
    * private Channel (confirmation + DELETE /channels/{id}/members/{id}). */
   onKickFromChannel: (member: GroupMember) => void;
   onInviteClick: () => void;
+  renderAvatar?: (member: GroupMember) => React.ReactNode;
 }
 
 interface MemberRowProps {
@@ -66,6 +67,7 @@ interface MemberRowProps {
   isGroupKickPending: boolean;
   onKickFromGroup: () => void;
   actions?: React.ReactNode;
+  avatar?: React.ReactNode;
 }
 
 /** A single member row: avatar + name open a small action menu (Xóa khỏi kênh / Xóa khỏi
@@ -89,6 +91,7 @@ function MemberRow({
   isGroupKickPending,
   onKickFromGroup,
   actions,
+  avatar,
 }: MemberRowProps) {
   const rowRef = useRef<HTMLDivElement>(null);
   const hasActions = canKickFromChannel || canKickFromGroup;
@@ -108,7 +111,7 @@ function MemberRow({
     <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px', borderRadius: 6 }} onMouseOver={(e) => (e.currentTarget.style.background = 'var(--ui-hover)')} onMouseOut={(e) => (e.currentTarget.style.background = 'transparent')}>
       <div ref={rowRef} style={{ position: 'relative', flex: 1, minWidth: 0 }}>
         <div onClick={hasActions ? onToggleMenu : undefined} style={{ display: 'flex', alignItems: 'center', gap: 12, cursor: hasActions ? 'pointer' : 'default' }}>
-          <FramedAvatar userId={display.userId} size={36} initials={display.initials} color={display.color} avatarUrl={display.avatarUrl} frame={display.frame} />
+          {avatar ? <span onClick={(event) => event.stopPropagation()}>{avatar}</span> : <FramedAvatar userId={display.userId} size={36} initials={display.initials} color={display.color} avatarUrl={display.avatarUrl} frame={display.frame} />}
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ color: 'light-dark(#0F172A, var(--ui-text))', fontSize: 14, fontWeight: '600', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{display.name}</div>
             {roleLabel && <div style={{ color: 'light-dark(#64748B, var(--ui-subtle))', fontSize: 12 }}>{roleLabel}</div>}
@@ -163,6 +166,7 @@ export function GroupMembersPanel({
   onRemove,
   onKickFromChannel,
   onInviteClick,
+  renderAvatar,
 }: GroupMembersPanelProps) {
   // At most one row's action menu open at a time (see MemberRow's header comment).
   const [openMenuUserId, setOpenMenuUserId] = useState<string | null>(null);
@@ -186,6 +190,7 @@ export function GroupMembersPanel({
   const rowMenuProps = (member: GroupMember) => {
     const isSelf = member.user_id === currentUserId;
     return {
+      avatar: renderAvatar?.(member),
       isMenuOpen: openMenuUserId === member.user_id,
       onToggleMenu: () => setOpenMenuUserId((prev) => (prev === member.user_id ? null : member.user_id)),
       onCloseMenu: () => setOpenMenuUserId((prev) => (prev === member.user_id ? null : prev)),

@@ -1,5 +1,6 @@
+import type { ReactNode } from 'react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ImagePlus, Pencil, Reply, Search, Send, Trash2, X } from 'lucide-react';
+import { ArrowDown, ImagePlus, Pencil, Reply, Search, Send, Trash2, X } from 'lucide-react';
 import { ConversationTimestamp } from '../../components/chat/ConversationTimestamp';
 import { MessageAttachmentImage } from '../../components/chat/MessageAttachmentImage';
 import { MessageReactions } from '../../components/chat/MessageReactions';
@@ -34,14 +35,34 @@ function mergeMessages(previous: ThreadMessage[], rows: ThreadMessage[]) {
 interface ChatThreadProps {
   conversationId: string;
   currentUserId: string;
-  onActivity: (lastVisibleMessageId?: string) => void;
+  onActivity?: (lastVisibleMessageId?: string) => void;
+  variant?: 'inbox' | 'channel';
+  channelName?: string;
+  canSend?: boolean;
+  readOnlyReason?: string;
+  toolbarStart?: ReactNode;
+  toolbarActions?: ReactNode;
+  toolbarPanel?: ReactNode;
+  renderSender?: (message: Message) => ReactNode;
+  onMessageSent?: (message: Message) => void;
 }
 
 export function ChatThread(props: ChatThreadProps) {
   return <ThreadContents key={props.currentUserId + ':' + props.conversationId} {...props} />;
 }
 
-function ThreadContents({ conversationId, currentUserId, onActivity }: ChatThreadProps) {
+function ThreadContents({
+  conversationId, currentUserId, onActivity, variant = 'inbox', channelName, canSend = true,
+  readOnlyReason, renderSender, onMessageSent, toolbarStart, toolbarActions, toolbarPanel,
+}: ChatThreadProps) {
+  const channel = variant === 'channel';
+  const channelLabel = channelName?.trim().replace(/^#+/, '');
+  const accessDenied = useRef(false);
+  const canSendRef = useRef(canSend);
+  canSendRef.current = canSend;
+  const [inaccessible, setInaccessible] = useState(false);
+  const [awayFromLatest, setAwayFromLatest] = useState(false);
+  const writable = canSend && !inaccessible;
   const [messages, setMessages] = useState<ThreadMessage[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -60,6 +81,7 @@ function ThreadContents({ conversationId, currentUserId, onActivity }: ChatThrea
   const scrollArea = useRef<HTMLDivElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
+  const searchToggle = useRef<HTMLButtonElement>(null);
   const file = useRef<HTMLInputElement>(null);
   const active = useRef(true);
   const generation = useRef(0);
@@ -88,6 +110,8 @@ function ThreadContents({ conversationId, currentUserId, onActivity }: ChatThrea
     try {
       const page = await listConversationMessages(conversationId, PAGE_SIZE);
       if (!active.current || run !== generation.current) return;
+      accessDenied.current = false;
+      setInaccessible(false);
       const rows = page.items.filter((item) => item.conversation_id === conversationId && !deleted.current.has(item.id));
       if (!page.next_cursor || initial) {
         if (initial) setCursor(page.next_cursor);
@@ -109,6 +133,8 @@ function ThreadContents({ conversationId, currentUserId, onActivity }: ChatThrea
       if (active.current && run === generation.current) {
         const inaccessible = error instanceof ApiError && (error.status === 403 || error.status === 404);
         if (inaccessible) {
+          accessDenied.current = true;
+          setInaccessible(true);
           setMessages([]);
           setCursor(null);
           setReplyTo(null);
@@ -130,7 +156,7 @@ function ThreadContents({ conversationId, currentUserId, onActivity }: ChatThrea
   }, [loadLatest]);
 
   useChannelMessagesRealtime(conversationId, (row) => {
-    if (row.conversation_id !== conversationId || deleted.current.has(row.id)) return;
+    if (accessDenied.current || row.conversation_id !== conversationId || deleted.current.has(row.id)) return;
     epoch.current++;
     setMessages((previous) => mergeMessages(previous, [row]));
   });
@@ -147,14 +173,14 @@ function ThreadContents({ conversationId, currentUserId, onActivity }: ChatThrea
   const reactToMessage = useMessageReactionActions(applyReactions);
 
   const loadOlder = async () => {
-    if (!cursor || olderInFlight.current) return;
+    if (!cursor || accessDenied.current || olderInFlight.current) return;
     const run = generation.current;
     olderInFlight.current = true;
     setOlderError(false);
     setOlderLoading(true);
     try {
       const page = await listConversationMessages(conversationId, PAGE_SIZE, cursor);
-      if (!active.current || run !== generation.current) return;
+      if (!active.current || run !== generation.current || accessDenied.current) return;
       const pane = scrollArea.current;
       if (pane) anchor.current = { height: pane.scrollHeight, top: pane.scrollTop };
       setMessages((previous) => mergeMessages(previous, page.items.filter((row) => row.conversation_id === conversationId && !deleted.current.has(row.id))));
@@ -171,9 +197,9 @@ function ThreadContents({ conversationId, currentUserId, onActivity }: ChatThrea
 
   const latestId = messages.at(-1)?.id;
   const markVisible = useCallback(() => {
-    if (!latestId || latestId === readId.current || !stickBottom.current || query.trim() || document.visibilityState === 'hidden') return;
+    if (!latestId || latestId === readId.current || !stickBottom.current || query.trim() || !readRef.current || document.visibilityState === 'hidden') return;
     readId.current = latestId;
-    readRef.current(latestId);
+    readRef.current?.(latestId);
   }, [latestId, query]);
 
   useLayoutEffect(() => {
@@ -198,19 +224,22 @@ function ThreadContents({ conversationId, currentUserId, onActivity }: ChatThrea
 
   const send = async () => {
     const content = draft.trim();
-    if ((!content && !image.hasImage) || mutation.current) return;
+    if (!canSendRef.current || accessDenied.current || (!content && !image.hasImage) || mutation.current) return;
     mutation.current = true;
     setOperation('send');
     setOperationError('');
     try {
       const attachmentPath = image.hasImage ? await image.uploadImage(conversationId) : null;
-      if (!active.current || (image.hasImage && !attachmentPath)) return;
+      if (!active.current || !canSendRef.current || accessDenied.current || (image.hasImage && !attachmentPath)) return;
       const data: MessageCreate & { reply_to_id?: string } = { content: content || null, attachment_path: attachmentPath };
       if (replyTo) data.reply_to_id = replyTo.id;
       const sent = await sendConversationMessage(conversationId, data);
-      if (!active.current || sent.conversation_id !== conversationId) return;
+      if (sent.conversation_id !== conversationId) return;
+      try { onMessageSent?.(sent); } catch { /* A notification callback cannot undo a persisted POST. */ }
+      if (!active.current || accessDenied.current) return;
       epoch.current++;
       stickBottom.current = true;
+      setAwayFromLatest(false);
       setDraft('');
       setQuery('');
       setReplyTo(null);
@@ -226,13 +255,13 @@ function ThreadContents({ conversationId, currentUserId, onActivity }: ChatThrea
   };
 
   const saveEdit = async () => {
-    if (!editing || !editText.trim() || mutation.current) return;
+    if (!canSendRef.current || accessDenied.current || !editing || !editText.trim() || mutation.current) return;
     mutation.current = true;
     setOperation('edit');
     setOperationError('');
     try {
       const saved = await apiClient.patch<Message>('/messages/' + encodeURIComponent(editing.id), { content: editText.trim() });
-      if (!active.current || saved.conversation_id !== conversationId) return;
+      if (!active.current || accessDenied.current || saved.conversation_id !== conversationId) return;
       epoch.current++;
       setMessages((previous) => mergeMessages(previous, [saved]));
       setEditing(null);
@@ -246,7 +275,7 @@ function ThreadContents({ conversationId, currentUserId, onActivity }: ChatThrea
   };
 
   const remove = async (message: ThreadMessage) => {
-    if (mutation.current || !(await confirmAction('Xóa tin nhắn này khỏi cuộc trò chuyện?')) || !active.current || mutation.current) return;
+    if (!canSendRef.current || accessDenied.current || mutation.current || !(await confirmAction('Xóa tin nhắn này khỏi cuộc trò chuyện?')) || !active.current || !canSendRef.current || accessDenied.current || mutation.current) return;
     mutation.current = true;
     setOperation('delete');
     setOperationError('');
@@ -267,19 +296,47 @@ function ThreadContents({ conversationId, currentUserId, onActivity }: ChatThrea
     }
   };
 
-  return <section className="chat-thread" aria-label="Cuộc trò chuyện">
-    <div className="chat-thread__tools">
-      {searchOpen ? <div className="chat-thread__search">
-        <Search size={16} aria-hidden="true" />
-        <input ref={searchInput} type="search" aria-label="Tìm trong tin nhắn đã tải" placeholder="Tìm trong tin nhắn đã tải" value={query} onChange={(event) => setQuery(event.target.value)} />
-        <button type="button" className="chat-thread__icon" aria-label="Đóng tìm tin nhắn" onClick={() => { setQuery(''); setSearchOpen(false); }}><X size={16} aria-hidden="true" /></button>
-      </div> : <button type="button" className="chat-thread__text-button" onClick={() => { setSearchOpen(true); requestAnimationFrame(() => searchInput.current?.focus()); }}>
-        <Search size={16} aria-hidden="true" /> Tìm tin nhắn
-      </button>}
+  const jumpToLatest = () => {
+    if (scrollArea.current) scrollArea.current.scrollTop = scrollArea.current.scrollHeight;
+    stickBottom.current = true;
+    setAwayFromLatest(false);
+    markVisible();
+  };
+  const closeSearch = () => {
+    setQuery('');
+    setSearchOpen(false);
+    requestAnimationFrame(() => searchToggle.current?.focus());
+  };
+  const hasJumpToLatest = awayFromLatest && !query.trim();
+  const searchField = (<div className="chat-thread__search">
+          <Search size={16} aria-hidden="true" />
+          <input ref={searchInput} type="search" aria-label="Tìm trong tin nhắn đã tải" placeholder="Tìm trong tin nhắn đã tải" value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === 'Escape') closeSearch(); }} />
+          <button type="button" className="chat-thread__icon" aria-label="Đóng tìm tin nhắn" onClick={closeSearch}><X size={16} aria-hidden="true" /></button>
+        </div>);
+  return <section className="chat-thread" data-variant={variant} aria-label={channelLabel ? 'Kênh #' + channelLabel : 'Cuộc trò chuyện'}>
+    <div className="chat-thread__toolbar">
+      <div className="chat-thread__tools">
+        {toolbarStart}
+        {toolbarActions}
+        {!channel && hasJumpToLatest && <button type="button" className="chat-thread__text-button" onClick={jumpToLatest}>Về tin mới nhất</button>}
+        {(!searchOpen || channel) && <button type="button" ref={searchToggle}
+          className={channel ? 'chat-thread__icon' : 'chat-thread__text-button'}
+          title={channel ? 'Tìm tin nhắn trong kênh' : undefined}
+          aria-label={channel ? 'Tìm tin nhắn trong kênh' : undefined}
+          aria-expanded={searchOpen}
+          onClick={() => { if (searchOpen) closeSearch(); else { setSearchOpen(true); requestAnimationFrame(() => searchInput.current?.focus()); } }}>
+          <Search size={18} aria-hidden="true" /> {!channel && 'Tìm tin nhắn'}
+        </button>}
+        {!channel && searchOpen && searchField}
+      </div>
+      {channel && searchOpen && <div className="chat-thread__search-row">{searchField}</div>}
+      {toolbarPanel}
     </div>
+    <div className="chat-thread__body">
     <div tabIndex={0} aria-label="Lịch sử tin nhắn" className="chat-thread__scroll" ref={scrollArea} onScroll={(event) => {
       const pane = event.currentTarget;
       stickBottom.current = pane.scrollHeight - pane.scrollTop - pane.clientHeight < 72;
+      setAwayFromLatest(!stickBottom.current);
       markVisible();
     }}>
       {loading && <p className="chat-thread__state" role="status">Đang tải tin nhắn…</p>}
@@ -295,7 +352,7 @@ function ThreadContents({ conversationId, currentUserId, onActivity }: ChatThrea
           const self = message.sender_id === currentUserId;
           return <li className="chat-thread__item" data-self={self ? 'true' : undefined} key={message.id}>
             <div className="chat-thread__meta">
-              <strong>{self ? 'Bạn' : getDisplayName(message.sender)}</strong>
+              <div className="chat-thread__sender">{renderSender ? renderSender(message) : <strong>{self && !channel ? 'Bạn' : getDisplayName(message.sender)}</strong>}</div>
               <ConversationTimestamp value={message.created_at} />
               {message.updated_at && message.updated_at !== message.created_at && <span>Đã sửa</span>}
             </div>
@@ -307,17 +364,22 @@ function ThreadContents({ conversationId, currentUserId, onActivity }: ChatThrea
               {message.content && <p>{message.content}</p>}
               {message.attachment_path && <MessageAttachmentImage messageId={message.id} initialUrl={message.attachment_url} />}
             </div>
-            <div className="chat-thread__actions">
+            {writable && <div className="chat-thread__actions">
               <MessageReactions reactions={message.reactions ?? []} isSelf={self} onSelect={(emoji) => reactToMessage(message, emoji)} />
               <button type="button" className="chat-thread__icon" aria-label="Trả lời tin nhắn" title="Trả lời" disabled={!!operation} onClick={() => { setEditing(null); setReplyTo(message); composer.current?.focus(); }}><Reply size={16} aria-hidden="true" /></button>
               {self && message.content && <button type="button" className="chat-thread__icon" aria-label="Sửa tin nhắn" title="Sửa tin nhắn" disabled={!!operation} onClick={() => { setReplyTo(null); setEditing(message); setEditText(message.content ?? ''); composer.current?.focus(); }}><Pencil size={15} aria-hidden="true" /></button>}
               {self && <button type="button" className="chat-thread__icon chat-thread__danger" aria-label="Xóa tin nhắn" title="Xóa tin nhắn" disabled={!!operation} onClick={() => void remove(message)}><Trash2 size={15} aria-hidden="true" /></button>}
-            </div>
+            </div>}
           </li>;
         })}
       </ol>
     </div>
-    <form className="chat-thread__composer" onSubmit={(event) => { event.preventDefault(); void (editing ? saveEdit() : send()); }}>
+      {channel && hasJumpToLatest && <button type="button" className="chat-thread__jump"
+        title="Về tin mới nhất" aria-label="Về tin mới nhất" onClick={jumpToLatest}>
+        <ArrowDown size={18} aria-hidden="true" />
+      </button>}
+    </div>
+    {writable ? <form className="chat-thread__composer" onSubmit={(event) => { event.preventDefault(); void (editing ? saveEdit() : send()); }}>
       {(replyTo || editing) && <div className="chat-thread__context">
         <span>{editing ? 'Đang sửa tin nhắn' : 'Đang trả lời ' + getDisplayName(replyTo?.sender)}{replyTo && <small>{replyTo.content || 'Ảnh đính kèm'}</small>}</span>
         <button type="button" className="chat-thread__icon" aria-label={editing ? 'Hủy sửa' : 'Hủy trả lời'} disabled={!!operation} onClick={() => { setEditing(null); setReplyTo(null); setOperationError(''); composer.current?.focus(); }}><X size={17} aria-hidden="true" /></button>
@@ -333,13 +395,15 @@ function ThreadContents({ conversationId, currentUserId, onActivity }: ChatThrea
           }} />
           <button type="button" className="chat-thread__icon" aria-label="Đính kèm ảnh" title="Đính kèm ảnh" disabled={!!operation} onClick={() => file.current?.click()}><ImagePlus size={22} aria-hidden="true" /></button>
         </>}
-        <textarea ref={composer} rows={2} aria-label={editing ? 'Nội dung đã sửa' : 'Soạn tin nhắn'} placeholder={editing ? 'Sửa tin nhắn…' : 'Viết tin nhắn…'} maxLength={MAX_LENGTH}
+        <textarea ref={composer} rows={channel ? 1 : 2} aria-label={editing ? 'Nội dung đã sửa' : channelLabel ? 'Soạn tin nhắn cho kênh #' + channelLabel : 'Soạn tin nhắn'} placeholder={editing ? 'Sửa tin nhắn…' : channelLabel ? 'Nhắn tới #' + channelLabel : 'Viết tin nhắn…'} maxLength={MAX_LENGTH}
           value={editing ? editText : draft} disabled={!!operation} onChange={(event) => (editing ? setEditText : setDraft)(event.target.value)}
           onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} />
         <button type="submit" className="chat-thread__send" disabled={!!operation || (editing ? !editText.trim() : (!draft.trim() && !image.hasImage))}>
           <Send size={18} aria-hidden="true" /><span>{editing ? (operation ? 'Đang lưu…' : 'Lưu') : (operation === 'send' ? 'Đang gửi…' : 'Gửi')}</span>
         </button>
       </div>
-    </form>
+    </form> : <p className="chat-thread__read-only" role="status">
+      {inaccessible ? 'Hiện không thể truy cập cuộc trò chuyện.' : readOnlyReason || (channel ? 'Bạn chỉ có quyền xem tin nhắn trong kênh này.' : 'Bạn chỉ có quyền xem cuộc trò chuyện này.')}
+    </p>}
   </section>;
 }
