@@ -665,7 +665,7 @@ export function StudyRoom() {
             </p>
 
             {actionError && (
-              <div style={{ background: '#450A0A', border: '1px solid #7F1D1D', borderRadius: 8, padding: 12, color: '#FCA5A5', fontSize: 13, marginBottom: 16 }}>
+              <div style={{ background: 'var(--ui-danger-soft)', border: '1px solid var(--ui-danger)', borderRadius: 8, padding: 12, color: 'var(--ui-danger)', fontSize: 13, marginBottom: 16 }}>
                 {actionError.message}
               </div>
             )}
@@ -681,7 +681,7 @@ export function StudyRoom() {
               <button
                 onClick={handleConfirmDeleteRoom}
                 disabled={isDeletingRoom}
-                style={{ padding: '10px 16px', borderRadius: 6, backgroundColor: isDeletingRoom ? '#7F1D1D' : '#DC2626', color: 'white', border: 'none', fontSize: 14, fontWeight: 600, cursor: isDeletingRoom ? 'not-allowed' : 'pointer' }}
+                style={{ padding: '10px 16px', borderRadius: 6, backgroundColor: isDeletingRoom ? 'var(--ui-danger)' : '#DC2626', color: 'white', border: 'none', fontSize: 14, fontWeight: 600, cursor: isDeletingRoom ? 'not-allowed' : 'pointer' }}
               >
                 {isDeletingRoom ? 'Đang xóa...' : 'Xóa phòng học'}
               </button>

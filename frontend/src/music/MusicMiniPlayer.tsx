@@ -34,7 +34,7 @@ export function MusicMiniPlayer({ controller, djName, onOpen, onDiscSlot }: Musi
         e.stopPropagation();
         onClick();
       }}
-      style={{ width: 30, height: 30, borderRadius: 8, border: 'none', background: active ? '#38BDF8' : 'transparent', color: active ? '#0F172A' : disabled ? '#475569' : '#E2E8F0', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: disabled ? 'default' : 'pointer', flexShrink: 0 }}
+      style={{ width: 30, height: 30, borderRadius: 8, border: 'none', background: active ? 'var(--ui-accent)' : 'transparent', color: active ? 'var(--ui-accent-text)' : disabled ? 'var(--ui-muted)' : 'var(--ui-text)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: disabled ? 'default' : 'pointer', flexShrink: 0 }}
     >
       {child}
     </button>
@@ -45,20 +45,20 @@ export function MusicMiniPlayer({ controller, djName, onOpen, onDiscSlot }: Musi
       role="region"
       aria-label="Nhạc đang phát"
       onClick={onOpen}
-      style={{ position: 'relative', height: 56, background: '#0B1220', borderBottom: '1px solid #334155', display: 'flex', alignItems: 'center', gap: 10, padding: '0 10px 0 12px', cursor: 'pointer', overflow: 'hidden' }}
+      style={{ position: 'relative', height: 56, background: 'var(--ui-surface)', borderBottom: '1px solid var(--ui-border-strong)', display: 'flex', alignItems: 'center', gap: 10, padding: '0 10px 0 12px', cursor: 'pointer', overflow: 'hidden' }}
     >
       <div
         ref={onDiscSlot}
         className={state.isPlaying && current ? 'music-disc-spin' : undefined}
-        style={{ width: 36, height: 36, borderRadius: '50%', background: '#1E293B', overflow: 'hidden', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#a9bad1', border: '2px solid #334155' }}
+        style={{ width: 36, height: 36, borderRadius: '50%', background: 'var(--ui-raised)', overflow: 'hidden', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--ui-muted)', border: '2px solid var(--ui-border-strong)' }}
       >
         {current?.thumbnail_url ? <img src={current.thumbnail_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <Music2 size={16} />}
       </div>
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
-        <div style={{ fontSize: 12.5, fontWeight: 600, color: '#E2E8F0', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+        <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--ui-text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
           {current ? current.title : 'Chưa có bài nào · dán link để bắt đầu'}
         </div>
-        <div style={{ fontSize: 11, color: '#94A3B8', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+        <div style={{ fontSize: 11, color: 'var(--ui-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
           {needsUnlock ? 'Nhạc đang phát · bấm ▶ để nghe cùng' : current ? `${current.author ?? current.provider} · DJ: ${djName}` : `DJ: ${djName}`}
         </div>
       </div>
@@ -69,8 +69,8 @@ export function MusicMiniPlayer({ controller, djName, onOpen, onDiscSlot }: Musi
           : null}
       {current && iconBtn(isDj ? 'Bỏ qua' : hasVotedSkip ? 'Đã bỏ phiếu bỏ qua' : 'Bỏ phiếu bỏ qua', voteSkip, <SkipForward size={15} />, hasVotedSkip, hasVotedSkip)}
       {capabilities.volume ? iconBtn(muted ? 'Bật tiếng' : 'Tắt tiếng của tôi', toggleMuted, muted ? <VolumeX size={15} /> : <Volume2 size={15} />) : null}
-      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 2, background: '#1E293B' }}>
-        <div style={{ width: `${progress * 100}%`, height: '100%', background: '#38BDF8', transition: 'width 0.5s linear' }} />
+      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 2, background: 'var(--ui-raised)' }}>
+        <div style={{ width: `${progress * 100}%`, height: '100%', background: 'var(--ui-accent)', transition: 'width 0.5s linear' }} />
       </div>
     </div>
   );

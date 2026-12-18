@@ -8,7 +8,7 @@
   --ui-hover: #eaf1f9;
   --ui-text: #14243a;
   --ui-muted: #52637a;
-  --ui-subtle: #64748b;
+  --ui-subtle: #5d6e83;
   --ui-border: #dce5ee;
   --ui-border-strong: #b7c7d8;
   --ui-accent: #00236f;
@@ -161,19 +161,6 @@
 @media (max-width: 30rem) {
   .ui-auth-appearance { position: relative; inset: auto; margin: 0 0 .65rem; align-self: flex-end; }
 }
-:root[data-theme=light] .prejoin-lobby {
-  --lobby-bg: var(--ui-canvas); --lobby-surface: var(--ui-surface); --lobby-line: var(--ui-border);
-  --lobby-text: var(--ui-text); --lobby-muted: var(--ui-muted); --lobby-cool: var(--ui-accent-ink);
-  background: var(--ui-canvas);
-}
-:root[data-theme=light] .prejoin-lobby__bar { background: var(--ui-surface); }
-:root[data-theme=light] :is(.prejoin-lobby__brand-icon,.prejoin-lobby__setup-icon) { background: var(--ui-accent-soft); }
-:root[data-theme=light] .prejoin-lobby__back:hover { background: var(--ui-hover); }
-:root[data-theme=light] .prejoin-lobby__identity { color: #edf4ff; --lobby-muted: #b3c3d9; }
-:root[data-theme=light] .prejoin-lobby__toggle { background: var(--ui-raised); border-color: var(--ui-border-strong); }
-:root[data-theme=light] .prejoin-lobby__toggle[aria-pressed="true"] { background: var(--ui-accent-soft); color: var(--ui-accent-ink); border-color: var(--ui-focus); }
-:root[data-theme=light] .prejoin-lobby__toggle:hover:not(:disabled) { background: var(--ui-hover); }
-:root[data-theme=light] .prejoin-lobby__alert { color: var(--ui-danger); background: var(--ui-danger-soft); }
 .group-directory-dialog { max-inline-size: 29rem; }
 .group-directory-dialog__body { min-inline-size: 0; }
 .group-directory-dialog__body :is(input:not([type=checkbox]), textarea) {

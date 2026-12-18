@@ -158,7 +158,7 @@ export function PreJoinLobby({
 
         <div className="prejoin-lobby__workspace">
           <section className="prejoin-lobby__preview" aria-label="Xem trước thiết bị">
-            <div className="prejoin-lobby__picture">
+            <div className="prejoin-lobby__picture" data-camera-active={!!cameraStream}>
               <div className="prejoin-lobby__picture-top">
                 <span className="prejoin-lobby__picture-chip"><span aria-hidden="true" /> Xem trước</span>
                 {camera.pending && <span className="prejoin-lobby__picture-chip" role="status"><Loader2 aria-hidden="true" size={15} className="prejoin-lobby__spin" /> Đang kết nối thiết bị</span>}
@@ -204,7 +204,7 @@ export function PreJoinLobby({
               </div>
             </div>
 
-            {restrictionBan && <RestrictionBanner ban={restrictionBan} actionLabel="tham gia phòng học" variant="dark" />}
+            {restrictionBan && <RestrictionBanner ban={restrictionBan} actionLabel="tham gia phòng học" />}
             {microphone.failed && <p className="prejoin-lobby__alert" role="alert">Không thể truy cập micro. Vui lòng kiểm tra quyền truy cập thiết bị của trình duyệt.</p>}
             {camera.failed && <p className="prejoin-lobby__alert" role="alert">Không thể truy cập camera. Vui lòng kiểm tra quyền truy cập thiết bị của trình duyệt.</p>}
             {joinError && <p className="prejoin-lobby__alert" role="alert">{joinError}</p>}
