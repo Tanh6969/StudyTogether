@@ -1,13 +1,12 @@
 import { DialogSurface } from '../../components/ui/Modal';
 import { confirmAction } from '../../components/ui/appDialog';
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
     Hash,
     Video,
     FileText,
     Settings,
-    Send,
     UserPlus,
     ChevronDown,
     Lock,
@@ -17,8 +16,6 @@ import {
     Trash2,
     Ticket,
     Download,
-    Image as ImageIcon,
-    ShieldCheck,
     Flame,
     ListChecks,
     MessagesSquare,
@@ -28,16 +25,6 @@ import {
     X
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
-import { useChannelMessagesRealtime } from '../../hooks/useChannelMessagesRealtime';
-import { useMessageReactionsRealtime } from '../../hooks/useMessageReactionsRealtime';
-import { useMessageReactionActions } from '../../hooks/useMessageReactionActions';
-import { useMessageImageAttachment, ALLOWED_IMAGE_ACCEPT } from '../../hooks/useMessageImageAttachment';
-import { MessageAttachmentImage } from '../../components/chat/MessageAttachmentImage';
-import { ConversationTimestamp } from '../../components/chat/ConversationTimestamp';
-import { MessageReactions } from '../../components/chat/MessageReactions';
-import { SelectedImagePreview } from '../../components/chat/SelectedImagePreview';
-import { ErrorBoundary } from '../../components/ui/ErrorBoundary';
-import { RestrictionBanner } from '../../components/ui/RestrictionBanner';
 import { useGroupTableRealtime } from '../../hooks/useGroupTableRealtime';
 import { useGroupResources } from '../../hooks/useGroupResources';
 import { useLiveCollectionRefresh } from '../../hooks/useLiveCollectionRefresh';
@@ -45,6 +32,9 @@ import { useGroupNotes } from '../../hooks/useGroupNotes';
 import { NotesStackPanel } from './NotesStackPanel';
 import './groupWorkspace.css';
 import { TaskFlowBoard } from './TaskFlowBoard';
+import { GroupChannelPane } from './GroupChannelPane';
+import { ChannelMemberActions } from './ChannelMemberActions';
+import type { Message } from '../../lib/message.types';
 import { WorkspaceTabs, HeaderIconButton } from '../../components/groups/WorkspaceTabs';
 import { rememberWorkspace } from '../../lib/workspaceNavigation';
 import { ResourceFileIcon } from '../../components/groups/ResourceFileIcon';
@@ -64,22 +54,11 @@ import { preloadStudyRoomPage } from './studyRoomPage';
 import { MeetingArchiveButton } from './meeting/MeetingArchive';
 import { useStudyRoomMembersRealtime } from '../../hooks/useStudyRoomMembersRealtime';
 import { useRoomPresence } from '../../hooks/useRoomPresence';
-import { listConversationMessages, sendConversationMessage } from '../../lib/message.api';
-import { chatCache } from '../../lib/chatCache';
 import type { Group, GroupMember } from '../../lib/group.types';
 import type { Channel, ChannelMember } from '../../lib/channel.types';
 import type { StudyRoom } from '../../lib/studyRoom.types';
-import type { Message, MessageReactionSummary } from '../../lib/message.types';
 import { getAvatarInitials, getAvatarColor } from '../../utils/avatarUtils';
 import { getDisplayName } from '../../utils/userDisplay';
-
-/** Appends `message` unless a message with the same id is already present. REST send
- * responses and Realtime INSERT events for the sender's own message both resolve to the
- * same persisted row, so both paths must go through this to avoid rendering it twice --
- * regardless of which of the two arrives first. */
-function appendMessageDeduped(prev: Message[], message: Message): Message[] {
-  return prev.some((m) => m.id === message.id) ? prev : [...prev, message];
-}
 
 /** Composes the right-sidebar member list. Outside chat, and in a public channel, it shows
  * every active Group member. In a private channel chat, the accessible-user set differs:
@@ -120,15 +99,18 @@ export function composeDisplayedMembers(
 export function StudyGroupDetail() {
   const navigate = useNavigate();
   const { id: groupId } = useParams();
-  const chatEndRef = useRef<HTMLDivElement | null>(null);
   const { user, currentUser, getBan } = useAuth();
   const messageBan = getBan('message');
   const currentUserId = user?.id ?? null;
 
   // Dynamic States
   const [activeChannel, setActiveChannel] = useState('');
-  const [chatInput, setChatInput] = useState('');
-  const [mainView, setMainView] = useState<'chat' | 'rooms' | 'documents' | 'tasks'>('rooms');
+  const workspaceLocation = useLocation();
+  const taskBoardRequested = new URLSearchParams(workspaceLocation.search).get('tab') === 'tasks';
+  const [mainView, setMainView] = useState<'chat' | 'rooms' | 'documents' | 'tasks'>(() => taskBoardRequested ? 'tasks' : 'rooms');
+  useEffect(() => {
+    if (taskBoardRequested) setMainView('tasks');
+  }, [taskBoardRequested, workspaceLocation.key]);
 
   // Group Settings & Dropdown Menu States
   const [showGroupMenu, setShowGroupMenu] = useState(false);
@@ -673,8 +655,7 @@ export function StudyGroupDetail() {
       // Only touch local state after the backend confirms the delete -- no optimistic/fake
       // success. Removing it from `channels` also makes `activeChannelObj` resolve to null
       // if this was the active channel, which in turn clears its conversation_id and lets
-      // the messages-loading effect and useChannelMessagesRealtime (both keyed off
-      // activeChannelObj?.conversation_id) reset/unsubscribe on their own -- no separate
+      // the shared chat thread unmounts and unsubscribes on its own -- no separate
       // cleanup call needed here.
       setChannels((prev) => prev.filter((c) => c.id !== deletedId));
       setActiveChannel((prev) => (prev === deletedId ? '' : prev));
@@ -706,18 +687,6 @@ export function StudyGroupDetail() {
     }
   }
 
-  // Real persisted messages for the currently active channel. Channel messages are
-  // addressed via the channel's conversation_id (GET/POST /conversations/{id}/messages),
-  // not a /channels/{id}/messages route.
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [isMessagesLoading, setIsMessagesLoading] = useState(false);
-  const [messagesError, setMessagesError] = useState<string | null>(null);
-  const [isSendingMessage, setIsSendingMessage] = useState(false);
-  const [sendMessageError, setSendMessageError] = useState<string | null>(null);
-  const imageAttachment = useMessageImageAttachment();
-  const chatImageInputRef = useRef<HTMLInputElement | null>(null);
-  // Tracks the channel each in-flight request belongs to, so a response for a channel the
-  // user has since navigated away from is discarded instead of leaking into the new view.
   const activeChannelRef = useRef(activeChannel);
   useEffect(() => {
     activeChannelRef.current = activeChannel;
@@ -728,8 +697,8 @@ export function StudyGroupDetail() {
   // Right-sidebar roster for a PRIVATE channel: GET /channels/{id}/members only returns
   // explicit channel_members rows (see channel.api.ts's listChannelMembers), not Group
   // owners/moderators who can access the channel purely via their manager authority --
-  // re-fetched below whenever the active channel changes. Guarded by activeChannelRef (same
-  // pattern as the messages-loading effect above/below) so a slow response for a channel the
+  // re-fetched whenever the active channel changes. Guarded by activeChannelRef so a slow
+  // response for a channel the
   // user has since navigated away from never overwrites the roster of the channel now on screen.
   useEffect(() => {
     if (!activeChannelObj?.is_private) {
@@ -790,74 +759,6 @@ export function StudyGroupDetail() {
     () => new Set(channelMembers.map((cm) => cm.user_id)),
     [channelMembers]
   );
-
-  useEffect(() => {
-    const conversationId = activeChannelObj?.conversation_id ?? null;
-    const channelId = activeChannel;
-    
-    setMessagesError(null);
-    setSendMessageError(null);
-    
-    if (!channelId || !conversationId) {
-      setMessages([]);
-      setIsMessagesLoading(false);
-      return;
-    }
-
-    let cancelled = false;
-
-    // 1. SWR - Thử lấy từ cache trước
-    const cached = chatCache.get(conversationId);
-    if (cached && cached.length > 0) {
-      setMessages(cached);
-      // Nếu có cache, không hiện loading (để tạo cảm giác 0ms)
-    } else {
-      setMessages([]);
-      setIsMessagesLoading(true);
-    }
-
-    // 2. Fetch ngầm dữ liệu mới
-    listConversationMessages(conversationId)
-      .then((res) => {
-        if (cancelled || activeChannelRef.current !== channelId) return;
-        // Backend returns newest-first; reverse for standard oldest-to-newest chat display.
-        const newMessages = [...res.items].reverse();
-        setMessages((prev) => {
-          const ids = new Set(newMessages.map((m) => m.id));
-          return [...newMessages, ...prev.filter((m) => !ids.has(m.id))];
-        });
-        chatCache.set(conversationId, newMessages);
-      })
-      .catch((err) => {
-        if (cancelled || activeChannelRef.current !== channelId) return;
-        setMessagesError(err instanceof ApiError ? err.message : 'Không thể tải tin nhắn.');
-      })
-      .finally(() => {
-        if (cancelled || activeChannelRef.current !== channelId) return;
-        setIsMessagesLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [activeChannel, activeChannelObj?.conversation_id]);
-
-  // Live-appends new Channel messages (from any sender) as they're persisted, on top of
-  // the REST history load above. Scoped to the active channel's conversation only -- see
-  // useChannelMessagesRealtime for the RLS-backed access control this relies on.
-  useChannelMessagesRealtime(activeChannelObj?.conversation_id ?? null, (incoming) => {
-    setMessages((prev) => appendMessageDeduped(prev, incoming));
-  });
-
-  const updateMessageReactions = (messageId: string, reactions: MessageReactionSummary[]) => {
-    setMessages((prev) => prev.map((m) => (m.id === messageId ? { ...m, reactions } : m)));
-  };
-  useMessageReactionsRealtime(activeChannelObj?.conversation_id ?? null, updateMessageReactions);
-  const handleReactionSelect = useMessageReactionActions(updateMessageReactions);
-
-  // Auto-scroll chat to bottom on new message or channel change
-  useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, activeChannel, mainView]);
 
   // Rooms have no start/end any more: every listed room is open, and a room is "live" while
   // somebody is inside it.
@@ -954,104 +855,20 @@ export function StudyGroupDetail() {
     navigate(`/room/${roomId}`);
   };
 
-  const handleSendMessage = async () => {
-    const trimmed = chatInput.trim();
-    const conversationId = activeChannelObj?.conversation_id ?? null;
-    if ((!trimmed && !imageAttachment.hasImage) || !conversationId || isSendingMessage || imageAttachment.isUploading || messageBan) return;
-
-    const targetChannelId = activeChannel;
-    setIsSendingMessage(true);
-    setSendMessageError(null);
-
-    const isTextOnly = !imageAttachment.hasImage;
-    const tempId = `temp-${Date.now()}`;
-    let sent: Message | null = null;
-
-    if (isTextOnly && activeChannelRef.current === targetChannelId) {
-      const tempMsg: Message = {
-        id: tempId,
-        conversation_id: conversationId,
-        sender_id: currentUser.id,
-        content: trimmed,
-        attachment_path: null,
-        attachment_url: null,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-        sender: {
-          id: currentUser.id,
-          username: null,
-          display_name: currentUser.name,
-          avatar_url: currentUser.avatarUrl || null,
-          role: 'user',
-        },
-        reactions: []
-      };
-      setMessages((prev) => appendMessageDeduped(prev, tempMsg));
-      setChatInput('');
-    }
-
-    try {
-      // Upload first, create the message second
-      const attachmentPath = imageAttachment.hasImage ? await imageAttachment.uploadImage(conversationId) : null;
-      sent = await sendConversationMessage(conversationId, { content: trimmed || null, attachment_path: attachmentPath });
-      
-      if (activeChannelRef.current === targetChannelId) {
-        if (isTextOnly) {
-          setMessages((prev) => prev.map(m => m.id === tempId ? sent! : m));
-        } else {
-          setMessages((prev) => appendMessageDeduped(prev, sent!));
-          setChatInput('');
-          imageAttachment.clearImage();
-        }
-      }
-
-      // Optimistically update group streak on the client side
-      setGroup((prev) => {
-        if (!prev) return prev;
-        const streakObj = prev.streak || { current_streak: 0, highest_streak: 0, today_messages_count: 0, today_study_minutes: 0 };
-        const newCount = streakObj.today_messages_count + 1;
-        
-        let newStreak = streakObj.current_streak;
-        let newHighest = streakObj.highest_streak;
-        
-        // If it crosses the threshold of 5 messages today, and study minutes haven't already crossed 10
-        if (newCount === 5 && streakObj.today_study_minutes < 10) {
-          newStreak += 1;
-          if (newStreak > newHighest) newHighest = newStreak;
-        }
-        
-        return {
-          ...prev,
-          streak: {
-            ...streakObj,
-            today_messages_count: newCount,
-            current_streak: newStreak,
-            highest_streak: newHighest
-          }
-        };
-      });
-
-    } catch (err) {
-      if (isTextOnly && activeChannelRef.current === targetChannelId) {
-        setMessages((prev) => prev.filter(m => m.id !== tempId));
-        setChatInput(trimmed); // Restore input
-      }
-      setSendMessageError(err instanceof ApiError ? err.message : 'Không thể gửi tin nhắn.');
-    } finally {
-      setIsSendingMessage(false);
-    }
-  };
-
-  const handleChatImageSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const picked = e.target.files?.[0];
-    if (picked) imageAttachment.selectImage(picked);
-    e.target.value = '';
-  };
-
-  const handleKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') {
-      handleSendMessage();
-    }
+  // Preserve the immediate streak update on a confirmed send, while ignoring a late
+  // response from a previous group or signed-in account.
+  const channelSendScope = useRef({ groupId, currentUserId });
+  channelSendScope.current = { groupId, currentUserId };
+  const handleChannelMessageSent = (message: Message) => {
+    const scope = channelSendScope.current;
+    if (scope.groupId !== groupId || scope.currentUserId !== currentUserId || message.sender_id !== currentUserId) return;
+    setGroup((previous) => {
+      if (!previous || previous.id !== groupId) return previous;
+      const streak = previous.streak ?? { current_streak: 0, highest_streak: 0, today_messages_count: 0, today_study_minutes: 0 };
+      const count = streak.today_messages_count + 1;
+      const current = streak.current_streak + (count === 5 && streak.today_study_minutes < 10 ? 1 : 0);
+      return { ...previous, streak: { ...streak, today_messages_count: count, current_streak: current, highest_streak: Math.max(current, streak.highest_streak) } };
+    });
   };
 
   const memberDisplay = (member: GroupMember) => {
@@ -1062,28 +879,6 @@ export function StudyGroupDetail() {
       initials: isSelf ? currentUser.initials : getAvatarInitials(name),
       color: isSelf ? currentUser.color : getAvatarColor(name),
       avatarUrl: isSelf ? currentUser.avatarUrl : member.user.avatar_url,
-    };
-  };
-
-  // GroupMemberResponse/MessageResponse now carry a real `user`/`sender` UserSummary (see
-  // app/profiles/dto/profile_dto.py) -- resolved server-side via an eager-loaded Profile
-  // join, not a per-sender frontend lookup.
-  const senderDisplay = (message: Message) => {
-    const isSelf = message.sender_id === currentUserId;
-    const name = isSelf ? `${currentUser.name} (Bạn)` : getDisplayName(message.sender);
-    // message.sender.role is the platform-wide moderator/admin role (app/db/enums.py
-    // ProfileRole) -- deliberately distinct from GroupMember.role ('owner'/'moderator'/
-    // 'member', the group's own điều hành viên concept used elsewhere in this file, e.g.
-    // isGroupManager). A platform moderator's messages get a highlighted badge/color here
-    // regardless of their role within this particular group.
-    const isModerator = message.sender.role === 'moderator' || message.sender.role === 'admin';
-    return {
-      name,
-      initials: isSelf ? currentUser.initials : getAvatarInitials(name),
-      color: isSelf ? currentUser.color : getAvatarColor(name),
-      avatarUrl: isSelf ? currentUser.avatarUrl : message.sender.avatar_url,
-      frame: message.sender.avatar_frame,
-      isModerator,
     };
   };
 
@@ -1384,158 +1179,9 @@ export function StudyGroupDetail() {
                         </>}
                     />
 
-                    {/* Messages List */}
-                    <div className="group-workspace__chat-log">
-
-                        {!activeChannelObj ? (
-                            <div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', margin: '32px 0', color: 'light-dark(#94A3B8, var(--ui-subtle))'}}>
-                                <Hash size={48} color="var(--ui-subtle)" style={{marginBottom: 16}} />
-                                <div style={{fontSize: 24, fontWeight: '700', color: 'light-dark(#0F172A, var(--ui-text))', marginBottom: 8}}>
-                                    Nhóm học chưa có kênh chat nào
-                                </div>
-                            </div>
-                        ) : isMessagesLoading ? (
-                            <div style={{display: 'flex', justifyContent: 'center', margin: '32px 0', color: 'light-dark(#94A3B8, var(--ui-subtle))', fontSize: 14}}>
-                                Đang tải tin nhắn...
-                            </div>
-                        ) : messagesError ? (
-                            <div style={{margin: '16px 0', padding: '12px 16px', background: 'light-dark(#FEF2F2, var(--ui-danger-soft))', border: '1px solid light-dark(#FECACA, var(--ui-danger))', borderRadius: 8, color: 'light-dark(#B91C1C, var(--ui-danger))', fontSize: 13.5}}>
-                                {messagesError}
-                            </div>
-                        ) : messages.length === 0 ? (
-                            <div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', margin: '32px 0', color: 'light-dark(#94A3B8, var(--ui-subtle))'}}>
-                                <Hash size={48} color="var(--ui-subtle)" style={{marginBottom: 16}} />
-                                <div style={{fontSize: 24, fontWeight: '700', color: 'light-dark(#0F172A, var(--ui-text))', marginBottom: 8}}>
-                                    Chào mừng đến với #{activeChannelObj.name}!
-                                </div>
-                                <div style={{fontSize: 14}}>Đây là sự khởi đầu của kênh #{activeChannelObj.name}.</div>
-                            </div>
-                        ) : (
-                            // Keyed by channel so a crash here (and the boundary it trips) resets
-                            // on channel change instead of showing the fallback forever -- see
-                            // ErrorBoundary.tsx.
-                            <ErrorBoundary
-                                key={activeChannelObj.conversation_id ?? activeChannel}
-                                fallback={
-                                    <div style={{margin: '16px 0', padding: '12px 16px', background: 'light-dark(#FEF2F2, var(--ui-danger-soft))', border: '1px solid light-dark(#FECACA, var(--ui-danger))', borderRadius: 8, color: 'light-dark(#B91C1C, var(--ui-danger))', fontSize: 13.5}}>
-                                        Không thể hiển thị tin nhắn trong kênh này.
-                                    </div>
-                                }
-                            >
-                                {messages.map((msg) => {
-                                    const display = senderDisplay(msg);
-                                    const isSelf = msg.sender_id === currentUserId;
-                                    return (
-                                        <div
-                                            key={msg.id}
-                                            style={{
-                                                display: 'flex',
-                                                gap: 16,
-                                                padding: display.isModerator ? '6px 10px' : 0,
-                                                margin: display.isModerator ? '-6px -10px' : 0,
-                                                background: display.isModerator ? 'var(--ui-violet-soft)' : 'transparent',
-                                                borderLeft: display.isModerator ? '3px solid #7C3AED' : '3px solid transparent',
-                                                borderRadius: display.isModerator ? 8 : 0,
-                                            }}
-                                        >
-                                            <>
-                                                <div style={{position: 'relative', flexShrink: 0}}>
-                                                    <FramedAvatar userId={msg.sender_id} size={40} initials={display.initials} color={display.color}
-                                                        avatarUrl={display.avatarUrl} frame={display.frame} />
-                                                    {display.isModerator && (
-                                                        <div
-                                                            title="Kiểm duyệt viên"
-                                                            style={{position: 'absolute', bottom: -2, right: -2, width: 18, height: 18, borderRadius: '50%', background: '#7C3AED', border: '2px solid white', display: 'flex', alignItems: 'center', justifyContent: 'center'}}
-                                                        >
-                                                            <ShieldCheck size={10} color="white" strokeWidth={3} />
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            </>
-                                            <div style={{minWidth: 0}}>
-                                                <div style={{display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '2px 8px', marginBottom: 4, overflowWrap: 'anywhere'}}>
-                                                    <span style={{color: display.isModerator ? 'var(--ui-violet)' : 'var(--ui-text)', fontSize: 15, fontWeight: '600'}}>{display.name}</span>
-                                                    {display.isModerator && (
-                                                        <span style={{display: 'flex', alignItems: 'center', gap: 3, color: 'light-dark(#7C3AED, var(--ui-violet))', fontSize: 11.5, fontWeight: 700, background: 'light-dark(#EDE9FE, var(--ui-violet-soft))', padding: '1px 6px', borderRadius: 4}}>
-                                                            <ShieldCheck size={11} /> Kiểm duyệt viên
-                                                        </span>
-                                                    )}
-                                                    <ConversationTimestamp value={msg.created_at} />
-                                                </div>
-                                                {msg.content && (
-                                                    <div style={{color: 'light-dark(#334155, var(--ui-muted))', fontSize: 15, lineHeight: '1.5', wordBreak: 'break-word', marginBottom: msg.attachment_path ? 8 : 0}}>
-                                                        {msg.content}
-                                                    </div>
-                                                )}
-                                                {msg.attachment_path && <MessageAttachmentImage messageId={msg.id} initialUrl={msg.attachment_url} />}
-                                                <MessageReactions
-                                                    reactions={msg.reactions}
-                                                    isSelf={isSelf}
-                                                    onSelect={(emoji) => handleReactionSelect(msg, emoji)}
-                                                />
-                                            </div>
-                                        </div>
-                                    );
-                                })}
-                            </ErrorBoundary>
-                        )}
-                        <div ref={chatEndRef} />
-                    </div>
-
-                    {/* Chat Input */}
-                    <div className="group-workspace__composer">
-                        {messageBan && (
-                            <div style={{marginBottom: 8}}>
-                                <RestrictionBanner ban={messageBan} actionLabel="nhắn tin" />
-                            </div>
-                        )}
-                        {(sendMessageError || imageAttachment.uploadError || imageAttachment.pickError) && (
-                            <div style={{marginBottom: 8, padding: '8px 12px', background: 'light-dark(#FEF2F2, var(--ui-danger-soft))', border: '1px solid light-dark(#FECACA, var(--ui-danger))', borderRadius: 8, color: 'light-dark(#B91C1C, var(--ui-danger))', fontSize: 12.5}}>
-                                {sendMessageError || imageAttachment.uploadError?.message || imageAttachment.pickError}
-                            </div>
-                        )}
-                        {imageAttachment.previewUrl && (
-                            <SelectedImagePreview
-                                previewUrl={imageAttachment.previewUrl}
-                                onRemove={imageAttachment.clearImage}
-                                disabled={isSendingMessage || imageAttachment.isUploading}
-                            />
-                        )}
-                        <div style={{background: 'light-dark(#F1F5F9, var(--ui-raised))', borderRadius: 8, display: 'flex', alignItems: 'center', padding: '12px 16px', border: '1px solid light-dark(#E2E8F0, var(--ui-border))', transition: 'border-color 0.2s', gap: 8}}>
-                            <input
-                                type="file"
-                                accept={ALLOWED_IMAGE_ACCEPT}
-                                ref={chatImageInputRef}
-                                onChange={handleChatImageSelected}
-                                style={{display: 'none'}}
-                            />
-                            <button
-                                type="button"
-                                onClick={() => chatImageInputRef.current?.click()}
-                                disabled={!activeChannelObj?.conversation_id || isSendingMessage || !!messageBan}
-                                style={{background: 'transparent', border: 'none', padding: 0, display: 'flex', cursor: (!activeChannelObj?.conversation_id || isSendingMessage || messageBan) ? 'not-allowed' : 'pointer', opacity: (!activeChannelObj?.conversation_id || isSendingMessage || messageBan) ? 0.5 : 1}}
-                                aria-label="Đính kèm ảnh"
-                            >
-                              <ImageIcon size={20} color="var(--ui-muted)" />
-                            </button>
-                            <input
-                                type="text"
-                                value={chatInput}
-                                onChange={(e) => setChatInput(e.target.value)}
-                                onKeyDown={handleKeyPress}
-                                disabled={!activeChannelObj?.conversation_id || isSendingMessage || !!messageBan}
-                                placeholder={messageBan ? 'Bạn đang bị hạn chế nhắn tin...' : activeChannelObj ? `Nhắn tin cho #${activeChannelObj.name}...` : 'Chọn một kênh để bắt đầu'}
-                                style={{border: 'none', background: 'transparent', flex: 1, minWidth: 0, outline: 'none', fontSize: 15, color: 'light-dark(#0F172A, var(--ui-text))'}}
-                            />
-                            <button
-                                onClick={handleSendMessage}
-                                disabled={(!chatInput.trim() && !imageAttachment.hasImage) || !activeChannelObj?.conversation_id || isSendingMessage || imageAttachment.isUploading || !!messageBan}
-                                style={{background: 'transparent', border: 'none', padding: 0, display: 'flex', cursor: ((chatInput.trim() || imageAttachment.hasImage) && !isSendingMessage && !imageAttachment.isUploading && !messageBan) ? 'pointer' : 'not-allowed', opacity: ((chatInput.trim() || imageAttachment.hasImage) && !isSendingMessage && !imageAttachment.isUploading && !messageBan) ? 1 : 0.5}}
-                            >
-                              <Send size={20} color="var(--ui-accent-ink)" />
-                            </button>
-                        </div>
-                    </div>
+                    <GroupChannelPane channel={activeChannelObj?.group_id === groupId ? activeChannelObj : null}
+                        loading={isChannelsLoading} currentUserId={currentUserId} restriction={messageBan}
+                        onMessageSent={handleChannelMessageSent} />
                 </div>
             ) : mainView === 'rooms' ? (
                 <div style={{flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', background: 'light-dark(#F8FAFC, var(--ui-canvas))'}}>
@@ -1801,6 +1447,10 @@ export function StudyGroupDetail() {
                             members={displayedMembers}
                             currentUserId={currentUserId}
                             currentUser={currentUser}
+                            renderAvatar={mainView === 'chat' && currentUserId ? (member) => (
+                                <ChannelMemberActions person={{ ...member.user, id: member.user_id }}
+                                    currentUserId={currentUserId} avatarSize={36} />
+                            ) : undefined}
                             isOwner={isOwner}
                             isGroupManager={isGroupManager}
                             isPrivateChannel={isPrivateChannelContext}

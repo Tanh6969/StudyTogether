@@ -37,3 +37,11 @@
 .chat-thread__context small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ui-muted); font-weight: 500; }
 .chat-thread__error { margin: 0; color: var(--ui-danger); font-size: .85rem; overflow-wrap: anywhere; }
 @media (max-width: 35rem) { .chat-thread__item { max-inline-size: 94%; } .chat-thread__icon { min-block-size: 2.5rem; } }
+
+.chat-thread__sender { display: inline-flex; min-inline-size: 0; max-inline-size: 100%; align-items: center; }
+.chat-thread[data-variant="channel"] .chat-thread__item[data-self] { justify-self: start; justify-items: start; }
+.chat-thread[data-variant="channel"] .chat-thread__item[data-self] :is(.chat-thread__meta, .chat-thread__actions) { justify-content: flex-start; }
+.chat-thread[data-variant="channel"] .chat-thread__item .chat-thread__bubble { border-radius: .25rem .9rem .9rem .9rem; }
+.chat-thread[data-variant="channel"] .chat-thread__history { gap: .7rem; }
+.chat-thread__tools { flex-wrap: wrap; }
+.chat-thread__read-only { margin: 0; padding: .7rem clamp(.7rem, 2vw, 1.5rem); color: var(--ui-muted); background: var(--ui-surface); border-block-start: 1px solid var(--ui-border); overflow-wrap: anywhere; }

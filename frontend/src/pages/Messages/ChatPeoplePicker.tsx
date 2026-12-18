@@ -4,6 +4,7 @@ import { FramedAvatar } from '../../components/ui/FramedAvatar';
 import { DialogSurface } from '../../components/ui/Modal';
 import { getAvatarInitials, getAvatarColor } from '../../utils/avatarUtils';
 import { searchChatPeople, type ChatPerson } from '../../lib/inbox.api';
+import './messagesPage.css';
 
 export const personName = (person?: ChatPerson) =>
   person?.display_name?.trim() || person?.username?.trim() || 'Người dùng';
@@ -23,16 +24,20 @@ interface Props {
   mode: PickerMode;
   excludedIds: readonly string[];
   availableSlots: number;
+  initialPeople?: readonly ChatPerson[];
   onClose: () => void;
   onSubmit: (name: string, people: ChatPerson[]) => Promise<void>;
 }
 
-export function ChatPeoplePicker({ mode, excludedIds, availableSlots, onClose, onSubmit }: Props) {
+export function ChatPeoplePicker({ mode, excludedIds, availableSlots, initialPeople = [], onClose, onSubmit }: Props) {
   const titleId = useId();
   const busyRef = useRef(false);
   const [phrase, setPhrase] = useState('');
   const [name, setName] = useState('');
-  const [selected, setSelected] = useState<ChatPerson[]>([]);
+  const [selected, setSelected] = useState<ChatPerson[]>(() =>
+    [...new Map(initialPeople.filter(person => !excludedIds.includes(person.id)).map(person => [person.id, person])).values()]
+      .slice(0, mode === 'direct' ? 1 : Math.max(0, availableSlots)),
+  );
   const [search, setSearch] = useState<{ query: string; people: ChatPerson[]; failed?: boolean } | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');

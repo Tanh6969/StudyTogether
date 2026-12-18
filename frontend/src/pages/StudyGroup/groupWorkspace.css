@@ -25,8 +25,6 @@
 .group-workspace__room-content { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 1rem; min-inline-size: 0; padding: var(--workspace-gutter); overflow-wrap: anywhere; }
 .group-workspace__room-card { inline-size: min(100%, 54rem); }
 .group-workspace__room-section { padding: var(--workspace-gutter); }
-.group-workspace__chat-log { flex: 1; min-inline-size: 0; overflow-y: auto; overscroll-behavior: contain; max-block-size: clamp(12rem, 62dvh, 58rem); padding: var(--workspace-gutter); display: flex; flex-direction: column; gap: 1rem; }
-.group-workspace__composer { padding: .75rem var(--workspace-gutter) var(--workspace-gutter); min-inline-size: 0; }
 .group-workspace__resource-shell { min-inline-size: 0; container-type: inline-size; }
 .group-resource__row, .group-resource__heading { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(4rem, .7fr) minmax(5rem, .75fr) auto; gap: .65rem 1rem; align-items: center; padding: .8rem var(--workspace-gutter); }
 .group-resource__heading { background: light-dark(#f8fafc, var(--ui-canvas)); color: light-dark(#475569, var(--ui-muted)); font-size: .8125rem; font-weight: 650; border-block-end: 1px solid light-dark(#e2e8f0, var(--ui-border)); }
@@ -73,7 +71,6 @@
 .group-workspace-grid { flex: 1 0 auto; }
 .group-workspace__resource-shell { display: flex; flex-direction: column; flex: 1 1 auto; min-block-size: 0; }
 .group-workspace__resource-shell > :first-child { flex: none; }
-.group-workspace__composer { flex: none; }
 @media (min-width: 72.01rem) and (min-height: 35rem) {
   .app-layout:has(> .app-layout__outlet > .group-workspace) { block-size: 100dvh; }
   .group-workspace, .group-workspace-grid { flex: 1 1 0; min-block-size: 0; }
@@ -81,7 +78,6 @@
   .group-workspace__sidebar, .group-workspace__people, .group-workspace__body,
   .group-workspace__body > *, .group-workspace__people > *, .group-workspace__nav { min-block-size: 0; }
   .group-workspace__body { overflow-y: auto; }
-  .group-workspace__chat-log { max-block-size: none; }
   .group-workspace__room-content { overflow-y: auto; }
   .group-workspace__body .task-flow__canvas { min-block-size: 0; }
 }

@@ -6,6 +6,7 @@ const keyFor = (userId: string) => 'studytogether.workspace:' + userId;
 const safeId = (id: unknown): id is string => typeof id === 'string' && /^[a-zA-Z0-9_-]+$/.test(id);
 
 export const groupPath = (id: string) => '/groups/' + encodeURIComponent(id);
+const groupTaskBoardPath = (id: string) => groupPath(id) + '?tab=tasks';
 export const roomPath = (id: string) => '/room/' + encodeURIComponent(id);
 
 export function lastGroupId(userId: string): string | null {
@@ -38,8 +39,8 @@ export async function resolveWorkspace(userId: string): Promise<string> {
   if (!groups.length) return '/groups';
   const previous = lastGroupId(userId);
   const lastOpened = groups.find((group) => group.id === previous);
-  if (lastOpened) return groupPath(lastOpened.id);
-  if (groups.length === 1) return groupPath(groups[0].id);
+  if (lastOpened) return groupTaskBoardPath(lastOpened.id);
+  if (groups.length === 1) return groupTaskBoardPath(groups[0].id);
 
   // Membership history includes left/banned rows, so it provides recency only;
   // /groups/mine remains the source of authority on accessible groups.
@@ -56,5 +57,5 @@ export async function resolveWorkspace(userId: string): Promise<string> {
     timestamp(b.created_at) - timestamp(a.created_at) ||
     a.name.localeCompare(b.name, 'vi') || a.id.localeCompare(b.id)
   )[0];
-  return groupPath(preferred.id);
+  return groupTaskBoardPath(preferred.id);
 }
