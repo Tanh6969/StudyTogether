@@ -138,3 +138,31 @@
 .group-workspace__subnav-item:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
 .group-workspace .group-workspace__join-room { background: var(--ui-accent); color: var(--ui-accent-text); }
 .group-workspace .group-workspace__join-room:hover { background: light-dark(#123d91,#c3dbff); }
+
+@media (max-width: 47rem) {
+  .group-workspace-grid[data-workspace-view="chat"] .group-workspace__group-toggle { padding: .64rem var(--workspace-gutter); }
+  .group-workspace-grid[data-workspace-view="chat"] .group-workspace__nav-toggle { min-block-size: 2.5rem; margin-block: .22rem; }
+}
+
+/* In chat, size the entire workspace once. The message list gets the space
+   left after the real chrome, rather than a separate vh height that can
+   overlap the composer when the stacked mobile grid changes rows. */
+.app-layout:has(.group-workspace-grid[data-workspace-view="chat"]) { block-size: max(100dvh, 29rem); }
+.group-workspace:has(> .group-workspace-grid[data-workspace-view="chat"]),
+.group-workspace-grid[data-workspace-view="chat"] { flex: 1 1 0; min-block-size: 0; }
+.group-workspace-grid[data-workspace-view="chat"] { grid-template-rows: minmax(0, 1fr); }
+.group-workspace-grid[data-workspace-view="chat"] :is(.group-workspace__body, .group-workspace__sidebar, .group-workspace__people, .group-workspace__people > *) { min-block-size: 0; }
+.group-workspace-grid[data-workspace-view="chat"] .group-workspace__nav { min-block-size: 0; }
+@media (min-width: 47.01rem) and (max-width: 72rem) {
+  .group-workspace-grid[data-workspace-view="chat"][data-member-panel="true"] { grid-template-rows: minmax(0, 1fr) minmax(0, min(32dvh, 15rem)); }
+}
+@media (max-width: 47rem) {
+  .group-workspace-grid[data-workspace-view="chat"]:not([data-member-panel="true"]) {
+    grid-template-areas: 'nav' 'center';
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .group-workspace-grid[data-workspace-view="chat"][data-member-panel="true"] {
+    grid-template-rows: auto minmax(0, 1fr) minmax(0, min(32dvh, 15rem));
+  }
+  .group-workspace-grid[data-workspace-view="chat"] .group-workspace__nav { max-block-size: min(25dvh, 11rem); }
+}

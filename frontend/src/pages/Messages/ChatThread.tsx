@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ImagePlus, Pencil, Reply, Search, Send, Trash2, X } from 'lucide-react';
+import { ArrowDown, ImagePlus, Pencil, Reply, Search, Send, Trash2, X } from 'lucide-react';
 import { ConversationTimestamp } from '../../components/chat/ConversationTimestamp';
 import { MessageAttachmentImage } from '../../components/chat/MessageAttachmentImage';
 import { MessageReactions } from '../../components/chat/MessageReactions';
@@ -40,6 +40,9 @@ interface ChatThreadProps {
   channelName?: string;
   canSend?: boolean;
   readOnlyReason?: string;
+  toolbarStart?: ReactNode;
+  toolbarActions?: ReactNode;
+  toolbarPanel?: ReactNode;
   renderSender?: (message: Message) => ReactNode;
   onMessageSent?: (message: Message) => void;
 }
@@ -50,7 +53,7 @@ export function ChatThread(props: ChatThreadProps) {
 
 function ThreadContents({
   conversationId, currentUserId, onActivity, variant = 'inbox', channelName, canSend = true,
-  readOnlyReason, renderSender, onMessageSent,
+  readOnlyReason, renderSender, onMessageSent, toolbarStart, toolbarActions, toolbarPanel,
 }: ChatThreadProps) {
   const channel = variant === 'channel';
   const channelLabel = channelName?.trim().replace(/^#+/, '');
@@ -78,6 +81,7 @@ function ThreadContents({
   const scrollArea = useRef<HTMLDivElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
+  const searchToggle = useRef<HTMLButtonElement>(null);
   const file = useRef<HTMLInputElement>(null);
   const active = useRef(true);
   const generation = useRef(0);
@@ -292,20 +296,43 @@ function ThreadContents({
     }
   };
 
+  const jumpToLatest = () => {
+    if (scrollArea.current) scrollArea.current.scrollTop = scrollArea.current.scrollHeight;
+    stickBottom.current = true;
+    setAwayFromLatest(false);
+    markVisible();
+  };
+  const closeSearch = () => {
+    setQuery('');
+    setSearchOpen(false);
+    requestAnimationFrame(() => searchToggle.current?.focus());
+  };
+  const hasJumpToLatest = awayFromLatest && !query.trim();
+  const searchField = (<div className="chat-thread__search">
+          <Search size={16} aria-hidden="true" />
+          <input ref={searchInput} type="search" aria-label="Tìm trong tin nhắn đã tải" placeholder="Tìm trong tin nhắn đã tải" value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === 'Escape') closeSearch(); }} />
+          <button type="button" className="chat-thread__icon" aria-label="Đóng tìm tin nhắn" onClick={closeSearch}><X size={16} aria-hidden="true" /></button>
+        </div>);
   return <section className="chat-thread" data-variant={variant} aria-label={channelLabel ? 'Kênh #' + channelLabel : 'Cuộc trò chuyện'}>
-    <div className="chat-thread__tools">
-      {awayFromLatest && !query.trim() && <button type="button" className="chat-thread__text-button" onClick={() => {
-        if (scrollArea.current) scrollArea.current.scrollTop = scrollArea.current.scrollHeight;
-        stickBottom.current = true; setAwayFromLatest(false); markVisible();
-      }}>Về tin mới nhất</button>}
-      {searchOpen ? <div className="chat-thread__search">
-        <Search size={16} aria-hidden="true" />
-        <input ref={searchInput} type="search" aria-label="Tìm trong tin nhắn đã tải" placeholder="Tìm trong tin nhắn đã tải" value={query} onChange={(event) => setQuery(event.target.value)} />
-        <button type="button" className="chat-thread__icon" aria-label="Đóng tìm tin nhắn" onClick={() => { setQuery(''); setSearchOpen(false); }}><X size={16} aria-hidden="true" /></button>
-      </div> : <button type="button" className="chat-thread__text-button" onClick={() => { setSearchOpen(true); requestAnimationFrame(() => searchInput.current?.focus()); }}>
-        <Search size={16} aria-hidden="true" /> {channel ? 'Tìm tin nhắn trong kênh' : 'Tìm tin nhắn'}
-      </button>}
+    <div className="chat-thread__toolbar">
+      <div className="chat-thread__tools">
+        {toolbarStart}
+        {toolbarActions}
+        {!channel && hasJumpToLatest && <button type="button" className="chat-thread__text-button" onClick={jumpToLatest}>Về tin mới nhất</button>}
+        {(!searchOpen || channel) && <button type="button" ref={searchToggle}
+          className={channel ? 'chat-thread__icon' : 'chat-thread__text-button'}
+          title={channel ? 'Tìm tin nhắn trong kênh' : undefined}
+          aria-label={channel ? 'Tìm tin nhắn trong kênh' : undefined}
+          aria-expanded={searchOpen}
+          onClick={() => { if (searchOpen) closeSearch(); else { setSearchOpen(true); requestAnimationFrame(() => searchInput.current?.focus()); } }}>
+          <Search size={18} aria-hidden="true" /> {!channel && 'Tìm tin nhắn'}
+        </button>}
+        {!channel && searchOpen && searchField}
+      </div>
+      {channel && searchOpen && <div className="chat-thread__search-row">{searchField}</div>}
+      {toolbarPanel}
     </div>
+    <div className="chat-thread__body">
     <div tabIndex={0} aria-label="Lịch sử tin nhắn" className="chat-thread__scroll" ref={scrollArea} onScroll={(event) => {
       const pane = event.currentTarget;
       stickBottom.current = pane.scrollHeight - pane.scrollTop - pane.clientHeight < 72;
@@ -347,6 +374,11 @@ function ThreadContents({
         })}
       </ol>
     </div>
+      {channel && hasJumpToLatest && <button type="button" className="chat-thread__jump"
+        title="Về tin mới nhất" aria-label="Về tin mới nhất" onClick={jumpToLatest}>
+        <ArrowDown size={18} aria-hidden="true" />
+      </button>}
+    </div>
     {writable ? <form className="chat-thread__composer" onSubmit={(event) => { event.preventDefault(); void (editing ? saveEdit() : send()); }}>
       {(replyTo || editing) && <div className="chat-thread__context">
         <span>{editing ? 'Đang sửa tin nhắn' : 'Đang trả lời ' + getDisplayName(replyTo?.sender)}{replyTo && <small>{replyTo.content || 'Ảnh đính kèm'}</small>}</span>
@@ -363,7 +395,7 @@ function ThreadContents({
           }} />
           <button type="button" className="chat-thread__icon" aria-label="Đính kèm ảnh" title="Đính kèm ảnh" disabled={!!operation} onClick={() => file.current?.click()}><ImagePlus size={22} aria-hidden="true" /></button>
         </>}
-        <textarea ref={composer} rows={2} aria-label={editing ? 'Nội dung đã sửa' : channelLabel ? 'Soạn tin nhắn cho kênh #' + channelLabel : 'Soạn tin nhắn'} placeholder={editing ? 'Sửa tin nhắn…' : channelLabel ? 'Nhắn tới #' + channelLabel : 'Viết tin nhắn…'} maxLength={MAX_LENGTH}
+        <textarea ref={composer} rows={channel ? 1 : 2} aria-label={editing ? 'Nội dung đã sửa' : channelLabel ? 'Soạn tin nhắn cho kênh #' + channelLabel : 'Soạn tin nhắn'} placeholder={editing ? 'Sửa tin nhắn…' : channelLabel ? 'Nhắn tới #' + channelLabel : 'Viết tin nhắn…'} maxLength={MAX_LENGTH}
           value={editing ? editText : draft} disabled={!!operation} onChange={(event) => (editing ? setEditText : setDraft)(event.target.value)}
           onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} />
         <button type="submit" className="chat-thread__send" disabled={!!operation || (editing ? !editText.trim() : (!draft.trim() && !image.hasImage))}>

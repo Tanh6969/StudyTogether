@@ -1,4 +1,6 @@
-import { Hash, Lock, ShieldCheck } from 'lucide-react';
+import { Hash, Lock, ShieldCheck, StickyNote, Users } from 'lucide-react';
+import { useId, useState } from 'react';
+import type { ReactNode } from 'react';
 import { ErrorBoundary } from '../../components/ui/ErrorBoundary';
 import { RestrictionBanner } from '../../components/ui/RestrictionBanner';
 import type { Channel } from '../../lib/channel.types';
@@ -15,30 +17,55 @@ interface Props {
   currentUserId: string | null;
   restriction?: BanResponse | null;
   onMessageSent?: (message: Message) => void;
+  notes?: ReactNode;
+  actions?: ReactNode;
+  membersVisible?: boolean;
+  onToggleMembers?: () => void;
 }
 
-export function GroupChannelPane({ channel, loading, currentUserId, restriction, onMessageSent }: Props) {
-  if (!channel) return <section className="group-channel-pane group-channel-pane--empty" aria-label="Kênh chat">
-    <Hash size={28} aria-hidden="true" />
-    <p role="status">{loading ? 'Đang tải kênh chat…' : 'Chưa có kênh chat để mở.'}</p>
-  </section>;
-
-  const Icon = channel.is_private ? Lock : Hash;
+export function GroupChannelPane({
+  channel, loading, currentUserId, restriction, onMessageSent, notes, actions, membersVisible, onToggleMembers,
+}: Props) {
+  const [notesOpen, setNotesOpen] = useState(false);
+  const notesId = useId();
+  const Icon = channel?.is_private ? Lock : Hash;
+  const memberLabel = membersVisible ? 'Ẩn danh sách thành viên' : 'Hiện danh sách thành viên';
+  const heading = <div className="group-channel-pane__identity">
+    <span className="group-channel-pane__mark"><Icon size={17} aria-hidden="true" /></span>
+    <div className="group-channel-pane__heading">
+      <h2 title={channel ? '#' + channel.name : undefined}>{channel ? '#' + channel.name : 'Kênh chat'}</h2>
+      {channel?.description && <p title={channel.description}>{channel.description}</p>}
+    </div>
+    {channel?.is_private && <span className="group-channel-pane__tag group-channel-pane__privacy">Kênh riêng</span>}
+  </div>;
+  const controls = <div className="group-channel-pane__controls">
+    {notes && <button type="button" className="chat-thread__icon" aria-label="Ghi chú" title="Ghi chú của nhóm"
+      aria-expanded={notesOpen} aria-controls={notesId} onClick={() => setNotesOpen(open => !open)}>
+      <StickyNote size={18} aria-hidden="true" />
+    </button>}
+    {onToggleMembers && <button type="button" className="chat-thread__icon" aria-label={memberLabel} title={memberLabel}
+      aria-expanded={!!membersVisible} onClick={onToggleMembers}><Users size={18} aria-hidden="true" /></button>}
+    {actions}
+  </div>;
+  const notice = <>
+    {notes && <div hidden={!notesOpen} id={notesId} className="group-channel-pane__notes">{notesOpen && notes}</div>}
+    {restriction && <RestrictionBanner ban={restriction} actionLabel="nhắn tin" style={{ margin: '.35rem var(--workspace-gutter)' }} />}
+  </>;
+  const canOpenThread = !!channel?.conversation_id && !!currentUserId;
   return <section className="group-channel-pane" aria-label="Kênh chat">
-    <header className="group-channel-pane__header">
-      <span className="group-channel-pane__mark"><Icon size={18} aria-hidden="true" /></span>
-      <div className="group-channel-pane__heading">
-        <h2>#{channel.name}</h2>
-        {channel.description && <p>{channel.description}</p>}
-      </div>
-      {channel.is_private && <span className="group-channel-pane__tag">Kênh riêng</span>}
-    </header>
-    {restriction && <RestrictionBanner ban={restriction} actionLabel="nhắn tin" style={{ margin: '.5rem var(--workspace-gutter) 0' }} />}
-    {channel.conversation_id && currentUserId ? (
+    {!canOpenThread && <>
+      <header className="group-channel-pane__header">{heading}{controls}</header>
+      {notice}
+      <p className="group-channel-pane__state" role="status">
+        {loading ? 'Đang tải kênh chat…' : !channel ? 'Chưa có kênh chat để mở.' : currentUserId ? 'Kênh chưa sẵn sàng để nhắn tin.' : 'Đăng nhập để mở cuộc trò chuyện.'}
+      </p>
+    </>}
+    {channel?.conversation_id && currentUserId && (
       <ErrorBoundary key={currentUserId + ':' + channel.conversation_id}
-        fallback={<p className="group-channel-pane__state" role="alert">Không thể hiển thị tin nhắn trong kênh này.</p>}>
+        fallback={<><header className="group-channel-pane__header">{heading}{controls}</header>{notice}<p className="group-channel-pane__state" role="alert">Không thể hiển thị tin nhắn trong kênh này.</p></>}>
         <ChatThread variant="channel" channelName={channel.name} conversationId={channel.conversation_id}
           currentUserId={currentUserId} canSend={!restriction} onMessageSent={onMessageSent}
+          toolbarStart={heading} toolbarActions={controls} toolbarPanel={notice}
           renderSender={(message) => {
             const author = message.sender;
             const self = message.sender_id === currentUserId;
@@ -50,6 +77,6 @@ export function GroupChannelPane({ channel, loading, currentUserId, restriction,
             </>;
           }} />
       </ErrorBoundary>
-    ) : <p className="group-channel-pane__state" role="status">{currentUserId ? 'Kênh chưa sẵn sàng để nhắn tin.' : 'Đăng nhập để mở cuộc trò chuyện.'}</p>}
+    )}
   </section>;
 }

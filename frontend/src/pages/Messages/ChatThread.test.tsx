@@ -123,11 +123,12 @@ describe('ChatThread', () => {
 
 describe('channel thread', () => {
   it('uses the channel author slot and channel composer while the inbox defaults are unchanged', async () => {
-    list.mockResolvedValueOnce({ items: [row('one', 'Nội dung kênh', 1, 'thread-a', 'me')], next_cursor: null });
+    list.mockResolvedValueOnce({ items: [row('two', 'Tin của bạn học', 2), row('one', 'Nội dung kênh', 1, 'thread-a', 'me')], next_cursor: null });
     const author = vi.fn((message: Message) => <button type="button">Hồ sơ: {message.sender.display_name}</button>);
     const { container } = render(<ChatThread conversationId="thread-a" currentUserId="me" variant="channel" channelName="chung" renderSender={author} />);
-    expect(await screen.findByText('Nội dung kênh')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Hồ sơ: An' })).toBeInTheDocument();
+    expect((await screen.findByText('Nội dung kênh')).closest('li')).toHaveAttribute('data-self', 'true');
+    expect(screen.getByText('Tin của bạn học').closest('li')).not.toHaveAttribute('data-self');
+    expect(screen.getAllByRole('button', { name: 'Hồ sơ: An' })).toHaveLength(2);
     expect(screen.getByRole('textbox', { name: 'Soạn tin nhắn cho kênh #chung' })).toBeInTheDocument();
     expect(container.querySelector('.chat-thread')).toHaveAttribute('data-variant', 'channel');
   });

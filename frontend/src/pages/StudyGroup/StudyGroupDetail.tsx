@@ -744,7 +744,8 @@ export function StudyGroupDetail() {
   // "Điều hành viên"/"Host" labels and owner-only promote/demote/remove controls keep working
   // unchanged) rather than only surfacing a bare UserSummary.
   const isPrivateChannelContext = mainView === 'chat' && !!activeChannelObj?.is_private;
-  const isMemberPanelVisible = mainView !== 'tasks';
+  const [chatMembersVisible, setChatMembersVisible] = useState(false);
+  const isMemberPanelVisible = mainView !== 'tasks' && (mainView !== 'chat' || chatMembersVisible);
   const displayedMembers = useMemo(
     () => composeDisplayedMembers(mainView, !!activeChannelObj?.is_private, activeMembers, channelMembers, group?.id ?? ''),
     [mainView, activeChannelObj?.is_private, activeMembers, channelMembers, group?.id]
@@ -982,7 +983,7 @@ export function StudyGroupDetail() {
   return (
     <div className="group-workspace">
         {/* Main Content - Discord-like 3-pane layout */}
-        <div className="group-workspace-grid" data-member-panel={isMemberPanelVisible}>
+        <div className="group-workspace-grid" data-member-panel={isMemberPanelVisible} data-workspace-view={mainView}>
 
             {/* Left Sidebar - Channels & Rooms */}
             <div className="group-workspace__sidebar">
@@ -1116,7 +1117,7 @@ export function StudyGroupDetail() {
                                 <span style={{flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}}>{item.label}</span>
                                 {item.meta}
                             </button>
-                            {item.key === 'chat' && channels.map(channel => <button key={channel.id} type="button" title={channel.description || channel.name} className="group-workspace__subnav-item" aria-current={mainView==='chat'&&activeChannel===channel.id ? 'location' : undefined} onClick={() => { setMainView('chat'); setActiveChannel(channel.id); setOpenHeaderMenu(null); }} style={{width:'100%',minHeight:34,padding:'0 10px 0 38px',display:'flex',alignItems:'center',gap:8,border:0,borderRadius:7,fontSize:13,cursor:'pointer',textAlign:'left'}}>{channel.is_private ? <Lock size={14}/> : <Hash size={14}/>}<span style={{overflowWrap:'anywhere',minWidth:0}}>{channel.name}</span></button>)}
+                            {item.key === 'chat' && channels.map(channel => <button key={channel.id} type="button" title={channel.description || channel.name} className="group-workspace__subnav-item" aria-current={mainView==='chat'&&activeChannel===channel.id ? 'location' : undefined} onClick={() => { setMainView('chat'); setActiveChannel(channel.id); setOpenHeaderMenu(null); setGroupNavExpanded(false); }} style={{width:'100%',minHeight:34,padding:'0 10px 0 38px',display:'flex',alignItems:'center',gap:8,border:0,borderRadius:7,fontSize:13,cursor:'pointer',textAlign:'left'}}>{channel.is_private ? <Lock size={14}/> : <Hash size={14}/>}<span style={{overflowWrap:'anywhere',minWidth:0}}>{channel.name}</span></button>)}
                             {item.key === 'rooms' && openRooms.map(room => <button key={room.id} type="button" title={room.name} className="group-workspace__subnav-item" aria-current={mainView==='rooms'&&activeRoom?.id===room.id ? 'location' : undefined} onClick={() => { setMainView('rooms'); setActiveRoomId(room.id); setOpenHeaderMenu(null); }} style={{width:'100%',minHeight:34,padding:'0 10px 0 38px',display:'flex',alignItems:'center',gap:8,border:0,borderRadius:7,fontSize:13,cursor:'pointer',textAlign:'left'}}><Video size={14}/><span style={{overflowWrap:'anywhere',minWidth:0,flex:1}}>{room.name}</span>{(peopleInRoom(room) ?? 0)>0&&<span title={`${peopleInRoom(room)} người đang học`} style={{width:7,height:7,borderRadius:'50%',background:'#10B981'}}/>}</button>)}
                           </div>
                         );
@@ -1144,45 +1145,37 @@ export function StudyGroupDetail() {
                 </div>
             )}
             {mainView === 'chat' ? (
-                <div style={{flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', background: 'light-dark(white, var(--ui-surface))'}}>
-
-                    <WorkspaceTabs
-                        title={notesHeader}
-                        ariaLabel="Kênh chat của nhóm"
-                        tabs={[]}
-                        activeId={null}
-                        onSelect={id => { setActiveChannel(id); setOpenHeaderMenu(null); }}
-                        loading={false}
-                        emptyLabel=""
-                        actions={<>
-                            <HeaderIconButton label="Tham gia kênh riêng tư bằng mã" onClick={() => setIsJoinChannelModalOpen(true)}><Ticket size={17} /></HeaderIconButton>
-                            {isGroupManager && (
-                                <HeaderIconButton label="Tạo kênh chat mới" onClick={() => { setCreateChannelError(null); setIsCreateChannelModalOpen(true); }}><Plus size={18} /></HeaderIconButton>
-                            )}
-                            {isGroupManager && activeChannelObj && (
-                                <div data-header-menu style={{position: 'relative'}}>
-                                    <HeaderIconButton label={`Tùy chọn kênh #${activeChannelObj.name}`} active={openHeaderMenu === 'channel'} onClick={() => setOpenHeaderMenu(openHeaderMenu === 'channel' ? null : 'channel')}><MoreVertical size={17} /></HeaderIconButton>
-                                    {openHeaderMenu === 'channel' && (
-                                        <div role="group" className="ui-popover" style={headerMenuStyle}>
-                                            {activeChannelObj.is_private && (
-                                                <button type="button" className="workspace-icon-button" style={headerMenuItemStyle()} onClick={() => { setOpenHeaderMenu(null); setChannelToInvite(activeChannelObj); }}>
-                                                    <UserPlus size={16} color="var(--ui-accent-ink)" /> Mời vào kênh
-                                                </button>
-                                            )}
-                                            <button type="button" className="workspace-icon-button" style={headerMenuItemStyle(true)} onClick={() => { setOpenHeaderMenu(null); setDeleteChannelError(null); setChannelPendingDelete(activeChannelObj); }}>
-                                                <Trash2 size={16} color="var(--ui-danger)" /> Xóa kênh
-                                            </button>
-                                        </div>
-                                    )}
-                                </div>
-                            )}
-                        </>}
-                    />
-
-                    <GroupChannelPane channel={activeChannelObj?.group_id === groupId ? activeChannelObj : null}
+                    <GroupChannelPane key={groupId} channel={activeChannelObj?.group_id === groupId ? activeChannelObj : null}
                         loading={isChannelsLoading} currentUserId={currentUserId} restriction={messageBan}
-                        onMessageSent={handleChannelMessageSent} />
-                </div>
+                        onMessageSent={handleChannelMessageSent} notes={notesHeader}
+                        membersVisible={chatMembersVisible} onToggleMembers={() => setChatMembersVisible(visible => !visible)}
+                        actions={<div data-header-menu style={{position: 'relative'}}>
+                            <HeaderIconButton label="Tùy chọn kênh" active={openHeaderMenu === 'channel'}
+                                onClick={() => setOpenHeaderMenu(openHeaderMenu === 'channel' ? null : 'channel')}>
+                                <MoreVertical size={18} aria-hidden="true" />
+                            </HeaderIconButton>
+                            {openHeaderMenu === 'channel' && <div role="group" aria-label="Tùy chọn kênh" className="ui-popover" style={headerMenuStyle}>
+                                <button type="button" className="workspace-icon-button" style={headerMenuItemStyle()}
+                                    onClick={() => { setOpenHeaderMenu(null); setIsJoinChannelModalOpen(true); }}>
+                                    <Ticket size={16} aria-hidden="true" /> Tham gia kênh bằng mã
+                                </button>
+                                {isGroupManager && <>
+                                    <button type="button" className="workspace-icon-button" style={headerMenuItemStyle()}
+                                        onClick={() => { setOpenHeaderMenu(null); setCreateChannelError(null); setIsCreateChannelModalOpen(true); }}>
+                                        <Plus size={16} aria-hidden="true" /> Tạo kênh chat
+                                    </button>
+                                    {activeChannelObj?.is_private && <button type="button" className="workspace-icon-button" style={headerMenuItemStyle()}
+                                        onClick={() => { setOpenHeaderMenu(null); setChannelToInvite(activeChannelObj); }}>
+                                        <UserPlus size={16} aria-hidden="true" /> Mời vào kênh
+                                    </button>}
+                                    {activeChannelObj && <button type="button" className="workspace-icon-button" style={headerMenuItemStyle(true)}
+                                        onClick={() => { setOpenHeaderMenu(null); setDeleteChannelError(null); setChannelPendingDelete(activeChannelObj); }}>
+                                        <Trash2 size={16} aria-hidden="true" /> Xóa kênh
+                                    </button>}
+                                </>}
+                            </div>}
+                        </div>}
+                    />
             ) : mainView === 'rooms' ? (
                 <div style={{flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', background: 'light-dark(#F8FAFC, var(--ui-canvas))'}}>
                     {activeRoom && !isRoomsLoading && (
