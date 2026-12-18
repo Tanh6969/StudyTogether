@@ -82,18 +82,18 @@ function RoomRouteBoundary() {
       onError={(error, info) => console.error('[StudyRoom route render]', error, info.componentStack)}
       fallback={
         <main role="alert" style={{
-          minHeight: '100vh', background: '#0F172A', color: '#F8FAFC',
+          minHeight: '100vh', background: 'var(--ui-canvas)', color: 'var(--ui-text)',
           display: 'grid', placeContent: 'center', padding: 24, textAlign: 'center',
         }}>
           <h1 style={{fontSize: 20}}>Không thể hiển thị phòng học</h1>
-          <p style={{maxWidth: 480, color: '#CBD5E1'}}>
+          <p style={{maxWidth: 480, color: 'var(--ui-muted)'}}>
             Giao diện phòng học gặp lỗi ngoài dự kiến. Bạn có thể thử tải lại
             hoặc quay về danh sách phòng. Không có dữ liệu phòng nào bị xóa.
           </p>
           <div style={{display: 'flex', gap: 12, justifyContent: 'center'}}>
             <button type="button" onClick={() => window.location.reload()}
-              style={{padding: 12, cursor: 'pointer'}}>Tải lại phòng</button>
-            <a href="/groups" style={{padding: 12, color: '#93C5FD'}}>Quay về nhóm</a>
+              style={{padding: 12, cursor: 'pointer', color: 'var(--ui-accent-text)', background: 'var(--ui-accent)', borderRadius: 8}}>Tải lại phòng</button>
+            <a href="/groups" style={{padding: 12, color: 'var(--ui-accent-ink)'}}>Quay về nhóm</a>
           </div>
         </main>
       }

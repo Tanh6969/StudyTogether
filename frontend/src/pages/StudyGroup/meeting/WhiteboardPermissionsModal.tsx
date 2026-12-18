@@ -21,10 +21,10 @@ interface WhiteboardPermissionsModalProps {
 }
 
 const RANK_COLOR: Record<RoomRank, string> = {
-  [RoomRank.NONE]: '#94A3B8',
-  [RoomRank.PARTICIPANT]: '#94A3B8',
-  [RoomRank.EDITOR]: '#93C5FD',
-  [RoomRank.GROUP_MODERATOR]: '#C4B5FD',
+  [RoomRank.NONE]: 'var(--ui-muted)',
+  [RoomRank.PARTICIPANT]: 'var(--ui-muted)',
+  [RoomRank.EDITOR]: 'var(--ui-accent-ink)',
+  [RoomRank.GROUP_MODERATOR]: 'var(--ui-accent-ink)',
   [RoomRank.HOST]: 'var(--ui-warning)',
   [RoomRank.OWNER]: 'var(--ui-danger)',
 };
@@ -128,7 +128,7 @@ export function WhiteboardPermissionsModal({
                         onClick={() => {
                           void onRoleChange(member.user_id, isEditor ? 'participant' : 'editor').catch(() => undefined);
                         }}
-                        style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '7px 9px', border: `1px solid ${isEditor ? 'var(--ui-border-strong)' : '#1D4ED8'}`, borderRadius: 7, background: isEditor ? 'var(--ui-border)' : '#1D4ED8', color: 'white', fontSize: 11, fontWeight: 600, cursor: busy ? 'not-allowed' : 'pointer', opacity: isPending ? 0.65 : 1 }}
+                        style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '7px 9px', border: `1px solid ${isEditor ? 'var(--ui-border-strong)' : 'var(--ui-accent)'}`, borderRadius: 7, background: isEditor ? 'var(--ui-border)' : 'var(--ui-accent)', color: isEditor ? 'var(--ui-text)' : 'var(--ui-accent-text)', fontSize: 11, fontWeight: 600, cursor: busy ? 'not-allowed' : 'pointer', opacity: isPending ? 0.65 : 1 }}
                       >
                         {isEditor ? <ShieldOff size={13} /> : <Shield size={13} />}
                         {isPending ? 'Đang lưu…' : isEditor ? 'Thu hồi' : 'Cho phép vẽ'}
@@ -138,7 +138,7 @@ export function WhiteboardPermissionsModal({
                 </div>
 
                 {isConfirmingHost && (
-                  <div role="group" aria-label="Xác nhận trao quyền chủ phòng" style={{ marginTop: 10, padding: '10px 12px', borderRadius: 8, background: '#0F172A', border: '1px solid #854D0E', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
+                  <div role="group" aria-label="Xác nhận trao quyền chủ phòng" style={{ marginTop: 10, padding: '10px 12px', borderRadius: 8, background: 'var(--ui-warning-soft)', border: '1px solid var(--ui-warning)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
                     <span style={{ color: 'var(--ui-warning)', fontSize: 12, lineHeight: 1.4 }}>
                       Trao quyền chủ phòng cho <b>{displayName}</b>?{myRank === RoomRank.HOST ? ' Bạn sẽ trở thành thành viên thường.' : ''}
                     </span>
@@ -152,7 +152,7 @@ export function WhiteboardPermissionsModal({
                         onClick={() => {
                           void onTransferHost(member.user_id).then(() => setConfirmHostUserId(null)).catch(() => undefined);
                         }}
-                        style={{ padding: '6px 10px', border: 0, borderRadius: 6, background: '#f4c353', color: '#27200a', fontSize: 11, fontWeight: 700, cursor: busy ? 'not-allowed' : 'pointer' }}
+                        style={{ padding: '6px 10px', border: 0, borderRadius: 6, background: 'var(--ui-warning)', color: 'var(--ui-surface)', fontSize: 11, fontWeight: 700, cursor: busy ? 'not-allowed' : 'pointer' }}
                       >
                         {isPending ? 'Đang chuyển…' : 'Xác nhận'}
                       </button>

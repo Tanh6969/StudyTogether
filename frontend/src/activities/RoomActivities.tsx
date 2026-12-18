@@ -226,7 +226,7 @@ export function ActivitiesButton({ disabled }: { disabled: boolean }) {
         {liveCount > 0 && (
           <span
             aria-label={`${people} người đang tham gia`}
-            style={{ position: 'absolute', top: -2, right: -2, minWidth: 16, height: 16, padding: '0 4px', boxSizing: 'border-box', borderRadius: 999, background: '#10B981', border: '2px solid #1E293B', color: '#0F172A', fontSize: 10, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+            style={{ position: 'absolute', top: -2, right: -2, minWidth: 16, height: 16, padding: '0 4px', boxSizing: 'border-box', borderRadius: 999, background: 'var(--ui-success-soft)', border: '2px solid var(--ui-border-strong)', color: 'var(--ui-success)', fontSize: 10, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
           >
             {people}
           </span>

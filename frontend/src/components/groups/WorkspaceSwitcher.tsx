@@ -14,12 +14,11 @@ import './workspaceSwitcher.css';
 interface Props {
   groupId: string;
   roomId?: string;
-  dark?: boolean;
   disabled?: boolean;
   onNavigate?: (path: string) => void;
 }
 
-export function WorkspaceSwitcher({ groupId, roomId, dark, disabled, onNavigate }: Props) {
+export function WorkspaceSwitcher({ groupId, roomId, disabled, onNavigate }: Props) {
   const [open, setOpen] = useState(false);
   const [revision, setRevision] = useState(0);
   const [groupData, setGroupData] = useState<{ groups?: Group[]; error?: true }>({});
@@ -156,7 +155,7 @@ export function WorkspaceSwitcher({ groupId, roomId, dark, disabled, onNavigate 
     <div ref={wrapper} className="workspace-switcher">
       <button type="button" ref={trigger} aria-expanded={visible} aria-controls={visible ? panelId : undefined}
         aria-label="Chuyển nhóm hoặc phòng học" disabled={disabled} onClick={handleToggle}
-        className={'workspace-switcher__trigger' + (dark ? ' workspace-switcher__trigger--dark' : '')}>
+        className="workspace-switcher__trigger">
         <span>Chuyển<span className="workspace-switcher__long"> nhóm/phòng</span></span>
         <ChevronDown aria-hidden="true" size={16} />
       </button>
@@ -167,7 +166,7 @@ export function WorkspaceSwitcher({ groupId, roomId, dark, disabled, onNavigate 
             if (next instanceof Node && !panel.current?.contains(next) && !wrapper.current?.contains(next)) setOpen(false);
           }}
           style={placement ?? { visibility: 'hidden' }}
-          className={'ui-popover workspace-switcher__panel' + (dark ? ' workspace-switcher__panel--dark' : '')}>
+          className="ui-popover workspace-switcher__panel">
           <div className="workspace-switcher__head">
             <p className="workspace-switcher__title">Không gian học của tôi</p>
             <button type="button" aria-label="Đóng bộ chuyển" className="workspace-switcher__close" onClick={closeAndFocus}>

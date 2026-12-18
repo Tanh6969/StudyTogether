@@ -21,7 +21,7 @@ interface MusicPanelProps {
   resolveName: (user: UserSummary | null | undefined, userId: string) => string;
 }
 
-const T = { bg: '#1E293B', line: '#334155', text: '#E2E8F0', muted: '#94A3B8', accent: '#38BDF8', faint: '#a9bad1' };
+const T = { bg: 'var(--ui-raised)', line: 'var(--ui-border-strong)', text: 'var(--ui-text)', muted: 'var(--ui-muted)', accent: 'var(--ui-accent)', faint: 'var(--ui-muted)' };
 
 const iconButton: CSSProperties = {
   width: 34,
@@ -90,7 +90,7 @@ export function MusicPanel({ activity, controller, queue, currentUserId, isManag
     const mine = item.added_by === currentUserId;
     return (
       <li key={item.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderBottom: `1px solid ${T.line}` }}>
-        <div style={{ width: 40, height: 40, borderRadius: 6, background: '#0F172A', overflow: 'hidden', flexShrink: 0 }}>
+        <div style={{ width: 40, height: 40, borderRadius: 6, background: 'var(--ui-canvas)', overflow: 'hidden', flexShrink: 0 }}>
           {item.thumbnail_url && <img src={item.thumbnail_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
@@ -129,20 +129,20 @@ export function MusicPanel({ activity, controller, queue, currentUserId, isManag
       {/* Player slot, outside the scroll area: the PlayerDock lays the real iframe over this box,
           so it can never scroll underneath the mini player or the tabs. */}
       <div style={{ padding: '14px 14px 0', flexShrink: 0 }}>
-        <div ref={slotRef} style={{ width: '100%', maxHeight: '28vh', aspectRatio: current?.provider === 'youtube' ? '16 / 9' : current ? 'auto' : '16 / 9', height: current && current.provider !== 'youtube' ? 166 : undefined, borderRadius: 10, background: '#0F172A', border: `1px solid ${T.line}`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: T.faint, fontSize: 12, margin: '0 auto' }}>
+        <div ref={slotRef} style={{ width: '100%', maxHeight: '28vh', aspectRatio: current?.provider === 'youtube' ? '16 / 9' : current ? 'auto' : '16 / 9', height: current && current.provider !== 'youtube' ? 166 : undefined, borderRadius: 10, background: 'var(--ui-canvas)', border: `1px solid ${T.line}`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: T.faint, fontSize: 12, margin: '0 auto' }}>
           {!current && 'Dán link bên dưới để bắt đầu'}
         </div>
       </div>
       <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
 
         {needsUnlock && (
-          <button type="button" onClick={unlock} style={{ padding: '10px 12px', borderRadius: 10, border: 'none', background: T.accent, color: '#0F172A', fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>
+          <button type="button" onClick={unlock} style={{ padding: '10px 12px', borderRadius: 10, border: 'none', background: T.accent, color: 'var(--ui-accent-text)', fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>
             ▶ Nhạc đang phát, bấm để nghe cùng
           </button>
         )}
 
         {lastError && (
-          <div onClick={clearError} style={{ padding: '8px 10px', background: '#450A0A', border: '1px solid #7F1D1D', borderRadius: 8, color: '#FCA5A5', fontSize: 12, cursor: 'pointer' }}>
+          <div onClick={clearError} style={{ padding: '8px 10px', background: 'var(--ui-danger-soft)', border: '1px solid var(--ui-danger)', borderRadius: 8, color: 'var(--ui-danger)', fontSize: 12, cursor: 'pointer' }}>
             {lastError}
           </div>
         )}
@@ -187,7 +187,7 @@ export function MusicPanel({ activity, controller, queue, currentUserId, isManag
             onClick={controller.togglePlay}
             disabled={!canControl}
             title={canControl ? (state.isPlaying ? 'Tạm dừng cho cả phòng' : 'Phát cho cả phòng') : 'Chỉ DJ điều khiển'}
-            style={{ ...iconButton, width: 42, height: 42, background: canControl ? T.accent : 'transparent', color: canControl ? '#0F172A' : T.faint, border: 'none' }}
+            style={{ ...iconButton, width: 42, height: 42, background: canControl ? T.accent : 'transparent', color: canControl ? 'var(--ui-accent-text)' : T.faint, border: 'none' }}
           >
             {state.isPlaying ? <Pause size={18} /> : <Play size={18} />}
           </button>
@@ -229,7 +229,7 @@ export function MusicPanel({ activity, controller, queue, currentUserId, isManag
 
         {/* Add link */}
         <form onSubmit={handleAdd} style={{ display: 'flex', gap: 8 }}>
-          <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 8, background: '#0F172A', border: `1px solid ${addError ? '#7F1D1D' : T.line}`, borderRadius: 10, padding: '0 10px' }}>
+          <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 8, background: 'var(--ui-canvas)', border: `1px solid ${addError ? 'var(--ui-danger)' : T.line}`, borderRadius: 10, padding: '0 10px' }}>
             <Link2 size={14} color={T.faint} />
             <input
               value={draft}
@@ -240,19 +240,19 @@ export function MusicPanel({ activity, controller, queue, currentUserId, isManag
               style={{ flex: 1, background: 'transparent', border: 'none', outline: 'none', color: T.text, fontSize: 13, padding: '10px 0', fontFamily: 'inherit' }}
             />
           </div>
-          <button type="submit" disabled={!draft.trim() || adding} style={{ padding: '0 14px', borderRadius: 10, border: 'none', background: draft.trim() ? T.accent : T.line, color: draft.trim() ? '#0F172A' : T.faint, fontWeight: 600, fontSize: 13, cursor: draft.trim() ? 'pointer' : 'default' }}>
+          <button type="submit" disabled={!draft.trim() || adding} style={{ padding: '0 14px', borderRadius: 10, border: 'none', background: draft.trim() ? T.accent : T.line, color: draft.trim() ? 'var(--ui-accent-text)' : T.faint, fontWeight: 600, fontSize: 13, cursor: draft.trim() ? 'pointer' : 'default' }}>
             {adding ? '…' : 'Thêm'}
           </button>
         </form>
-        {addError && <div style={{ fontSize: 12, color: '#FCA5A5', marginTop: -6 }}>{addError}</div>}
-        {queue.error && <div style={{ fontSize: 12, color: '#FCA5A5' }}>{queue.error}</div>}
+        {addError && <div style={{ fontSize: 12, color: 'var(--ui-danger)', marginTop: -6 }}>{addError}</div>}
+        {queue.error && <div style={{ fontSize: 12, color: 'var(--ui-danger)' }}>{queue.error}</div>}
 
         {/* Upcoming */}
         <div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
             <div style={{ fontSize: 12, fontWeight: 700, color: T.muted, textTransform: 'uppercase', letterSpacing: 0.4 }}>Tiếp theo ({upcoming.length})</div>
             <div style={{ fontSize: 12, color: T.muted, display: 'flex', alignItems: 'center', gap: 6 }}>
-              <Crown size={12} color="#F59E0B" /> DJ: {djName}
+              <Crown size={12} color="var(--ui-warning)" /> DJ: {djName}
               {!isDj && (
                 <button type="button" onClick={() => void controller.claimDj()} title="Nhận quyền DJ" style={{ border: `1px solid ${T.line}`, background: 'transparent', color: T.text, borderRadius: 6, padding: '2px 6px', fontSize: 11, cursor: 'pointer' }}>
                   Nhận DJ
@@ -279,7 +279,7 @@ export function MusicPanel({ activity, controller, queue, currentUserId, isManag
 
       <div style={{ borderTop: `1px solid ${T.line}`, padding: '10px 14px', display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
         {(isDj || isManager) && (
-          <button type="button" onClick={onEnd} style={{ ...iconButton, width: 'auto', padding: '0 12px', gap: 6, fontSize: 12, color: '#FCA5A5', borderColor: '#7F1D1D' }}>
+          <button type="button" onClick={onEnd} style={{ ...iconButton, width: 'auto', padding: '0 12px', gap: 6, fontSize: 12, color: 'var(--ui-danger)', borderColor: 'var(--ui-danger)' }}>
             <X size={14} /> Tắt nhạc cả phòng
           </button>
         )}
