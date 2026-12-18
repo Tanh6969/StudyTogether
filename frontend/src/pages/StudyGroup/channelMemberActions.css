@@ -11,3 +11,14 @@
 .channel-member-menu__error, .channel-member-menu__status { margin: .25rem; padding: .4rem; border-radius: .35rem; font-size: .8rem; }
 .channel-member-menu__error { background: var(--ui-danger-soft, #fff0ee); color: var(--ui-danger, #9e302d); }
 .channel-member-menu__status { background: var(--ui-success-soft, #e9f5ef); color: var(--ui-success, #185955); }
+
+.channel-member-avatar { display: inline-flex; flex: none; align-items: center; }
+.channel-member-row-identity { display: flex; align-items: center; gap: .75rem; min-width: 0; }
+.channel-member-trigger--row { flex: 1; min-width: 0; justify-content: flex-start; text-align: start; border-radius: 6px; font: inherit; }
+.channel-member-trigger--row:hover { box-shadow: none; }
+.channel-member-menu__separator { border-top: 1px solid var(--ui-border); margin: .25rem .15rem; }
+.channel-member-menu button.channel-member-menu__danger:not([aria-disabled="true"]) { color: var(--ui-danger); }
+.channel-member-menu button.channel-member-menu__danger:not([aria-disabled="true"]):is(:hover,:focus-visible) { background: var(--ui-danger-soft); }
+
+.group-members-row { display: flex; align-items: center; gap: .75rem; padding: .5rem; min-width: 0; border-radius: 6px; }
+.group-members-row:has(button[aria-haspopup="menu"]):is(:hover,:focus-within) { background: var(--ui-hover); }

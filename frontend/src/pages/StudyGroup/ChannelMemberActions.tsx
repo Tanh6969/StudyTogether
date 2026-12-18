@@ -1,14 +1,29 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { AtSign, MessageCircle, Users } from 'lucide-react';
+import { AtSign, MessageCircle, Trash2, UserMinus, Users } from 'lucide-react';
 import { createChatGroup, openDirect, type ChatPerson } from '../../lib/inbox.api';
 import { ChatPeoplePicker, PersonAvatar, personName } from '../Messages/ChatPeoplePicker';
 import './channelMemberActions.css';
 
-type Props = { person: ChatPerson; currentUserId: string; avatarSize?: number };
+export interface MemberRemovalAction {
+  run: () => void;
+  disabled?: boolean;
+  pending?: boolean;
+}
+export interface MemberRemovalActions {
+  removeGroup?: MemberRemovalAction;
+  removeChannel?: MemberRemovalAction;
+}
+type Props = MemberRemovalActions & {
+  person: ChatPerson;
+  currentUserId: string | null;
+  avatarSize?: number;
+  avatar?: ReactNode;
+  label?: ReactNode;
+};
 
-export function ChannelMemberActions({ person, currentUserId, avatarSize = 34 }: Props) {
+export function ChannelMemberActions({ person, currentUserId, avatarSize = 34, avatar, label, removeGroup, removeChannel }: Props) {
   const navigate = useNavigate();
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
@@ -108,13 +123,24 @@ export function ChannelMemberActions({ person, currentUserId, avatarSize = 34 }:
     }
   }
 
-  if (!currentUserId || person.id === currentUserId) return <PersonAvatar person={person} size={avatarSize} />;
+  const face = <span className="channel-member-avatar" aria-hidden="true">{avatar ?? <PersonAvatar person={person} size={avatarSize} />}</span>;
+  if (!currentUserId || person.id === currentUserId) {
+    return label ? <div className="channel-member-row-identity">{face}{label}</div> : face;
+  }
+
+  const removalItem = (action: MemberRemovalAction, text: string, Icon: typeof Trash2) => {
+    const disabled = pending || !!action.disabled || !!action.pending;
+    return <button type="button" role="menuitem" tabIndex={-1} aria-disabled={disabled} className="channel-member-menu__danger"
+      onClick={() => { if (!disabled && !pendingRef.current) { close(true); action.run(); } }}>
+      <Icon size={17} aria-hidden="true" /> {action.pending ? 'Đang xóa...' : text}
+    </button>;
+  };
   return <>
-    <button type="button" ref={trigger} className="channel-member-trigger" aria-label={'Tùy chọn cho ' + name}
+    <button type="button" ref={trigger} className={'channel-member-trigger' + (label ? ' channel-member-trigger--row channel-member-row-identity' : '')} aria-label={'Tùy chọn cho ' + name}
       aria-haspopup="menu" aria-expanded={isOpen} aria-controls={isOpen ? id : undefined}
       onClick={event => { event.stopPropagation(); open(); }}
       onKeyDown={event => { if (event.key === 'ArrowDown' && !isOpen) { event.preventDefault(); open(); } }}>
-      <PersonAvatar person={person} size={avatarSize} />
+      {face}{label}
     </button>
     {position && createPortal(
       <div ref={menu} id={id} role="menu" className="ui-popover channel-member-menu" aria-label={'Tùy chọn cho ' + name}
@@ -150,6 +176,11 @@ export function ChannelMemberActions({ person, currentUserId, avatarSize = 34 }:
         {username && <button type="button" role="menuitem" tabIndex={-1} aria-disabled={pending} onClick={() => void copyUsername()}>
           <AtSign size={17} aria-hidden="true" /> Sao chép tên đăng nhập
         </button>}
+        {(removeGroup || removeChannel) && <>
+          <div className="channel-member-menu__separator" role="separator" />
+          {removeChannel && removalItem(removeChannel, 'Xóa khỏi kênh', UserMinus)}
+          {removeGroup && removalItem(removeGroup, 'Xóa khỏi nhóm', Trash2)}
+        </>}
         {error && <p className="channel-member-menu__error" role="alert">{error}</p>}
         {status && <p className="channel-member-menu__status" role="status">{status}</p>}
       </div>,

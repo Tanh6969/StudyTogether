@@ -1,6 +1,6 @@
 import { FramedAvatar } from '../ui/FramedAvatar';
-import { useEffect, useRef, useState } from 'react';
-import { Shield, ShieldOff, Trash2, UserMinus, UserPlus, Users } from 'lucide-react';
+import { Shield, ShieldOff, UserPlus, Users } from 'lucide-react';
+import { ChannelMemberActions, type MemberRemovalActions } from '../../pages/StudyGroup/ChannelMemberActions';
 import type { GroupMember } from '../../lib/group.types';
 import type { AuthUser } from '../../hooks/useAuth';
 import { getAvatarInitials, getAvatarColor } from '../../utils/avatarUtils';
@@ -51,103 +51,6 @@ export interface GroupMembersPanelProps {
    * private Channel (confirmation + DELETE /channels/{id}/members/{id}). */
   onKickFromChannel: (member: GroupMember) => void;
   onInviteClick: () => void;
-  renderAvatar?: (member: GroupMember) => React.ReactNode;
-}
-
-interface MemberRowProps {
-  display: { userId: string; frame?: string | null; name: string; initials: string; color: string; avatarUrl: string | null };
-  roleLabel?: string | null;
-  isMenuOpen: boolean;
-  onToggleMenu: () => void;
-  onCloseMenu: () => void;
-  canKickFromChannel: boolean;
-  isChannelKickPending: boolean;
-  onKickFromChannel: () => void;
-  canKickFromGroup: boolean;
-  isGroupKickPending: boolean;
-  onKickFromGroup: () => void;
-  actions?: React.ReactNode;
-  avatar?: React.ReactNode;
-}
-
-/** A single member row: avatar + name open a small action menu (Xóa khỏi kênh / Xóa khỏi
- * nhóm) -- mirrors the existing per-row "⋮" menu
- * pattern used for Channels/Study Rooms in StudyGroupDetail.tsx and the click-outside-to-close
- * pattern from PostCard.tsx (own ref + mousedown listener, only attached while this row's menu
- * is open). Lifting `isMenuOpen` to the parent (rather than local state per row) guarantees at
- * most one menu is open across the whole list -- opening one row's menu implicitly closes any
- * other. A row with no available action (e.g. your own row, or any row for a plain member)
- * is not clickable and never opens an empty menu. */
-function MemberRow({
-  display,
-  roleLabel,
-  isMenuOpen,
-  onToggleMenu,
-  onCloseMenu,
-  canKickFromChannel,
-  isChannelKickPending,
-  onKickFromChannel,
-  canKickFromGroup,
-  isGroupKickPending,
-  onKickFromGroup,
-  actions,
-  avatar,
-}: MemberRowProps) {
-  const rowRef = useRef<HTMLDivElement>(null);
-  const hasActions = canKickFromChannel || canKickFromGroup;
-
-  useEffect(() => {
-    if (!isMenuOpen) return;
-    const handleClickOutside = (event: MouseEvent) => {
-      if (rowRef.current && !rowRef.current.contains(event.target as Node)) {
-        onCloseMenu();
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [isMenuOpen, onCloseMenu]);
-
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px', borderRadius: 6 }} onMouseOver={(e) => (e.currentTarget.style.background = 'var(--ui-hover)')} onMouseOut={(e) => (e.currentTarget.style.background = 'transparent')}>
-      <div ref={rowRef} style={{ position: 'relative', flex: 1, minWidth: 0 }}>
-        <div onClick={hasActions ? onToggleMenu : undefined} style={{ display: 'flex', alignItems: 'center', gap: 12, cursor: hasActions ? 'pointer' : 'default' }}>
-          {avatar ? <span onClick={(event) => event.stopPropagation()}>{avatar}</span> : <FramedAvatar userId={display.userId} size={36} initials={display.initials} color={display.color} avatarUrl={display.avatarUrl} frame={display.frame} />}
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ color: 'light-dark(#0F172A, var(--ui-text))', fontSize: 14, fontWeight: '600', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{display.name}</div>
-            {roleLabel && <div style={{ color: 'light-dark(#64748B, var(--ui-subtle))', fontSize: 12 }}>{roleLabel}</div>}
-          </div>
-        </div>
-
-        {isMenuOpen && hasActions && (
-          <div
-            style={{ position: 'absolute', top: '100%', left: 0, zIndex: 80, background: 'light-dark(white, var(--ui-surface))', borderRadius: 8, boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1)', border: '1px solid light-dark(#E2E8F0, var(--ui-border))', padding: '6px', marginTop: 4, minWidth: 190 }}
-          >
-            {canKickFromChannel && (
-              <div
-                onClick={() => { onCloseMenu(); onKickFromChannel(); }}
-                style={{ padding: '8px 12px', borderRadius: 6, display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, fontWeight: '500', color: 'light-dark(#DC2626, var(--ui-danger))', cursor: 'pointer' }}
-                onMouseOver={(e) => (e.currentTarget.style.background = 'var(--ui-danger-soft)')}
-                onMouseOut={(e) => (e.currentTarget.style.background = 'transparent')}
-              >
-                <UserMinus size={16} color="var(--ui-danger)" /> {isChannelKickPending ? 'Đang xóa...' : 'Xóa khỏi kênh'}
-              </div>
-            )}
-            {canKickFromGroup && (
-              <div
-                onClick={() => { onCloseMenu(); onKickFromGroup(); }}
-                style={{ padding: '8px 12px', borderRadius: 6, display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, fontWeight: '500', color: 'light-dark(#DC2626, var(--ui-danger))', cursor: 'pointer' }}
-                onMouseOver={(e) => (e.currentTarget.style.background = 'var(--ui-danger-soft)')}
-                onMouseOut={(e) => (e.currentTarget.style.background = 'transparent')}
-              >
-                <Trash2 size={16} color="var(--ui-danger)" /> {isGroupKickPending ? 'Đang xóa...' : 'Xóa khỏi nhóm'}
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-      {actions}
-    </div>
-  );
 }
 
 export function GroupMembersPanel({
@@ -166,10 +69,7 @@ export function GroupMembersPanel({
   onRemove,
   onKickFromChannel,
   onInviteClick,
-  renderAvatar,
 }: GroupMembersPanelProps) {
-  // At most one row's action menu open at a time (see MemberRow's header comment).
-  const [openMenuUserId, setOpenMenuUserId] = useState<string | null>(null);
 
   const memberDisplay = (member: GroupMember) => {
     const isSelf = member.user_id === currentUserId;
@@ -187,25 +87,23 @@ export function GroupMembersPanel({
   const owners = members.filter((m) => m.role === 'owner');
   const others = members.filter((m) => m.role !== 'owner');
 
-  const rowMenuProps = (member: GroupMember) => {
-    const isSelf = member.user_id === currentUserId;
-    return {
-      avatar: renderAvatar?.(member),
-      isMenuOpen: openMenuUserId === member.user_id,
-      onToggleMenu: () => setOpenMenuUserId((prev) => (prev === member.user_id ? null : member.user_id)),
-      onCloseMenu: () => setOpenMenuUserId((prev) => (prev === member.user_id ? null : prev)),
-      // "Xóa khỏi kênh": only for an explicit channel_members row -- a manager present purely
-      // via fallback access has no row for this endpoint to delete (see the prop doc above).
-      canKickFromChannel: isPrivateChannel && !isSelf && isGroupManager && explicitChannelMemberUserIds.has(member.user_id),
-      isChannelKickPending: channelActionPendingUserId === member.user_id,
-      onKickFromChannel: () => onKickFromChannel(member),
-      // "Xóa khỏi nhóm": owner-only (backend: is_group_owner on DELETE /groups/{id}/members/{id}).
-      // The owner's own row is structurally never a valid target (there is exactly one owner,
-      // and isSelf already excludes it) -- `role !== 'owner'` is defense-in-depth, not load-bearing.
-      canKickFromGroup: !isSelf && isOwner && member.role !== 'owner',
-      isGroupKickPending: pendingMemberId === member.id,
-      onKickFromGroup: () => onRemove(member),
+  const renderIdentity = (member: GroupMember, roleLabel?: string | null) => {
+    const display = memberDisplay(member);
+    const isOther = !!currentUserId && member.user_id !== currentUserId;
+    const options: MemberRemovalActions = {
+      removeChannel: isOther && isPrivateChannel && isGroupManager && explicitChannelMemberUserIds.has(member.user_id)
+        ? { run: () => onKickFromChannel(member), disabled: channelActionPendingUserId !== null,
+            pending: channelActionPendingUserId === member.user_id } : undefined,
+      removeGroup: isOther && isOwner && member.status === 'active' && member.role !== 'owner'
+        ? { run: () => onRemove(member), disabled: pendingMemberId !== null,
+            pending: pendingMemberId === member.id } : undefined,
     };
+    return <ChannelMemberActions {...options} person={{ ...member.user, id: member.user_id }} currentUserId={currentUserId}
+      avatar={<FramedAvatar userId={display.userId} size={36} initials={display.initials} color={display.color} avatarUrl={display.avatarUrl} frame={display.frame} />}
+      label={<span style={{ flex: 1, minWidth: 0 }}>
+        <span style={{ display: 'block', color: 'var(--ui-text)', fontSize: 14, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{display.name}</span>
+        {roleLabel && <span style={{ display: 'block', color: 'var(--ui-subtle)', fontSize: 12 }}>{roleLabel}</span>}
+      </span>} />;
   };
 
   return (
@@ -227,8 +125,7 @@ export function GroupMembersPanel({
           <div style={{ color: 'light-dark(#64748B, var(--ui-subtle))', fontSize: 11, fontFamily: 'var(--app-font)', fontWeight: '700', textTransform: 'uppercase', marginBottom: 12 }}>Trưởng nhóm</div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             {owners.map((member) => {
-              const display = memberDisplay(member);
-              return <MemberRow key={member.id} display={display} roleLabel="Host" {...rowMenuProps(member)} />;
+              return <div key={member.id} className="group-members-row">{renderIdentity(member, 'Host')}</div>;
             })}
           </div>
         </div>
@@ -238,20 +135,12 @@ export function GroupMembersPanel({
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             {others.length === 0 && <div style={{ color: 'light-dark(#94A3B8, var(--ui-subtle))', fontSize: 13, padding: '8px' }}>Chưa có thành viên khác.</div>}
             {others.map((member) => {
-              const display = memberDisplay(member);
               const isPending = pendingMemberId === member.id;
               const roleLabel = member.role === 'moderator' ? (isPending ? 'Đang xử lý...' : 'Điều hành viên') : null;
               return (
-                <MemberRow
-                  key={member.id}
-                  display={display}
-                  roleLabel={roleLabel}
-                  {...rowMenuProps(member)}
-                  actions={
-                    /* Role changes (promote/demote) are owner-only (backend: is_group_owner
-                       on PUT .../role) -- unrelated to the click-menu's kick actions, kept as
-                       standalone icon buttons like before. */
-                    isOwner ? (
+                <div key={member.id} className="group-members-row">
+                  {renderIdentity(member, roleLabel)}
+                  {isOwner && member.status === 'active' ? (
                       <div style={{ display: 'flex', alignItems: 'center', gap: 2, flexShrink: 0 }}>
                         {member.role === 'member' ? (
                           <button
@@ -273,9 +162,8 @@ export function GroupMembersPanel({
                           </button>
                         )}
                       </div>
-                    ) : undefined
-                  }
-                />
+                    ) : null}
+                </div>
               );
             })}
           </div>
